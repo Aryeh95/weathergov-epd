@@ -524,23 +524,11 @@ int main(int argc, char **argv)
     }
     HOURLY_GRAPH_MAX = getenv("SIM709_HOURS") ? atoi(getenv("SIM709_HOURS")) : 24;
     weather((out + "/sim_weather.ppm").c_str(), false, 0);
-    // and with the stacked hourly graphs (portal: Hourly graph -> Stacked):
-    // temperature and dew point, wind and gusts, rain amount and chance over
-    // the cloud cover, with no weather strip above them
-    const int keepLayout = GRAPH_LAYOUT;
-    const bool keepStrip = GRAPH_STRIP;
-    String keepSlots[4];
-    for (int i = 0; i < 4; ++i) keepSlots[i] = GRAPH_SLOTS[i];
-    GRAPH_LAYOUT = 1;
-    GRAPH_STRIP = false;
-    GRAPH_SLOTS[0] = "temp_dew";
-    GRAPH_SLOTS[1] = "wind";
-    GRAPH_SLOTS[2] = "rain_clouds";
-    GRAPH_SLOTS[3] = "";
-    weather((out + "/sim_weather_stacked.ppm").c_str(), false, 0);
-    GRAPH_LAYOUT = keepLayout;
-    GRAPH_STRIP = keepStrip;
-    for (int i = 0; i < 4; ++i) GRAPH_SLOTS[i] = keepSlots[i];
+    // and in dark mode
+    const bool keepDark = DARK_MODE;
+    DARK_MODE = true;
+    weather((out + "/sim_weather_dark.ppm").c_str(), false, 0);
+    DARK_MODE = keepDark;
     return 0;
   }
 

@@ -124,20 +124,20 @@ On the seven-colour and Spectra 6 panels the same layout uses full-colour weathe
 
 <table>
   <tr>
-    <td width="50%" align="center"><img src="showcase/preview-gdeb0709e01.png" width="400" alt="7.09&quot; — one graph" /></td>
-    <td width="50%" align="center"><img src="showcase/preview-gdeb0709e01-stacked.png" width="400" alt="7.09&quot; — stacked graphs" /></td>
+    <td width="50%" align="center"><img src="showcase/preview-gdeb0709e01.png" width="400" alt="7.09&quot; — light mode" /></td>
+    <td width="50%" align="center"><img src="showcase/preview-gdeb0709e01-dark.png" width="400" alt="7.09&quot; — dark mode" /></td>
   </tr>
   <tr>
-    <td align="center">One graph: temperature, dew point and rain</td>
-    <td align="center">Stacked graphs (portal: Hourly graph → Stacked)</td>
+    <td align="center">Light mode</td>
+    <td align="center">Dark mode</td>
   </tr>
 </table>
 
 Good Display's GDEB0709E01 has four times the dots of the 7.3" panels (1600×1200, 282 ppi), so it has a layout of its own:
 
-- **Left:** the city, date and current conditions. Then the sun's path through the day, with sunrise, sunset and the moon at its true phase, rendered from NASA's map of the lunar surface. Then eight readings chosen in the portal (`panel_slots`).
-- **Right:** alerts. The week, with each day's highs and lows drawn as one band of smooth curves. Then the next 24 to 48 hours as a timeline of named weather ("Showers 12am – 8am") over a graph of temperature, dew point and chance of rain. Or, chosen in the portal, up to four smaller graphs stacked under the timeline on one time scale: temperature with dew point or feels-like, wind and gusts, rain amount and chance, humidity, cloud cover.
-- **At night** the sun's arc shows tomorrow's path and counts down to sunrise.
+- **Top sky band:** adapts across 14 day and night weather moods behind the hero conditions, the sun's path through the day with sunrise and sunset (or tomorrow's arc and countdown at night), the moon at its true phase from NASA's LRO lunar map, city/date, and inlaid weather alerts (two cards plus a `+N more` pill when more are active).
+- **Bottom-left:** the next 24 to 48 hours as an 8-column editorial matrix — native `54 px` weather icons, a dynamically scaled temperature graph with a neutral silver ribbon between temperature and dew point or feels-like (`graph_curve`), cloud-cover ceiling bars, rain probability capsules and precipitation amounts, and wind direction, speed, and gusts (red at `30 mph+`) — above a 4×2 readings grid chosen in the portal (`panel_slots`).
+- **Bottom-right:** the 7-day breakdown with native `78 px` icons, aligned lows and highs, continuous four-ink thermal range bars, precipitation chance/totals, and a right-aligned status footer.
 
 The layout keeps colour to flat areas, and its colours were measured from test cards scanned on a flatbed: the panel's black is a true black, its blue a royal blue and its white a cool white that reflects about half as much light as paper. A refresh takes about 30 seconds for a mostly white page and up to 50 for one with a lot of colour. English only so far.
 
@@ -324,7 +324,7 @@ What the portal offers:
   - **Time:** time zone, clock style and date format, each with a live example; in a Hebrew build, Shabbat and holiday times.
   - **Schedule:** refresh interval, bed and wake hours, WiFi retry, how long to keep the last weather when offline, graph hours, forecast days, widget rows, light or dark theme, the dew point on the graph, and the fonts, with a live preview.
   - **API:** the weather.gov contact, AirNow and Google keys, the local relay, and the sources for the forecast, air quality and current conditions.
-  - **Widgets:** a dropdown for each slot. On the 7.09" the eight readings and the hourly graph's layout (one graph or stacked, the slots, the weather strip); on the 4.26" the three home tiles.
+  - **Widgets:** a dropdown for each slot. On the 7.09" the eight readings, the hourly temperature curve (dew point, feels like, or temperature only), and refresh speed; on the 4.26" the three home tiles.
 - **Backup & Restore:** download the settings as a JSON file, or restore a saved one.
 - **A raw JSON editor** for the rest (battery thresholds, NTP servers, portal options). Saves are checked on the device and keep a backup (`config.bak`).
 - **Diagnostics:** what the display did on its last wake and on the last one that failed: the result, how long WiFi, the weather requests and the screen took, the battery voltage and the WiFi signal.
@@ -391,7 +391,7 @@ All runtime settings live in [`platformio/data/config.json`](platformio/data/con
 - `font`, `font_small`: the typeface for the text, and a separate one for the small text (labels, axis, tags). Only families compiled in are available. On the 7.5" four-grey build, 2-bit Bitter is the default for both; on 1-bit and colour ~125 ppi panels, Bitter with FreeSans below is the intended pairing.
 - `dark_mode`: white on black, on the colour panels.
 - `panel_slots` (7.09" layout): its eight readings.
-- `graph_layout` (7.09" layout): `one` for the one hourly graph, `stacked` for smaller graphs stacked under the timeline, chosen top to bottom in `graph_slots` from temp, temp_dew, temp_feels, feels, dew, wind, rain, amount, rain_both, rain_clouds (with cloud cover behind), humidity and clouds. `graph_strip`: `false` hides the strip of named weather, and the graph(s) take its room. weather.gov gives rain amounts only as 6-hour totals; each hour gets a share of its total by its chance of rain.
+- `graph_curve` (7.09" layout): `"dew"` (default, temperature and dew point), `"feels"` (temperature and feels like), or `"none"` (temperature only). weather.gov gives rain amounts only as 6-hour totals; each hour gets a share of its total by its chance of rain.
 - `fast_refresh` (7.09"): `true` draws the weather page in about 15 s at 17-21 °C and 17.5 s at 21-25.5 °C (the stock refresh takes 30-49 s), with the same colours: the device reads the panel's own stored waveform and temperature and builds a shorter one from it. Outside that range, or if anything does not check out, it raises the controllers' clock instead (about 20 s). Every 10th update is a normal one. The faster waveform follows the [E-paper LUT research](https://github.com/jonasniesner/epaper-lut-research) by Jonas Niesner. Tested overnight on one panel: experimental, off by default.
 - `home_tiles` (4.26" layout): its three home tiles, from wind, air_quality, indoor, intemp, inhumidity, humidity, dewpoint, heat_stress, pressure, uvi, pollen, visibility, sun and moon_phase.
 - `time.time_format`, `hour_format`, `date_format`, `refresh_time_format`: strftime formats, with dropdowns in the portal. `%K` / `%J` add the Hebrew calendar date, and `%Q` the holiday's name on the day.
