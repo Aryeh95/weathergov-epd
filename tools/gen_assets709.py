@@ -2,7 +2,7 @@
 """Generate the assets of the 1600x1200 layout (GDEB0709E01, 282 ppi):
 
   assets709/fonts709.h   every face the layout draws, at its pixel size
-  assets709/icons709.h   condition icons at 220 and 104 px
+  assets709/icons709.h   condition icons at 220, 78 and 54 px
   assets709/bluenoise709.h  the dot screen, with the icons that use it
   assets709/moon709.h    the moon at 32 phases, from NASA's lunar map
 
@@ -156,7 +156,7 @@ def write_fonts():
 
 # ---------------------------------------------------------------- icons
 BLACK, WHITE, RED, YELLOW, GREEN, BLUE = 1, 2, 3, 4, 5, 6   # as icons_color.h
-ICON_SIZES = [220, 104]
+ICON_SIZES = [220, 78, 54]
 BN_SIZE = 64
 
 
@@ -254,6 +254,49 @@ def _sun_red(sun, other):
     return SUN_RIM_RED * d ** SUN_RIM_POW
 
 
+def _edt_outside(fg_mask):
+    """Exact 2D Euclidean distance from each True pixel to the nearest False pixel."""
+    h, w = fg_mask.shape
+    padded = np.zeros((h + 2, w + 2), dtype=bool)
+    padded[1:-1, 1:-1] = fg_mask
+    bg_edge = (~padded)
+    # Only ~padded pixels adjacent to padded can be nearest to any True pixel
+    has_fg_nb = np.zeros_like(padded)
+    has_fg_nb[1:, :] |= padded[:-1, :]
+    has_fg_nb[:-1, :] |= padded[1:, :]
+    has_fg_nb[:, 1:] |= padded[:, :-1]
+    has_fg_nb[:, :-1] |= padded[:, 1:]
+    bg_y, bg_x = np.nonzero(bg_edge & has_fg_nb)
+    fg_y, fg_x = np.nonzero(padded)
+    if len(fg_y) == 0 or len(bg_y) == 0:
+        return np.zeros((h, w), dtype=np.float32)
+    dist = np.zeros((h, w), dtype=np.float32)
+    for i in range(0, len(fg_y), 2048):
+        fy = fg_y[i:i + 2048, None]
+        fx = fg_x[i:i + 2048, None]
+        d2 = (fy - bg_y[None, :]) ** 2 + (fx - bg_x[None, :]) ** 2
+        dist[fg_y[i:i + 2048] - 1, fg_x[i:i + 2048] - 1] = np.sqrt(d2.min(axis=1))
+    return dist
+
+
+def _edt_to_target(target_mask, max_r):
+    """Exact 2D Euclidean distance to `target_mask` up to `max_r` pixels."""
+    h, w = target_mask.shape
+    t_edge = target_mask & ~_erode(target_mask, 1)
+    ty, tx = np.nonzero(t_edge)
+    if len(ty) == 0:
+        return np.full((h, w), 1e6, dtype=np.float32)
+    cand = _dilate(target_mask, int(math.ceil(max_r)) + 1) & ~target_mask
+    cy, cx = np.nonzero(cand)
+    out = np.full((h, w), 1e6, dtype=np.float32)
+    out[target_mask] = 0.0
+    for i in range(0, len(cy), 2048):
+        dy = cy[i:i + 2048, None] - ty[None, :]
+        dx = cx[i:i + 2048, None] - tx[None, :]
+        out[cy[i:i + 2048], cx[i:i + 2048]] = np.sqrt((dy * dy + dx * dx).min(axis=1))
+    return out
+
+
 def rework(path, size):
     """Ink indices (0 = nothing drawn), size x size."""
     name = os.path.basename(path)
@@ -271,7 +314,7 @@ def rework(path, size):
     hue = hue * 60
     lum = 0.299 * r + 0.587 * g + 0.114 * b
 
-    solid = alpha >= 0.5
+    solid = alpha >= 0.45
     warm = solid & (s > 0.28) & (hue >= 15) & (hue <= 70)
     bolt = warm & (hue < 40)
     sun = warm & ~bolt
@@ -295,11 +338,13 @@ def rework(path, size):
     out[bolt] = YELLOW   # solid yellow, like the sun (was an orange screen until 2026-10-14)
     out[rain] = BLUE
     out[snow] = BLUE
-    w = max(1, int(round(size / 95.0)))
+    stroke_w = 2.10 if size >= 180 else (1.25 if size >= 70 else 1.05)
     pale = grey | moon
-    edge = pale & ~_erode(solid, w)
-    edge |= pale & _dilate(sun | bolt, w)
-    edge |= grey & _dilate(moon, w)      # a line where a cloud meets the moon
+    edge = pale & (_edt_outside(solid) <= stroke_w)
+    if (sun | bolt).any():
+        edge |= pale & (_edt_to_target(sun | bolt, stroke_w) <= stroke_w)
+    if moon.any():
+        edge |= grey & (_edt_to_target(moon, stroke_w) <= stroke_w)
     out[edge & ~snow] = BLACK
     return out
 
@@ -337,10 +382,10 @@ def write_icons():
                 data = pack4(rework(path, size))
                 emit_bytes(f, "ci709_%s_%d" % (code, size), data)
                 total += len(data)
-        f.write("\nstruct Icon709 { const char *code; const uint8_t *px220; const uint8_t *px104; };\n")
+        f.write("\nstruct Icon709 { const char *code; const uint8_t *px220; const uint8_t *px78; const uint8_t *px54; };\n")
         f.write("static const Icon709 ICONS709[] = {\n")
         for code in codes:
-            f.write('  {"%s", ci709_%s_220, ci709_%s_104},\n' % (code, code, code))
+            f.write('  {"%s", ci709_%s_220, ci709_%s_78, ci709_%s_54},\n' % (code, code, code, code))
         f.write("};\n\n#endif\n")
     print("icons709.h: %d icons x %d sizes, %.0f KB of flash" % (len(codes), len(ICON_SIZES), total / 1024))
     # the renderer's screen, written with the icons so the two always match

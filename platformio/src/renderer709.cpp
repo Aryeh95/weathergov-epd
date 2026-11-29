@@ -597,56 +597,7 @@ static void drawIconOnSky(const uint8_t *data, int size, int x, int y,
   }
 }
 
-// Crisp nearest/feature-preserving downsample for 104x104 condition icons
-static void drawIconScaled(const uint8_t *data, int srcSize, int dstSize, int x, int y)
-{
-  static const uint16_t INK[7] = {0, K_ABS, W_ABS, R, Y, G, B};
-  if (!data)
-  {
-    return;
-  }
-  auto sampleAt = [&](int sx, int sy) -> uint8_t {
-    if (sx < 0 || sy < 0 || sx >= srcSize || sy >= srcSize) return 0;
-    const int32_t n = static_cast<int32_t>(sy) * srcSize + sx;
-    const uint8_t b = pgm_read_byte(&data[n >> 1]);
-    const uint8_t v = (n & 1) ? (b & 0x0F) : (b >> 4);
-    return (v < 7) ? v : 0;
-  };
-  for (int dy = 0; dy < dstSize; ++dy)
-  {
-    const int sy0 = (dy * srcSize) / dstSize;
-    const int sy1 = std::min(srcSize - 1, ((dy + 1) * srcSize - 1) / dstSize);
-    for (int dx = 0; dx < dstSize; ++dx)
-    {
-      const int sx0 = (dx * srcSize) / dstSize;
-      const int sx1 = std::min(srcSize - 1, ((dx + 1) * srcSize - 1) / dstSize);
-      uint8_t best = sampleAt((sx0 + sx1) / 2, (sy0 + sy1) / 2);
-      // Keep outer silhouette continuous when center hits transparent, without darkening grey cloud stippling
-      if (best == 0)
-      {
-        for (int sy = sy0; sy <= sy1; ++sy)
-        {
-          for (int sx = sx0; sx <= sx1; ++sx)
-          {
-            const uint8_t v = sampleAt(sx, sy);
-            if (v != 0)
-            {
-              best = v;
-              if (v == 1) break;
-            }
-          }
-          if (best == 1) break;
-        }
-      }
-      if (best)
-      {
-        px(x + dx, y + dy, INK[best]);
-      }
-    }
-  }
-}
-
-/* The condition icon for an OpenWeatherMap-style id, at 220 or 104 px. The
+/* The condition icon for an OpenWeatherMap-style id, at 220, 78 or 54 px. The
  * table that turns an id into one of the set's pictures is the one the
  * 800x480 colour panels use (display_utils.cpp, getColorConditionsIcon),
  * so both agree on what a forecast looks like.
@@ -685,7 +636,9 @@ static const uint8_t *conditionIcon(int id, bool day, int size)
   {
     return nullptr;
   }
-  return (size == 220) ? found->px220 : found->px104;
+  return (size == 220) ? found->px220
+       : (size == 78)  ? found->px78
+                       : found->px54;
 }
 
 /* The sun: yellow at the centre deepening to orange at the rim, in a halo
@@ -2253,7 +2206,7 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     drawText(934, ry + 58, kind,
              fitFont(kind, 170, {&F_SANS_23, &F_SANS_22}), K, LA, true);
 
-    drawIconScaled(conditionIcon(id, true, 104), 104, 78, 1110, ry + 11);
+    drawIcon(conditionIcon(id, true, 78), 78, 1110, ry + 11);
 
     // Aligned min/max temperature columns bracketing the full-week range track
     drawText(trackX0 - 10, ry + 50, tempText(daily[i].temp.min), F_BITTER_28, dewInk(), RM);
@@ -2550,8 +2503,8 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
       drawText(cx, gy + 48, hLbl, F_SANS_23, K, MA);
     }
 
-    drawIconScaled(conditionIcon(hourly[idx].weather.id, day, 104), 104, 54,
-                   cx - 27, gy + 80);
+    drawIcon(conditionIcon(hourly[idx].weather.id, day, 54), 54,
+             cx - 27, gy + 80);
   }
 
   const int curveTop = 526;
@@ -3079,8 +3032,8 @@ void drawTestCard709()
 
   // pictures
   drawIcon(conditionIcon(802, true, 220), 220, 1340, 600);
-  drawIcon(conditionIcon(500, true, 104), 104, 1340, 840);
-  drawIcon(conditionIcon(800, false, 104), 104, 1460, 840);
+  drawIcon(conditionIcon(500, true, 78), 78, 1340, 840);
+  drawIcon(conditionIcon(800, false, 54), 54, 1460, 852);
   drawSun(1160, 1020, true);
   drawMoon(1280, 1020, MOON709_STEPS / 4);
   drawMoon(1380, 1020, MOON709_STEPS / 2);
