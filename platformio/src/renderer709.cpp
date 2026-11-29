@@ -1273,39 +1273,48 @@ static void drawCell(int i, const Cell &c)
   }
 }
 
-static String windText(const owm_current_t &current)
+static String windSpeedText(const owm_current_t &current)
 {
-  String s;
 #if defined(UNITS_SPEED_METERSPERSECOND)
-  s = String(static_cast<int>(lroundf(current.wind_speed)))
-    + " " + TXT_UNITS_SPEED_METERSPERSECOND;
+  return String(static_cast<int>(lroundf(current.wind_speed)))
+       + " " + TXT_UNITS_SPEED_METERSPERSECOND;
 #elif defined(UNITS_SPEED_FEETPERSECOND)
-  s = String(static_cast<int>(lroundf(
-        meterspersecond_to_feetpersecond(current.wind_speed))))
-    + " " + TXT_UNITS_SPEED_FEETPERSECOND;
+  return String(static_cast<int>(lroundf(
+           meterspersecond_to_feetpersecond(current.wind_speed))))
+       + " " + TXT_UNITS_SPEED_FEETPERSECOND;
 #elif defined(UNITS_SPEED_KILOMETERSPERHOUR)
-  s = String(static_cast<int>(lroundf(
-        meterspersecond_to_kilometersperhour(current.wind_speed))))
-    + " " + TXT_UNITS_SPEED_KILOMETERSPERHOUR;
+  return String(static_cast<int>(lroundf(
+           meterspersecond_to_kilometersperhour(current.wind_speed))))
+       + " " + TXT_UNITS_SPEED_KILOMETERSPERHOUR;
 #elif defined(UNITS_SPEED_MILESPERHOUR)
-  s = String(static_cast<int>(lroundf(
-        meterspersecond_to_milesperhour(current.wind_speed))))
-    + " " + TXT_UNITS_SPEED_MILESPERHOUR;
+  return String(static_cast<int>(lroundf(
+           meterspersecond_to_milesperhour(current.wind_speed))))
+       + " " + TXT_UNITS_SPEED_MILESPERHOUR;
 #elif defined(UNITS_SPEED_KNOTS)
-  s = String(static_cast<int>(lroundf(
-        meterspersecond_to_knots(current.wind_speed))))
-    + " " + TXT_UNITS_SPEED_KNOTS;
+  return String(static_cast<int>(lroundf(
+           meterspersecond_to_knots(current.wind_speed))))
+       + " " + TXT_UNITS_SPEED_KNOTS;
 #else
-  s = String(meterspersecond_to_beaufort(current.wind_speed))
-    + " " + TXT_UNITS_SPEED_BEAUFORT;
+  return String(meterspersecond_to_beaufort(current.wind_speed))
+       + " " + TXT_UNITS_SPEED_BEAUFORT;
 #endif
+}
+
+static String windDirText(const owm_current_t &current)
+{
 #if !defined(WIND_INDICATOR_NONE)
+  if (current.wind_speed < 0.5f)
+  {
+    return "";
+  }
   // sixteen points of the compass, from the locale's table of 32
   const int deg = ((current.wind_deg % 360) + 360) % 360;
   const int point = static_cast<int>(lroundf(deg / 22.5f)) % 16;
-  s += String(" ") + COMPASS_POINT_NOTATION[point * 2];
+  return COMPASS_POINT_NOTATION[point * 2];
+#else
+  (void)current;
+  return "";
 #endif
-  return s;
 }
 
 static String pressureText(const owm_current_t &current)
@@ -1821,7 +1830,14 @@ void drawCurrentConditions(const owm_current_t &current,
   cells[CK_DEWPOINT].label = label(TXT_DEWPOINT);
   cells[CK_DEWPOINT].value = tempText(current.dew_point);
   cells[CK_WIND].label = TXT_WIND;
-  cells[CK_WIND].value = windText(current);
+  cells[CK_WIND].value = windSpeedText(current);
+  {
+    const String wdir = windDirText(current);
+    if (wdir.length())
+    {
+      cells[CK_WIND].tag = String("\xB7 ") + wdir;
+    }
+  }
 #if defined(WIND_INDICATOR_ARROW)
   if (current.wind_speed >= 0.5f)       // calm: no direction worth an arrow
   {
