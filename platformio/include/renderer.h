@@ -138,7 +138,8 @@
                                    int16_t busy)
         : GxEPD2_730c_GDEP073E01(cs, dc, rst, busy)
     {
-      _busy_timeout = 45000000; // us
+      // 90 s: below about 19 C the panel's own set runs 2299 frames (46 s)
+      _busy_timeout = 90000000; // us
     }
     void refresh(bool partial_update_mode = false) override;
     void refresh(int16_t x, int16_t y, int16_t w, int16_t h) override;
