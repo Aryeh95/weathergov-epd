@@ -9,7 +9,7 @@
 #include "config.h"
 #endif
 
-#if defined(DISP_7C_709)
+#if defined(DISP_7C_709) || defined(DISP_7C_E6)
 
 #include "epd709_lut.h"
 
@@ -623,6 +623,113 @@ bool lintCustom(const uint8_t lut[TABLE_LEN], const uint8_t pwr[6],
     if (aq > maxAbsQ) maxAbsQ = aq;
   }
   if (maxAbsQOut) *maxAbsQOut = maxAbsQ;
+  return true;
+}
+
+bool buildFastE6(const uint8_t in[TABLE_LEN], uint8_t out[TABLE_LEN],
+                 uint8_t pwrOut[6], uint8_t *vcomOut, BuildInfo *info)
+{
+  uint16_t stockF = 0;
+  if (!out || !pwrOut || !vcomOut || !validateStockSet(in, &stockF))
+  {
+    return false;
+  }
+
+  // custom mode takes the weak rails from PWR and VCOM from VDCS, not from
+  // the header (format-s6.md 8): both set to the stock set's own values
+  pwrOut[0] = 0x3F;
+  pwrOut[1] = 0x00;
+  for (int i = 0; i < 4; ++i) pwrOut[2 + i] = val(in[1 + i]);
+  const uint8_t vcom = val(in[5]);
+  if (vcom < 5 || vcom > 80) return false; // -0.25 .. -4 V, the datasheet's
+  *vcomOut = vcom;
+
+  double V[8];
+  computeLevelVolts(pwrOut, V);
+  decodeTable(in, s_tbl);
+
+  // The set this was written for: row 0 lead pulse, row 1 a balanced S/K
+  // shake (with the VCOM swing in the LUTC), row 2 a second S/K shake of
+  // two opposite halves, rows 3.. the colour-forming tracks. Anything else:
+  // stock.
+  Block *blocks[9] = {
+    &s_tbl.lutc, &s_tbl.slots[0], &s_tbl.slots[1], &s_tbl.slots[2],
+    &s_tbl.slots[3], &s_tbl.slots[4], &s_tbl.slots[5], &s_tbl.slots[6],
+    &s_tbl.slots[7]
+  };
+  auto isActive = [](int b) {
+    return b == 0 || b == 1 || b == 2 || b == 3 || b == 4 || b == 6 || b == 7;
+  }; // LUTC + slots 0, 1, 2, 3, 5, 6 (block index = slot + 1)
+  auto onlySK = [](const Row &r) {
+    for (int p = 0; p < 6; ++p)
+    {
+      if (!r.ph[p].tp) continue;
+      const uint8_t lv = r.ph[p].lv;
+      if (lv != LV_0 && lv != LV_S && lv != LV_K) return false;
+    }
+    return true;
+  };
+
+  double qBefore[9] = {0};
+  uint32_t trim = 255;
+  for (int b = 0; b < 9; ++b)
+  {
+    if (!isActive(b)) continue;
+    const Row &r1 = blocks[b]->rows[1];
+    const Row &r2 = blocks[b]->rows[2];
+    if (!r1.M || !r1.frames() || !r2.M || !r2.frames()) return false;
+    if (!r2.RA || !r2.RB) return false;
+    if (b > 0)
+    {
+      if (!onlySK(r1) || !onlySK(r2)) return false;
+      if (fabs(rowQ(r1, V)) > 0.01) return false; // the shake nets zero
+      for (int ri = 0; ri < 8; ++ri) qBefore[b] += rowQ(blocks[b]->rows[ri], V);
+    }
+    const uint32_t m = (r2.RA < r2.RB) ? r2.RA : r2.RB;
+    if (m < trim) trim = m;
+  }
+
+  // drop row 1 (rows below move up: an M = 0 row in place would end the
+  // table there, the report's row-packing note), and take the same number
+  // of repeats off both halves of row 2, which keeps its net charge
+  for (int b = 0; b < 9; ++b)
+  {
+    Block &blk = *blocks[b];
+    if (!blk.frames()) continue; // slots 4 and 7 are empty in stock
+    s_tmpList.n = 0;
+    for (int ri = 0; ri < 8; ++ri)
+    {
+      if (ri == 1) continue;
+      Row r = blk.rows[ri];
+      if (ri == 2)
+      {
+        r.RA = static_cast<uint8_t>(r.RA - (r.RA < trim ? r.RA : trim));
+        r.RB = static_cast<uint8_t>(r.RB - (r.RB < trim ? r.RB : trim));
+      }
+      if (r.M && r.frames() && !s_tmpList.append(r)) return false;
+    }
+    if (!setBlockLiveRows(blk, s_tmpList)) return false;
+  }
+
+  const uint32_t L = s_tbl.lutc.frames();
+  for (int b = 1; b < 9; ++b)
+  {
+    if (!isActive(b)) continue;
+    if (blocks[b]->frames() != L) return false;
+    double q = 0.0;
+    for (int ri = 0; ri < 8; ++ri) q += rowQ(blocks[b]->rows[ri], V);
+    if (fabs(q - qBefore[b]) > 0.01) return false;
+  }
+
+  if (!finalizeTable(s_tbl, in[TABLE_LEN - 1], out)) return false;
+  float maxAbsQ = 0.0f;
+  if (!lintCustom(out, pwrOut, &maxAbsQ)) return false;
+  if (info)
+  {
+    info->stockFrames = stockF;
+    info->fastFrames = static_cast<uint16_t>(L);
+    info->maxAbsQ = maxAbsQ;
+  }
   return true;
 }
 

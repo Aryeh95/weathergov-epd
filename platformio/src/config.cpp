@@ -480,6 +480,13 @@ bool GRAPH_STRIP = true;
 // always take the 13 s clock.
 bool FAST_REFRESH = false;
 #endif
+#if defined(DISP_7C_E6)
+// The weather page's refresh: false, the panel's stock waveform (about 28 s
+// at room temperature, 46 s below about 19 C); true, a faster version of it
+// built on the device from the stock set (config.json "fast_refresh"): the
+// two shaking stages left out, about 18 s (37 s), every 10th wake stock.
+bool FAST_REFRESH = FAST_REFRESH_DEFAULT;
+#endif
 
 // BATTERY
 // To protect the battery upon LOW_BATTERY_VOLTAGE, the display will cease to

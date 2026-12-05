@@ -143,10 +143,22 @@
     }
     void refresh(bool partial_update_mode = false) override;
     void refresh(int16_t x, int16_t y, int16_t w, int16_t h) override;
+    // The next full refresh with a faster version of the panel's own
+    // waveform (config.json "fast_refresh"); it falls back to stock on
+    // anything unexpected. One refresh only. `lut`, `pwr` and `vcom` come
+    // from e6ArmFastRefresh's read-back and must stay valid until then.
+    void armFastRefresh(const uint8_t *lut, const uint8_t *pwr, uint8_t vcom)
+    {
+      _fastLut = lut; _fastPwr = pwr; _fastVcom = vcom;
+    }
 
   private:
     bool _canLightSleep = false;
+    const uint8_t *_fastLut = nullptr;
+    const uint8_t *_fastPwr = nullptr;
+    uint8_t _fastVcom = 0;
     static void busySleepCb(const void *param);
+    bool prepareFastRefresh();
   };
   extern GxEPD2_7C<GxEPD2_730c_GDEP073E01_Patient,
             GxEPD2_730c_GDEP073E01_Patient::HEIGHT / 4> display;
@@ -154,6 +166,10 @@
 
 #ifdef DISP_7C_E6
   void drawTestCardE6();
+  // The weather page's refresh: with `wanted` (FAST_REFRESH), the fast
+  // waveform on nine wakes in ten and stock on the tenth, and on the first
+  // wake after a power loss, to keep the panel clean.
+  void e6ArmFastRefresh(bool wanted);
 #endif
 #if defined(DISP_BW_V2) && defined(GREYS_75)
   // The four greys, their mixes and text on each: the _testcard build.

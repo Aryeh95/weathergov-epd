@@ -64,6 +64,21 @@ bool buildFast709(const uint8_t in[TABLE_LEN], uint8_t out[TABLE_LEN],
                   uint8_t pwrOut[6], bool g13 = true,
                   BuildInfo *info = nullptr);
 
+/* The reTerminal E1002's 7.3in GDEP073E01 (one chip): from the stock set
+ * the chip loaded at reset (read back with 0xA1), drop row 1 (a balanced
+ * S/K shake with a VCOM swing) and the balanced part of row 2 (a second
+ * shake), in the LUTC and every slot; the lead pulse and the colour-forming
+ * rows stay as they are. Every slot keeps its exact charge. pwrOut gets the
+ * PWR data (3F 00 + the set's weak-rail codes) and *vcomOut the set's VCOM
+ * code for VDCS (0x82): custom mode takes both from those registers.
+ * Measured on an E1002 (2026-12-04/05): stock 1400 frames (28.3 s) -> 878
+ * (17.8 s) at about 21 C; below about 19 C the chip loads a longer set,
+ * 2299 frames (46.5 s) -> 1821 (36.8 s). False for any other structure,
+ * and on any lint failure. */
+bool buildFastE6(const uint8_t in[TABLE_LEN], uint8_t out[TABLE_LEN],
+                 uint8_t pwrOut[6], uint8_t *vcomOut,
+                 BuildInfo *info = nullptr);
+
 /* Safety gate: rejects hang patterns (8 consecutive 0x00 bytes or all-zero
  * header), LUTC VCOM swing bits, unequal active block lengths, or any active
  * slot exceeding |q_sf| <= 1.0 S-frame at nominal rails. */

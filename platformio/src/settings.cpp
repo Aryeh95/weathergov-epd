@@ -628,6 +628,9 @@ bool loadSettings()
     }
   }
 #endif
+#if defined(DISP_7C_E6)
+  FAST_REFRESH = doc["fast_refresh"] | FAST_REFRESH;
+#endif
 
 #if defined(DISP_4G_426)
   JsonArrayConst tiles = doc["home_tiles"];

@@ -309,6 +309,10 @@ static void handleGetInfo()
   // its hourly graph can be one graph or several stacked (graph_layout)
   doc["graphs"] = true;
 #endif
+#if defined(DISP_7C_E6)
+  // the weather page can take the faster waveform (fast_refresh)
+  doc["fast_e6"] = true;
+#endif
   doc["target"] = ownTarget();
   diagToJson(doc);
   // the locale compiled in, so the page can show its defaults (a Hebrew

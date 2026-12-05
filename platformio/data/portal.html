@@ -170,6 +170,7 @@
       <div><label>Widget rows</label><select id="s_wrows"><option value="5">5 (10 slots)</option><option value="6">6 (12 slots)</option></select></div>
       <div><label>Theme (full-color panels only)</label><select id="s_dark"><option value="0">Light (white background)</option><option value="1">Dark (black background)</option></select></div>
       <div><label>Dew point on graph</label><select id="s_dew"><option value="0">Off</option><option value="1">On (blue curve under temperature)</option></select></div>
+      <div id="s_fastbox" style="display:none"><label>Refresh speed</label><select id="s_fast"><option value="0">Normal (28-46 s)</option><option value="1">Faster (18-37 s)</option></select></div>
       <div><label>Font</label><select id="s_font"></select></div>
       <div><label>Small text font (labels, axis)</label><select id="s_font_small"></select></div>
     </div>
@@ -179,6 +180,11 @@
       time marked as old (in red, or with a warning sign on black and
       white panels); 0 shows errors at once. Pressing a button always
       shows the error.</div>
+    <div class="hint" id="fasthint" style="display:none">Faster leaves out the
+      two shaking stages of the panel's own waveform and keeps its colour
+      stages: about 18 s instead of 28 at room temperature, 37 instead of
+      46 in a cold room. Every 10th update is a normal one, to keep the
+      panel clean.</div>
     <div class="hint" id="fixednote" style="display:none">This panel has a layout of
       its own, with its own fonts; choose its eight readings under Widgets
       below.</div>
@@ -408,6 +414,10 @@ const I18N_HE = {
   '5 (10 slots)': '5 (10 משבצות)', '6 (12 slots)': '6 (12 משבצות)',
   'Theme (full-color panels only)': 'ערכת נושא (מסכי צבע מלא בלבד)',
   'Light (white background)': 'בהיר (רקע לבן)', 'Dark (black background)': 'כהה (רקע שחור)',
+  'Refresh speed': 'מהירות רענון', 'Normal (28-46 s)': 'רגיל (28-46 שניות)',
+  'Faster (18-37 s)': 'מהיר יותר (18-37 שניות)',
+  "Faster leaves out the two shaking stages of the panel's own waveform and keeps its colour stages: about 18 s instead of 28 at room temperature, 37 instead of 46 in a cold room. Every 10th update is a normal one, to keep the panel clean.":
+    'המצב המהיר משמיט את שני שלבי הניעור של צורת הגל של המסך עצמו ושומר על שלבי הצבע: כ-18 שניות במקום 28 בטמפרטורת החדר, 37 במקום 46 בחדר קר. כל עדכון עשירי רגיל, כדי לשמור על המסך נקי.',
   'Dew point on graph': 'נקודת טל בגרף', 'On (blue curve under temperature)': 'פעיל (עקומה כחולה מתחת לטמפרטורה)',
   'Font': 'גופן', 'Small text font (labels, axis)': 'גופן לטקסט קטן (תוויות, צירים)', 'Same as font': 'כמו הגופן הראשי',
   '(not in this firmware)': '(לא בקושחה זו)',
@@ -608,6 +618,7 @@ const GRAPHS = [['temp','Temperature'],['temp_dew','Temperature and dew point'],
   ['humidity','Humidity'],['clouds','Cloud cover']];
 const GRAPH_DEFAULT = ['temp_dew','wind','rain_both',''];
 let graphChoice = false; // /info says the layout has the stacked graphs
+let fastE6 = false; // /info says the E1002's faster refresh is built in
 let homeTiles = 0; // 3 on the 4.26in layout: its tiles replace the eight cells
 const slotCount = () => homeTiles || 8;
 const slotWidgets = () => homeTiles ? HOME_WIDGETS : PANEL_WIDGETS;
@@ -945,6 +956,7 @@ function populate() {
   el('s_wrows').value = String(cfg.widget_rows ?? 5);
   el('s_dark').value = cfg.dark_mode ? '1' : '0';
   el('s_dew').value = cfg.graph_dewpoint ? '1' : '0';
+  el('s_fast').value = cfg.fast_refresh ? '1' : '0';
   if (fixedLayout) populatePanelSlots();
   if (graphChoice) populateGraphs();
   selectFont(cfg.font, cfg.font_small);
@@ -1014,6 +1026,7 @@ function collect() {
   cfg.widget_rows = +el('s_wrows').value;
   cfg.dark_mode = el('s_dark').value === '1';
   cfg.graph_dewpoint = el('s_dew').value === '1';
+  if (fastE6) cfg.fast_refresh = el('s_fast').value === '1';
   cfg.font = el('s_font').value;
   cfg.font_small = el('s_font_small').value;
   cfg.api.nws_user_agent = el('a_ua').value.trim();
@@ -1554,6 +1567,11 @@ function showConnInfo(i) {
     buildGraphSlots();
     el('graphbox').style.display = 'block';
     if (cfg) populateGraphs();
+  }
+  if (i.fast_e6) {
+    fastE6 = true;
+    el('s_fastbox').style.display = '';
+    el('fasthint').style.display = 'block';
   }
   if (i.target) { el('fwtarget').textContent = i.target; }
   showDiagnostics(i);

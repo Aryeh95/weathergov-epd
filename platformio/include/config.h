@@ -734,6 +734,17 @@ extern bool GRAPH_STRIP;
 // The weather page in 15-20 s instead of 30-49 (config.json "fast_refresh").
 extern bool FAST_REFRESH;
 #endif
+#if defined(DISP_7C_E6)
+// The weather page in about 18 s instead of 28 (37 instead of 46 below
+// about 19 C), a faster version of the panel's own waveform built on the
+// device, every 10th wake stock
+// (config.json "fast_refresh"). FAST_REFRESH_DEFAULT (a build flag) is the
+// value when config.json has no "fast_refresh".
+#ifndef FAST_REFRESH_DEFAULT
+#define FAST_REFRESH_DEFAULT false
+#endif
+extern bool FAST_REFRESH;
+#endif
 #if defined(DISP_4G_426)
 // The 4.26in home page's three tiles, left to right, by widget key
 // (config.json "home_tiles"; an empty string leaves a tile out).

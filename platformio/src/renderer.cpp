@@ -35,6 +35,10 @@
 #include "hebcal.h"
 #include "sun.h"
 #include "smooth.h"
+#if defined(DISP_7C_E6)
+#include <SPI.h>
+#include "epd709_lut.h"
+#endif
 
 // fonts: every compiled-in family, and the FONT_*pt8b names resolved at
 // runtime through FONT_FAMILY_INDEX
@@ -240,11 +244,246 @@
 
   void GxEPD2_730c_GDEP073E01_Patient::refresh(bool partial_update_mode)
   {
+    const bool fast = prepareFastRefresh();
     _canLightSleep = true;
     setBusyCallback(&busySleepCb, this);
     GxEPD2_730c_GDEP073E01::refresh(partial_update_mode);
     setBusyCallback(nullptr);
     _canLightSleep = false;
+    if (fast)
+    { // power off (02 00) as soon as BUSY releases after a custom table
+      powerOff();
+    }
+  }
+
+  /* Loads the table e6ArmFastRefresh built, with the matching rails, VCOM
+   * and the select bit, with the panel's power off; the base refresh then
+   * powers on and refreshes. One refresh only. False leaves the
+   * controller in stock mode.
+   */
+  bool GxEPD2_730c_GDEP073E01_Patient::prepareFastRefresh()
+  {
+    if (!_fastLut || !_fastPwr) return false;
+    const uint8_t *lut = _fastLut, *pwr = _fastPwr;
+    const uint8_t vcom = _fastVcom;
+    _fastLut = nullptr;
+    _fastPwr = nullptr;
+    if (_power_is_on)
+    { // the table goes in with the panel's power down, then PON
+      _writeCommand(0x02);
+      _writeData(0x00);
+      _waitWhileBusy("_PowerOff", power_off_time);
+      _power_is_on = false;
+    }
+    static const uint8_t psr[] = {0x5F, 0xE9}; // byte 2 bit 7: table 0x20
+    _writeCommand(0x00);
+    _writeData(psr, sizeof(psr));
+    _writeCommand(0x01);
+    _writeData(pwr, 6);
+    _writeCommand(0x82);
+    _writeData(vcom);
+    _writeCommand(0x20);
+    _writeData(lut, Epd709Lut::TABLE_LEN);
+    return true;
+  }
+
+  /* The panel's stock set, read the way an E1002 bench probe did
+   * (2026-12-04): reset, the controller's init without its power-on, then
+   * 0xA1 -- one dummy byte and the 800 B set the chip loaded at reset.
+   * The E1002 wires the SPI MISO line (GPIO8) to the microSD slot only, so
+   * the controller answers on the data line itself (GPIO9), half duplex;
+   * everything here is bit-banged, before GxEPD2 sets up SPI. GxEPD2's own
+   * init resets the controller again afterwards.
+   */
+  namespace
+  {
+    void e6bbByte(uint8_t b)
+    {
+      for (int i = 7; i >= 0; --i)
+      {
+        digitalWrite(PIN_EPD_MOSI, (b >> i) & 1);
+        delayMicroseconds(2);
+        digitalWrite(PIN_EPD_SCK, HIGH);
+        delayMicroseconds(2);
+        digitalWrite(PIN_EPD_SCK, LOW);
+      }
+    }
+
+    void e6bbCmd(uint8_t cmd, const uint8_t *data, size_t len)
+    {
+      pinMode(PIN_EPD_MOSI, OUTPUT);
+      digitalWrite(PIN_EPD_SCK, LOW);
+      digitalWrite(PIN_EPD_CS, LOW);
+      digitalWrite(PIN_EPD_DC, LOW);
+      e6bbByte(cmd);
+      digitalWrite(PIN_EPD_DC, HIGH);
+      for (size_t i = 0; i < len; ++i) e6bbByte(data[i]);
+      digitalWrite(PIN_EPD_CS, HIGH);
+    }
+
+    bool e6WaitBusy(uint32_t ms)
+    {
+      const uint32_t t0 = millis();
+      while (digitalRead(PIN_EPD_BUSY) == LOW)
+      {
+        if (millis() - t0 > ms) return false;
+        delay(1);
+      }
+      return true;
+    }
+
+    bool e6ReadStockSet(uint8_t *raw, size_t n)
+    {
+      if (PIN_EPD_PWR != PIN_UNUSED)
+      {
+        pinMode(PIN_EPD_PWR, OUTPUT);
+        digitalWrite(PIN_EPD_PWR, HIGH);
+        delay(20);
+      }
+      // the microSD card shares the bus: keep it deselected
+      pinMode(PIN_SD_EN, OUTPUT);
+      digitalWrite(PIN_SD_EN, HIGH);
+      pinMode(PIN_SD_CS, OUTPUT);
+      digitalWrite(PIN_SD_CS, HIGH);
+      pinMode(PIN_EPD_CS, OUTPUT);
+      digitalWrite(PIN_EPD_CS, HIGH);
+      pinMode(PIN_EPD_DC, OUTPUT);
+      digitalWrite(PIN_EPD_DC, HIGH);
+      pinMode(PIN_EPD_SCK, OUTPUT);
+      digitalWrite(PIN_EPD_SCK, LOW);
+      pinMode(PIN_EPD_MOSI, OUTPUT);
+      pinMode(PIN_EPD_BUSY, INPUT);
+      pinMode(PIN_EPD_RST, OUTPUT);
+      digitalWrite(PIN_EPD_RST, HIGH);
+      delay(50);
+      digitalWrite(PIN_EPD_RST, LOW);
+      delay(20);
+      digitalWrite(PIN_EPD_RST, HIGH);
+      delay(20);
+      if (!e6WaitBusy(5000)) return false;
+
+      // GxEPD2's init for this panel, without the PON at its end
+      static const uint8_t cmdh[]  = {0x49, 0x55, 0x20, 0x08, 0x09, 0x18};
+      static const uint8_t pwrr[]  = {0x3F};
+      static const uint8_t psr[]   = {0x5F, 0x69};
+      static const uint8_t pofs[]  = {0x00, 0x54, 0x00, 0x44};
+      static const uint8_t btst1[] = {0x40, 0x1F, 0x1F, 0x2C};
+      static const uint8_t btst2[] = {0x6F, 0x1F, 0x17, 0x49};
+      static const uint8_t btst3[] = {0x6F, 0x1F, 0x1F, 0x22};
+      static const uint8_t pll[]   = {0x08};
+      static const uint8_t cdi[]   = {0x3F};
+      static const uint8_t tcon[]  = {0x02, 0x00};
+      static const uint8_t tres[]  = {0x03, 0x20, 0x01, 0xE0};
+      static const uint8_t pws[]   = {0x2F};
+      e6bbCmd(0xAA, cmdh, sizeof(cmdh));
+      e6bbCmd(0x01, pwrr, sizeof(pwrr));
+      e6bbCmd(0x00, psr, sizeof(psr));
+      e6bbCmd(0x03, pofs, sizeof(pofs));
+      e6bbCmd(0x05, btst1, sizeof(btst1));
+      e6bbCmd(0x06, btst2, sizeof(btst2));
+      e6bbCmd(0x08, btst3, sizeof(btst3));
+      e6bbCmd(0x30, pll, sizeof(pll));
+      e6bbCmd(0x50, cdi, sizeof(cdi));
+      e6bbCmd(0x60, tcon, sizeof(tcon));
+      e6bbCmd(0x61, tres, sizeof(tres));
+      e6bbCmd(0xE3, pws, sizeof(pws));
+
+      // 0xA1, read on the data line
+      pinMode(PIN_EPD_MOSI, OUTPUT);
+      digitalWrite(PIN_EPD_SCK, LOW);
+      digitalWrite(PIN_EPD_CS, LOW);
+      digitalWrite(PIN_EPD_DC, LOW);
+      e6bbByte(0xA1);
+      pinMode(PIN_EPD_MOSI, INPUT);
+      digitalWrite(PIN_EPD_DC, HIGH);
+      delayMicroseconds(10);
+      for (size_t i = 0; i < n; ++i)
+      {
+        uint8_t v = 0;
+        for (int b = 7; b >= 0; --b)
+        {
+          delayMicroseconds(2);
+          digitalWrite(PIN_EPD_SCK, HIGH);
+          delayMicroseconds(2);
+          v |= static_cast<uint8_t>(digitalRead(PIN_EPD_MOSI) << b);
+          digitalWrite(PIN_EPD_SCK, LOW);
+        }
+        raw[i] = v;
+      }
+      digitalWrite(PIN_EPD_CS, HIGH);
+      pinMode(PIN_EPD_MOSI, OUTPUT);
+      return true;
+    }
+  } // namespace
+
+  // nine wakes in ten fast; the counter starts at 0 (stock) after a power
+  // loss, as RTC memory does not survive one
+  RTC_DATA_ATTR static uint8_t s_e6FastWakes = 0;
+  void e6ArmFastRefresh(bool wanted)
+  {
+    static uint8_t raw[Epd709Lut::TABLE_LEN + 3];
+    static uint8_t lut[Epd709Lut::TABLE_LEN];
+    static uint8_t pwr[6];
+    uint8_t vcom = 0;
+    Epd709Lut::BuildInfo info{};
+
+    if (!wanted)
+    {
+      s_e6FastWakes = 0;
+      return;
+    }
+#ifdef E6_FAST_EVERY_WAKE
+    const bool fast = true; // bench builds only: no stock scrub
+#else
+    const bool fast = (s_e6FastWakes != 0);
+#endif
+    s_e6FastWakes = static_cast<uint8_t>((s_e6FastWakes + 1) % 10);
+    if (!fast)
+    {
+      Serial.println("[e6fast] stock refresh (1 in 10)");
+      return;
+    }
+    memset(raw, 0, sizeof(raw));
+    if (!e6ReadStockSet(raw, sizeof(raw)))
+    {
+      Serial.println("[e6fast] panel busy after reset: stock");
+      return;
+    }
+    // one dummy byte comes first (B8 on the bench); find the header's FF
+    int off = -1;
+    for (int k = 0; k < 3; ++k)
+    {
+      if (raw[k] == 0xFF && Epd709Lut::validateStockSet(raw + k))
+      {
+        off = k;
+        break;
+      }
+    }
+    if (off < 0 || !Epd709Lut::buildFastE6(raw + off, lut, pwr, &vcom, &info))
+    {
+      Serial.printf("[e6fast] stock set not as expected (%02X %02X %02X): "
+                    "stock\n", raw[0], raw[1], raw[2]);
+      return;
+    }
+#ifdef E6_FAST_DRYRUN
+    Serial.printf("[e6fast] DRY RUN: %u -> %u frames, PWR %02X %02X %02X %02X "
+                  "%02X %02X, VDCS %02X (header %02X), |q| <= %.2f\n",
+                  info.stockFrames, info.fastFrames, pwr[0], pwr[1], pwr[2],
+                  pwr[3], pwr[4], pwr[5], vcom, raw[off + 5], info.maxAbsQ);
+    for (size_t i = 0; i < Epd709Lut::TABLE_LEN; i += 32)
+    {
+      Serial.printf("[e6dump] %03X:", static_cast<unsigned>(i));
+      for (size_t j = i; j < i + 32 && j < Epd709Lut::TABLE_LEN; ++j)
+        Serial.printf("%02X", raw[off + j]);
+      Serial.println();
+    }
+    return;
+#endif
+    Serial.printf("[e6fast] %u -> %u frames, PWR %02X %02X %02X %02X %02X "
+                  "%02X, VDCS %02X, |q| <= %.2f\n",
+                  info.stockFrames, info.fastFrames, pwr[0], pwr[1], pwr[2],
+                  pwr[3], pwr[4], pwr[5], vcom, info.maxAbsQ);
+    display.epd2.armFastRefresh(lut, pwr, vcom);
   }
 
   void GxEPD2_730c_GDEP073E01_Patient::refresh(int16_t x, int16_t y,

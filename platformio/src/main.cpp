@@ -359,6 +359,9 @@ static void drawWeatherPage(const tm &timeInfo, const String &dateStr,
     setCpuFrequencyMhz(240);
   }
 #endif
+#if defined(DISP_7C_E6)
+  e6ArmFastRefresh(FAST_REFRESH);
+#endif
   initDisplay();
   do
   {
