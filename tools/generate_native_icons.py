@@ -35,6 +35,7 @@ import generate_color_icons as legacy  # noqa: E402  (old set, for preview)
 
 S = 512          # master canvas, downsampled with Lanczos
 OUTLINE = 14     # master-canvas outline width (about 4px at 168)
+OUTLINE_32 = 30  # bolder ~1.8px outline at 32px for hourly graph legibility
 
 # Drawing colors = native device inks (what the panel is told to print).
 BLACK = (0, 0, 0, 255)
@@ -43,6 +44,7 @@ RED = (255, 0, 0, 255)
 YELLOW = (255, 255, 0, 255)
 GREEN = (0, 128, 0, 255)
 BLUE = (0, 0, 255, 255)
+ORANGE = (245, 130, 0, 255)
 # Grays (r==g==b) mark "dither me black/white" regions.
 GRAY_LT = (200, 200, 200, 255)   # light cloud shading
 GRAY_MD = (150, 150, 150, 255)   # gray cloud body
@@ -78,58 +80,46 @@ def new_canvas():
 
 
 def sun(d, cx, cy, r, rays=True, ray_len=None, fill=YELLOW):
-    """Disc with triangular rays, black outlined."""
+    """Disc with warm native-Orange rim and optional clean Orange rays
+    (avoids 1px black dust specks when scaled down to 32px)."""
     if rays:
-        rl = ray_len if ray_len else int(r * 0.55)
-        gap = int(r * 0.22)
+        rl = ray_len if ray_len else int(r * 0.56)
+        gap = int(r * 0.20)
         for i in range(8):
-            a = math.pi * 2 * i / 8 + math.pi / 8
-            bx, by = cx + math.cos(a) * (r + gap), cy + math.sin(a) * (r + gap)
-            tx, ty = cx + math.cos(a) * (r + gap + rl), cy + math.sin(a) * (r + gap + rl)
-            wx, wy = -math.sin(a) * r * 0.22, math.cos(a) * r * 0.22
-            d.polygon([(bx + wx, by + wy), (bx - wx, by - wy), (tx, ty)],
-                      fill=YELLOW, outline=BLACK, width=OUTLINE // 2)
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=fill,
-              outline=BLACK, width=OUTLINE)
+            a = math.pi * 2 * i / 8
+            x0, y0 = cx + math.cos(a) * (r + gap), cy + math.sin(a) * (r + gap)
+            x1, y1 = cx + math.cos(a) * (r + gap + rl), cy + math.sin(a) * (r + gap + rl)
+            d.line([(x0, y0), (x1, y1)], fill=ORANGE, width=34)
+    d.ellipse([cx - r - 18, cy - r - 18, cx + r + 18, cy + r + 18], fill=ORANGE)
+    d.ellipse([cx - r + 8, cy - r + 8, cx + r - 8, cy + r - 8], fill=fill)
 
 
 def moon(d, cx, cy, r):
-    """Crescent: gray disc minus offset disc; dithers gray on panel."""
+    """Crisp yellow crescent with bold black outline for 32px readability
+    over both sky-blue rain bars and white sky."""
+    from PIL import ImageFilter
     mask = Image.new("L", (S, S), 0)
     md = ImageDraw.Draw(mask)
     md.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255)
-    off = int(r * 0.62)
+    off = int(r * 0.65)
     md.ellipse([cx - r + off, cy - r - off // 2,
                 cx + r + off, cy + r - off // 2], fill=0)
-    d._image.paste(Image.new("RGBA", (S, S), GRAY_LT), (0, 0), mask)
-    # outline the crescent by stroking the mask edge
-    edge = mask.point(lambda v: 255 if v else 0)
-    from PIL import ImageFilter
-    er = edge.filter(ImageFilter.MaxFilter(OUTLINE | 1))
-    ring = Image.composite(Image.new("L", (S, S), 255),
-                           Image.new("L", (S, S), 0), er)
-    inner = edge.filter(ImageFilter.MinFilter(OUTLINE | 1))
-    outline_mask = Image.new("L", (S, S), 0)
-    op = outline_mask.load()
-    ep, ip = er.load(), inner.load()
-    for y in range(S):
-        for x in range(S):
-            if ep[x, y] and not ip[x, y]:
-                op[x, y] = 255
-    d._image.paste(Image.new("RGBA", (S, S), BLACK), (0, 0), outline_mask)
+    er = mask.filter(ImageFilter.MaxFilter(OUTLINE_32 | 1))
+    d._image.paste(Image.new("RGBA", (S, S), BLACK), (0, 0), er)
+    d._image.paste(Image.new("RGBA", (S, S), YELLOW), (0, 0), mask)
 
 
 CLOUD_LOBES = [(-0.52, 0.10, 0.46), (0.05, -0.18, 0.60),
                (0.55, 0.14, 0.42)]
 
 
-def cloud(d, cx, cy, sc, body=GRAY_LT, shade=True):
-    """Puffy cloud from three lobes on a flat base, black outline.
-    Default body is light gray -> a soft B/W dither on the panel (real-ink
-    feedback: clouds should read gray, not white)."""
+def cloud(d, cx, cy, sc, body=WHITE, shade=False):
+    """Puffy cloud from three lobes on a flat base, bold black outline.
+    Uses clean paper-white body at 32px (zero dither clutter inside tiny
+    clouds over sky-blue rain bars); back/storm clouds pass GRAY_MD."""
     base_y = cy + int(0.42 * sc)
-    # outline pass: draw everything OUTLINE bigger in black
-    for pass_fill, grow in ((BLACK, OUTLINE), (body, 0)):
+    # outline pass: draw everything OUTLINE_32 bigger in black
+    for pass_fill, grow in ((BLACK, OUTLINE_32), (body, 0)):
         for lx, ly, lr in CLOUD_LOBES:
             r = int(lr * sc) + grow
             x, y = cx + int(lx * sc), cy + int(ly * sc)
@@ -139,7 +129,7 @@ def cloud(d, cx, cy, sc, body=GRAY_LT, shade=True):
              cx + int(0.86 * sc) + grow, base_y + grow],
             radius=int(0.16 * sc) + grow, fill=pass_fill)
     if shade and body != GRAY_MD:
-        # denser gray under-shade strip along the base
+        # optional denser gray under-shade strip along the base
         d.rounded_rectangle(
             [cx - int(0.70 * sc), base_y - int(0.20 * sc),
              cx + int(0.70 * sc), base_y - OUTLINE],
@@ -147,9 +137,9 @@ def cloud(d, cx, cy, sc, body=GRAY_LT, shade=True):
 
 
 def drop(d, cx, cy, r, fill=BLUE):
-    d.polygon([(cx, cy - int(r * 1.6)), (cx - r, cy),
+    d.polygon([(cx, cy - int(r * 1.55)), (cx - r, cy),
                (cx + r, cy)], fill=fill)
-    d.ellipse([cx - r, cy - r // 2, cx + r, cy + int(r * 1.4)], fill=fill)
+    d.ellipse([cx - r, cy - r // 2, cx + r, cy + int(r * 1.35)], fill=fill)
 
 
 def bolt(d, cx, cy, sc):
@@ -159,7 +149,7 @@ def bolt(d, cx, cy, sc):
            (cx - int(0.16 * sc), cy + int(0.55 * sc)),
            (cx + int(0.30 * sc), cy - int(0.10 * sc)),
            (cx + int(0.04 * sc), cy - int(0.10 * sc))]
-    d.polygon(pts, fill=YELLOW, outline=BLACK, width=OUTLINE // 2)
+    d.polygon(pts, fill=ORANGE, outline=BLACK, width=OUTLINE)
 
 
 def flake(d, cx, cy, r):
@@ -179,38 +169,37 @@ def draw_condition(name):
     night = name.endswith("n")
     code = name[:-1]
 
-    def celestial(cx, cy, r, rays=True):
+    def celestial(cx, cy, r, rays=False):
         if night:
             moon(d, cx, cy, r)
         else:
             sun(d, cx, cy, r, rays=rays)
 
     if code == "01":            # clear
-        celestial(256, 256, 150)
+        celestial(256, 256, 130, rays=True)
     elif code == "022":         # mostly sunny: big sun, small cloud
-        celestial(240, 230, 140)
-        cloud(d, 350, 390, 105)
+        celestial(235, 225, 130, rays=False)
+        cloud(d, 345, 385, 110)
     elif code == "02":          # partly cloudy: sun behind larger cloud
-        celestial(190, 185, 105)
-        cloud(d, 290, 315, 165)
+        celestial(185, 180, 115, rays=False)
+        cloud(d, 290, 310, 170)
     elif code == "03":          # cloudy
         cloud(d, 256, 265, 195)
     elif code == "04":          # overcast: gray cloud behind white cloud
-        cloud(d, 320, 195, 140, body=GRAY_MD, shade=False)
-        cloud(d, 230, 315, 165)
+        cloud(d, 325, 190, 138, body=GRAY_MD, shade=False)
+        cloud(d, 225, 315, 168)
     elif code == "09":          # showers
-        cloud(d, 256, 195, 160)
-        for i, (dx, dy) in enumerate([(-120, 0), (-40, 55), (40, 0),
-                                      (120, 55)]):
-            drop(d, 256 + dx, 380 + dy, 26)
+        cloud(d, 256, 190, 162)
+        for dx, dy in [(-125, 0), (-42, 55), (42, 0), (125, 55)]:
+            drop(d, 256 + dx, 382 + dy, 32)
     elif code == "10":          # rain (sun/moon + cloud + drops)
-        celestial(170, 165, 92, rays=True)
-        cloud(d, 290, 235, 150)
-        for dx, dy in [(-80, 0), (10, 45), (100, 0)]:
-            drop(d, 266 + dx, 415 + dy, 26)
+        celestial(165, 160, 102, rays=False)
+        cloud(d, 290, 235, 155)
+        for dx, dy in [(-88, 0), (8, 48), (104, 0)]:
+            drop(d, 266 + dx, 412 + dy, 32)
     elif code == "11":          # thunderstorm
-        cloud(d, 256, 165, 155, body=GRAY_MD, shade=False)
-        bolt(d, 256, 360, 290)
+        cloud(d, 256, 165, 160, body=GRAY_MD, shade=False)
+        bolt(d, 256, 365, 290)
     elif code == "13":          # snow
         cloud(d, 256, 185, 160)
         for dx, dy in [(-115, 10), (0, 60), (115, 10)]:
@@ -375,14 +364,13 @@ def _stroke_mask(im, mask):
 # ------------------------------------------------------- quantize + sim
 
 NATIVE = [(0, 0, 0), (255, 255, 255), (255, 0, 0),
-          (255, 255, 0), (0, 128, 0), (0, 0, 255)]
+          (255, 235, 0), (0, 140, 0), (0, 60, 200),
+          (245, 130, 0)]
 
 
 def quantize_native(im, size):
-    """Native-art quantization: gray pixels FS-dither black/white, all
-    others snap to the nearest ink (they are already inks except for
-    anti-aliased edge blends). Returns 4-bit indices like the legacy
-    pipeline (0 transparent, 1..6 inks)."""
+    """Native-art quantization: gray pixels Bayer-dither black/white, all
+    others snap to the nearest ink (1..7, including E1002 native orange)."""
     im = im.resize((size, size), Image.LANCZOS)
     alpha = im.getchannel("A")
     rgb = Image.new("RGB", im.size, (255, 255, 255))
@@ -392,8 +380,8 @@ def quantize_native(im, size):
     for y in range(size):
         for x in range(size):
             r, g, b = px[x, y]
-            if abs(r - g) < 14 and abs(g - b) < 14 and abs(r - b) < 14 \
-               and 20 < r < 235:
+            if abs(r - g) < 16 and abs(g - b) < 16 and abs(r - b) < 16 \
+               and 45 < r < 235:
                 gray[y][x] = True
     bayer4 = (
         ( 0,  8,  2, 10),
@@ -407,8 +395,11 @@ def quantize_native(im, size):
             if ap[x, y] < legacy.ALPHA_THRESHOLD:
                 out.append(0)
             elif gray[y][x]:
-                thr = (bayer4[y & 3][x & 3] + 0.5) * (255.0 / 16.0)
-                out.append(2 if px[x, y][0] >= thr else 1)
+                if px[x, y][0] < 165:
+                    thr = (bayer4[y & 3][x & 3] + 0.5) * (255.0 / 16.0)
+                    out.append(2 if (px[x, y][0] + 35) >= thr else 1)
+                else:
+                    out.append(2)
             else:
                 r, g, b = px[x, y]
                 best, bd = 1, 1 << 30
