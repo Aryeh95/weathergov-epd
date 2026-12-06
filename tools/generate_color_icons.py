@@ -289,9 +289,14 @@ def quantize_condition(path, size):
     ap = alpha.load()
     neutral = [[px[x, y][0] == px[x, y][1] == px[x, y][2]
                 for x in range(size)] for y in range(size)]
-    # layer A: grayscale 1-bit dither for the neutral regions
-    gray = rgb.convert("L").convert("1")  # PIL defaults to FS dithering
-    ga = gray.load()
+    # layer A: ordered 4x4 Bayer B+W halftone for neutral cloud/moon regions
+    # (renders far smoother matte neutral grey on e-paper than FS worms)
+    bayer4 = (
+        ( 0,  8,  2, 10),
+        (12,  4, 14,  6),
+        ( 3, 11,  1,  9),
+        (15,  7, 13,  5),
+    )
     # layer B: subtle top-left Yellow -> bottom-right native Orange glow
     # on warm sun/lightning regions (S3), replacing Red/Yellow speckle
     warm_pts = []
@@ -325,7 +330,8 @@ def quantize_condition(path, size):
             if ap[x, y] < ALPHA_THRESHOLD:
                 out.append(0)
             elif neutral[y][x]:
-                out.append(2 if ga[x, y] else 1)  # neutral B+W dithered grey clouds
+                thr = (bayer4[y & 3][x & 3] + 0.5) * (255.0 / 16.0)
+                out.append(2 if px[x, y][0] >= thr else 1)  # ordered Bayer neutral grey
             else:
                 out.append(col_subset[qp[x, y]] + 1)
     return out

@@ -395,15 +395,20 @@ def quantize_native(im, size):
             if abs(r - g) < 14 and abs(g - b) < 14 and abs(r - b) < 14 \
                and 20 < r < 235:
                 gray[y][x] = True
-    g1 = rgb.convert("L").convert("1")   # FS dither for gray regions
-    gp = g1.load()
+    bayer4 = (
+        ( 0,  8,  2, 10),
+        (12,  4, 14,  6),
+        ( 3, 11,  1,  9),
+        (15,  7, 13,  5),
+    )
     out = []
     for y in range(size):
         for x in range(size):
             if ap[x, y] < legacy.ALPHA_THRESHOLD:
                 out.append(0)
             elif gray[y][x]:
-                out.append(2 if gp[x, y] else 1)
+                thr = (bayer4[y & 3][x & 3] + 0.5) * (255.0 / 16.0)
+                out.append(2 if px[x, y][0] >= thr else 1)
             else:
                 r, g, b = px[x, y]
                 best, bd = 1, 1 << 30
