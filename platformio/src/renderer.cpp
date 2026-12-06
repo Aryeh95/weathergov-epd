@@ -430,26 +430,28 @@
     Epd709Lut::BuildInfo info{};
     s_e6ExtraColors = false;
 
+    bool fast = false;
     if (!wanted)
     {
       s_e6FastWakes = 0;
-      return;
     }
-#ifdef E6_FAST_EVERY_WAKE
-    const bool fast = true; // bench builds only: no stock scrub
-#else
-    const bool fast = (s_e6FastWakes != 0);
-#endif
-    s_e6FastWakes = static_cast<uint8_t>((s_e6FastWakes + 1) % 10);
-    if (!fast)
+    else
     {
-      Serial.println("[e6fast] stock refresh (1 in 10)");
-      return;
+#ifdef E6_FAST_EVERY_WAKE
+      fast = true; // bench builds only: no stock scrub
+#else
+      fast = (s_e6FastWakes != 0);
+#endif
+      s_e6FastWakes = static_cast<uint8_t>((s_e6FastWakes + 1) % 10);
+      if (!fast)
+      {
+        Serial.println("[e6fast] stock scrub (1 in 10)");
+      }
     }
     memset(raw, 0, sizeof(raw));
     if (!e6ReadStockSet(raw, sizeof(raw)))
     {
-      Serial.println("[e6fast] panel busy after reset: stock");
+      Serial.println("[e6lut] panel busy after reset: stock 6c");
       return;
     }
     // one dummy byte comes first (B8 on the bench); find the header's FF
@@ -462,15 +464,23 @@
         break;
       }
     }
-    if (off < 0 || !Epd709Lut::buildFastE6(raw + off, lut, pwr, &vcom, &info, true))
+    const bool ok = (off >= 0) &&
+                    (fast ? Epd709Lut::buildFastE6(raw + off, lut, pwr, &vcom,
+                                                   &info, true)
+                          : Epd709Lut::buildStockE6Extra(raw + off, lut, pwr,
+                                                         &vcom, &info));
+    if (!ok)
     {
-      Serial.printf("[e6fast] stock set not as expected (%02X %02X %02X): "
-                    "stock\n", raw[0], raw[1], raw[2]);
+      Serial.printf("[%s] stock set not as expected (%02X %02X %02X, err=%u): "
+                    "stock 6c\n", fast ? "e6fast" : "e6color",
+                    raw[0], raw[1], raw[2],
+                    static_cast<unsigned>(info.extraErr));
       return;
     }
 #ifdef E6_FAST_DRYRUN
-    Serial.printf("[e6fast] DRY RUN: %u -> %u frames, PWR %02X %02X %02X %02X "
+    Serial.printf("[%s] DRY RUN: %u -> %u frames, PWR %02X %02X %02X %02X "
                   "%02X %02X, VDCS %02X (header %02X), |q| <= %.2f, extra=%d\n",
+                  fast ? "e6fast" : "e6color",
                   info.stockFrames, info.fastFrames, pwr[0], pwr[1], pwr[2],
                   pwr[3], pwr[4], pwr[5], vcom, raw[off + 5], info.maxAbsQ,
                   info.extraColors ? 1 : 0);
@@ -483,19 +493,20 @@
     }
     return;
 #endif
+    const char *tag = fast ? "e6fast" : "e6color";
     if (info.extraColors)
     {
-      Serial.printf("[e6fast] %u -> %u frames, PWR %02X %02X %02X %02X %02X "
+      Serial.printf("[%s] %u -> %u frames, PWR %02X %02X %02X %02X %02X "
                     "%02X, VDCS %02X, |q| <= %.2f, extra=1\n",
-                    info.stockFrames, info.fastFrames, pwr[0], pwr[1], pwr[2],
-                    pwr[3], pwr[4], pwr[5], vcom, info.maxAbsQ);
+                    tag, info.stockFrames, info.fastFrames, pwr[0], pwr[1],
+                    pwr[2], pwr[3], pwr[4], pwr[5], vcom, info.maxAbsQ);
     }
     else
     {
-      Serial.printf("[e6fast] %u -> %u frames, PWR %02X %02X %02X %02X %02X "
+      Serial.printf("[%s] %u -> %u frames, PWR %02X %02X %02X %02X %02X "
                     "%02X, VDCS %02X, |q| <= %.2f, extra=0 (err=%u)\n",
-                    info.stockFrames, info.fastFrames, pwr[0], pwr[1], pwr[2],
-                    pwr[3], pwr[4], pwr[5], vcom, info.maxAbsQ,
+                    tag, info.stockFrames, info.fastFrames, pwr[0], pwr[1],
+                    pwr[2], pwr[3], pwr[4], pwr[5], vcom, info.maxAbsQ,
                     static_cast<unsigned>(info.extraErr));
     }
     snprintf(s_e6LutInfo, sizeof(s_e6LutInfo),

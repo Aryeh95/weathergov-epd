@@ -581,7 +581,7 @@ bool buildFast709(const uint8_t in[TABLE_LEN], uint8_t out[TABLE_LEN],
 }
 
 bool lintCustom(const uint8_t lut[TABLE_LEN], const uint8_t pwr[6],
-                float *maxAbsQOut)
+                float *maxAbsQOut, const uint8_t *stockLutcRef)
 {
   if (!lut || !pwr) return false;
 
@@ -597,11 +597,21 @@ bool lintCustom(const uint8_t lut[TABLE_LEN], const uint8_t pwr[6],
     if (zeroRun >= 8) return false;
   }
 
-  // LUTC must not clear VCOM lo/hi swing bits (all bits except rate stay 1).
+  // LUTC VCOM lo/hi swing bits: disallowed in fast tables; when preserving a
+  // stock full-shake table, every VCOM swing bit must match stockLutcRef verbatim.
   for (int r = 0; r < 8; ++r)
   {
     size_t o = 8 + 11 * r;
-    if ((lut[o] | 0x90) != 0xFF || (lut[o + 1] | 0x10) != 0xFF) return false;
+    if (stockLutcRef)
+    {
+      if ((lut[o] & 0x6F) != (stockLutcRef[o] & 0x6F) ||
+          (lut[o + 1] & 0xEF) != (stockLutcRef[o + 1] & 0xEF))
+        return false;
+    }
+    else
+    {
+      if ((lut[o] | 0x90) != 0xFF || (lut[o + 1] | 0x10) != 0xFF) return false;
+    }
   }
 
   decodeTable(lut, s_lintTbl);
@@ -636,7 +646,8 @@ bool lintCustom(const uint8_t lut[TABLE_LEN], const uint8_t pwr[6],
 
 static bool buildTailSlotE6(const Block &src, uint8_t tailLv, uint8_t tailFrames,
                             uint32_t targetFrames, const double V[8], Block &dst,
-                            uint8_t *errOut = nullptr, uint32_t *deficitOut = nullptr)
+                            uint8_t *errOut = nullptr, uint32_t *deficitOut = nullptr,
+                            uint8_t preIdleFrames = 0)
 {
   if (deficitOut) *deficitOut = 0;
   auto fail = [&](uint8_t code) {
@@ -659,7 +670,15 @@ static bool buildTailSlotE6(const Block &src, uint8_t tailLv, uint8_t tailFrames
   Row tail = emptyRow();
   tail.M = 1;
   tail.RA = 1;
-  tail.ph[0] = {tailLv, tailFrames};
+  if (preIdleFrames > 0)
+  {
+    tail.ph[0] = {LV_0, preIdleFrames};
+    tail.ph[1] = {tailLv, tailFrames};
+  }
+  else
+  {
+    tail.ph[0] = {tailLv, tailFrames};
+  }
   rest[nRest++] = tail;
   restFrames += tail.frames();
   qRest += rowQ(tail, V);
@@ -930,6 +949,127 @@ bool buildFastE6(const uint8_t in[TABLE_LEN], uint8_t out[TABLE_LEN],
     info->maxAbsQ = maxAbsQ;
     info->extraColors = extraOk;
     info->extraErr = extraErr;
+  }
+  return true;
+}
+
+static bool appendIdleTailE6(Block &blk, uint8_t pad)
+{
+  for (int ri = 0; ri < 8; ++ri)
+  {
+    if (!blk.rows[ri].M || !blk.rows[ri].frames())
+    {
+      Row idleRow = emptyRow();
+      idleRow.M = 1;
+      idleRow.RA = 1;
+      idleRow.ph[0] = {LV_0, pad};
+      blk.rows[ri] = idleRow;
+      return true;
+    }
+  }
+  // All 8 rows occupied (e.g. stock slot 6): append into row 7 group B if free.
+  Row &last = blk.rows[7];
+  if (last.M == 1 && last.RB == 0)
+  {
+    last.RB = 1;
+    last.ph[3] = {LV_0, pad};
+    last.ph[4] = {LV_0, 0};
+    last.ph[5] = {LV_0, 0};
+    return true;
+  }
+  if (last.M == 1 && last.RB == 1)
+  {
+    for (int pi = 3; pi < 6; ++pi)
+    {
+      if (last.ph[pi].tp == 0 && (pi < 5 || pad <= 127))
+      {
+        last.ph[pi] = {LV_0, pad};
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+bool buildStockE6Extra(const uint8_t in[TABLE_LEN], uint8_t out[TABLE_LEN],
+                       uint8_t pwrOut[6], uint8_t *vcomOut, BuildInfo *info)
+{
+  uint16_t stockF = 0;
+  if (!out || !pwrOut || !vcomOut || !validateStockSet(in, &stockF))
+  {
+    return false;
+  }
+
+  pwrOut[0] = 0x3F;
+  pwrOut[1] = 0x00;
+  for (int i = 0; i < 4; ++i) pwrOut[2 + i] = val(in[1 + i]);
+  const uint8_t vcom = val(in[5]);
+  if (vcom < 5 || vcom > 80) return false;
+  *vcomOut = vcom;
+
+  double V[8];
+  computeLevelVolts(pwrOut, V);
+  decodeTable(in, s_tbl);
+
+  if (s_tbl.slots[4].frames() != 0 || s_tbl.slots[7].frames() != 0)
+  {
+    return false;
+  }
+
+  // Keep row 0 length identical across LUTC and all 8 slots so stock row 1
+  // (which carries the panel's own VCOM swing) stays in exact frame lockstep.
+  const uint32_t origR0Len = s_tbl.lutc.rows[0].frames();
+  if (!origR0Len ||
+      s_tbl.slots[1].rows[0].frames() != origR0Len ||
+      s_tbl.slots[3].rows[0].frames() != origR0Len)
+  {
+    return false;
+  }
+
+  static const uint8_t TAIL_LEN = 6;
+  const uint32_t L = s_tbl.lutc.frames() + TAIL_LEN;
+  Block b4, b7;
+  uint8_t e4 = 0, e7 = 0;
+  if (!buildTailSlotE6(s_tbl.slots[3], LV_S,  6, L, V, b4, &e4, nullptr, 0) ||
+      !buildTailSlotE6(s_tbl.slots[1], LV_WK, 2, L, V, b7, &e7, nullptr, 4))
+  {
+    if (info)
+    {
+      info->stockFrames = stockF;
+      info->fastFrames = stockF;
+      info->maxAbsQ = 0.0f;
+      info->extraColors = false;
+      info->extraErr = e4 ? static_cast<uint8_t>(40 + e4)
+                          : static_cast<uint8_t>(70 + e7);
+    }
+    return false;
+  }
+  if (b4.rows[0].frames() != origR0Len || b7.rows[0].frames() != origR0Len)
+  {
+    return false;
+  }
+
+  Block *activeBlocks[7] = {
+    &s_tbl.lutc, &s_tbl.slots[0], &s_tbl.slots[1], &s_tbl.slots[2],
+    &s_tbl.slots[3], &s_tbl.slots[5], &s_tbl.slots[6]
+  };
+  for (int i = 0; i < 7; ++i)
+  {
+    if (!appendIdleTailE6(*activeBlocks[i], TAIL_LEN)) return false;
+  }
+  s_tbl.slots[4] = b4;
+  s_tbl.slots[7] = b7;
+
+  if (!finalizeTable(s_tbl, in[TABLE_LEN - 1], out)) return false;
+  float maxAbsQ = 0.0f;
+  if (!lintCustom(out, pwrOut, &maxAbsQ, in)) return false;
+  if (info)
+  {
+    info->stockFrames = stockF;
+    info->fastFrames = static_cast<uint16_t>(L);
+    info->maxAbsQ = maxAbsQ;
+    info->extraColors = true;
+    info->extraErr = 0;
   }
   return true;
 }
