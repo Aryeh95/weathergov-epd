@@ -569,6 +569,18 @@ static void drawColorIcon426(int16_t x, int16_t y, const uint8_t *data,
       {
         g->drawPixel(x + px, y + py, INK[v]);
       }
+      else if (v == 7)
+      {
+        g->drawPixel(x + px, y + py, ((x + px + y + py) & 1) ? GxEPD_RED : GxEPD_YELLOW);
+      }
+      else if (v == 8)
+      {
+        g->drawPixel(x + px, y + py, ((x + px + y + py) & 1) ? W : K);
+      }
+      else if (v == 9)
+      {
+        g->drawPixel(x + px, y + py, ((x + px + y + py) & 1) ? W : GxEPD_BLUE);
+      }
     }
   }
 }

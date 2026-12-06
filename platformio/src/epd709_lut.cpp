@@ -612,12 +612,20 @@ bool lintCustom(const uint8_t lut[TABLE_LEN], const uint8_t pwr[6],
   computeLevelVolts(pwr, V);
 
   float maxAbsQ = 0.0f;
-  for (int i = 0; i < 6; ++i)
+  for (int slot = 0; slot < 8; ++slot)
   {
-    const Block &blk = s_lintTbl.slots[ACTIVE_SLOTS[i]];
+    const Block &blk = s_lintTbl.slots[slot];
+    const bool required = (slot != 4 && slot != 7);
+    if (!required && blk.frames() == 0) continue;
     if (blk.frames() != lf) return false;
+    bool seenZero = false;
     double q = 0.0;
-    for (int ri = 0; ri < 8; ++ri) q += rowQ(blk.rows[ri], V);
+    for (int ri = 0; ri < 8; ++ri)
+    {
+      if (blk.rows[ri].M == 0) seenZero = true;
+      else if (seenZero && blk.rows[ri].frames() > 0) return false;
+      q += rowQ(blk.rows[ri], V);
+    }
     float aq = static_cast<float>(fabs(q));
     if (aq > 1.0f + 1e-4f) return false;
     if (aq > maxAbsQ) maxAbsQ = aq;
@@ -626,8 +634,113 @@ bool lintCustom(const uint8_t lut[TABLE_LEN], const uint8_t pwr[6],
   return true;
 }
 
+static bool buildTailSlotE6(const Block &src, uint8_t tailLv, uint8_t tailFrames,
+                            uint32_t targetFrames, const double V[8], Block &dst,
+                            uint8_t *errOut = nullptr, uint32_t *deficitOut = nullptr)
+{
+  if (deficitOut) *deficitOut = 0;
+  auto fail = [&](uint8_t code) {
+    if (errOut) *errOut = code;
+    return false;
+  };
+  // Copy rows 1..end (skipping row 0 lead/idle) and append one tail row.
+  Row rest[8];
+  int nRest = 0;
+  uint32_t restFrames = 0;
+  double qRest = 0.0;
+  for (int ri = 1; ri < 8; ++ri)
+  {
+    if (!src.rows[ri].M || !src.rows[ri].frames()) continue;
+    if (nRest >= 6) return fail(1); // need room for row 0 + tail row (<= 8 total)
+    rest[nRest++] = src.rows[ri];
+    restFrames += src.rows[ri].frames();
+    qRest += rowQ(src.rows[ri], V);
+  }
+  Row tail = emptyRow();
+  tail.M = 1;
+  tail.RA = 1;
+  tail.ph[0] = {tailLv, tailFrames};
+  rest[nRest++] = tail;
+  restFrames += tail.frames();
+  qRest += rowQ(tail, V);
+
+  if (restFrames >= targetFrames) return fail(2);
+  const uint32_t newR0Len = targetFrames - restFrames;
+  const int need = pyRound(-qRest);
+  const uint8_t leadLv = (need > 0) ? LV_S : (need < 0) ? LV_K : LV_0;
+  const uint32_t leadN = static_cast<uint32_t>(need < 0 ? -need : need);
+  if (leadN > newR0Len)
+  {
+    if (deficitOut) *deficitOut = leadN - newR0Len;
+    return fail(3);
+  }
+  uint32_t idleN = newR0Len - leadN;
+
+  // Pack opening row(s): A1 & A2 each hold up to 255 frames (so leadN <= 510
+  // fits in A1+A2, keeping A3 [max 127] free for small idle or idle % 100);
+  // group B holds bulk idle via RB repeats (up to 25,500 frames).
+  s_tmpList.n = 0;
+  uint32_t remLead = leadN;
+  if (remLead > 510)
+  {
+    if (nRest > 5) return fail(4); // no spare row for overflow lead
+    const uint32_t extraLead = remLead - 255;
+    if (!packSinglePulse(leadLv, extraLead, s_tmpList)) return fail(5);
+    remLead = 255;
+  }
+
+  Row r0 = emptyRow();
+  r0.M = 1;
+  r0.RA = 1;
+  int pa = 0;
+  while (remLead > 0)
+  {
+    if (pa >= 2) return fail(6);
+    const uint32_t chunk = (remLead > 255) ? 255 : remLead;
+    r0.ph[pa++] = {leadLv, static_cast<uint8_t>(chunk)};
+    remLead -= chunk;
+  }
+  if (idleN > 0)
+  {
+    if (idleN <= 127)
+    {
+      r0.ph[pa++] = {LV_0, static_cast<uint8_t>(idleN)};
+      idleN = 0;
+    }
+    else
+    {
+      const uint32_t q = idleN / 100;
+      const uint32_t r = idleN % 100;
+      if (q > 255) return fail(7);
+      if (r > 0)
+      {
+        r0.ph[pa++] = {LV_0, static_cast<uint8_t>(r)};
+      }
+      if (q > 0)
+      {
+        r0.RB = static_cast<uint8_t>(q);
+        r0.ph[3] = {LV_0, 100};
+      }
+    }
+  }
+  if (!s_tmpList.append(r0)) return fail(8);
+  for (int i = 0; i < nRest; ++i)
+  {
+    if (!s_tmpList.append(rest[i])) return fail(9);
+  }
+  if (!setBlockLiveRows(dst, s_tmpList)) return fail(10);
+  if (dst.frames() != targetFrames) return fail(11);
+
+  double qTot = 0.0;
+  for (int ri = 0; ri < 8; ++ri) qTot += rowQ(dst.rows[ri], V);
+  if (fabs(qTot) > 1.0 + 1e-4) return fail(12);
+  if (errOut) *errOut = 0;
+  return true;
+}
+
 bool buildFastE6(const uint8_t in[TABLE_LEN], uint8_t out[TABLE_LEN],
-                 uint8_t pwrOut[6], uint8_t *vcomOut, BuildInfo *info)
+                 uint8_t pwrOut[6], uint8_t *vcomOut, BuildInfo *info,
+                 bool withExtraColors)
 {
   uint16_t stockF = 0;
   if (!out || !pwrOut || !vcomOut || !validateStockSet(in, &stockF))
@@ -711,7 +824,7 @@ bool buildFastE6(const uint8_t in[TABLE_LEN], uint8_t out[TABLE_LEN],
     if (!setBlockLiveRows(blk, s_tmpList)) return false;
   }
 
-  const uint32_t L = s_tbl.lutc.frames();
+  uint32_t L = s_tbl.lutc.frames();
   for (int b = 1; b < 9; ++b)
   {
     if (!isActive(b)) continue;
@@ -719,6 +832,92 @@ bool buildFastE6(const uint8_t in[TABLE_LEN], uint8_t out[TABLE_LEN],
     double q = 0.0;
     for (int ri = 0; ri < 8; ++ri) q += rowQ(blocks[b]->rows[ri], V);
     if (fabs(q - qBefore[b]) > 0.01) return false;
+  }
+
+  // Optional extra native colors on the two free E1002 slots:
+  //   Slot 4 (GxEPD_ORANGE):    Red (slot 3) + S x 6  -> luminous orange
+  //   Slot 7 (GxEPD_LIGHTGREY): White (slot 1) + WK x 2 -> smooth pale slate
+  // On bands where slot 3 or slot 1 has less row-0 idle than needed to absorb
+  // the tail + rebalance (e.g. cold <19 C set), pad LUTC and the 6 stock slots
+  // with a short 0 V idle tail row (<= 32 frames, ~0.2 s) so all 8 slots match
+  // length and stay DC-balanced. If building fails, fall back cleanly to 6-color.
+  bool extraOk = false;
+  uint8_t extraErr = 0;
+  if (withExtraColors && s_tbl.slots[4].frames() == 0 && s_tbl.slots[7].frames() == 0)
+  {
+    Block b4, b7;
+    uint8_t e4 = 0, e7 = 0;
+    uint32_t def4 = 0, def7 = 0;
+    bool ok4 = buildTailSlotE6(s_tbl.slots[3], LV_S,  6, L, V, b4, &e4, &def4);
+    bool ok7 = buildTailSlotE6(s_tbl.slots[1], LV_WK, 2, L, V, b7, &e7, &def7);
+    uint32_t pad = 0;
+    if (!(ok4 && ok7) && (ok4 || e4 == 3) && (ok7 || e7 == 3))
+    {
+      pad = (def4 > def7) ? def4 : def7;
+      if (pad > 0 && pad <= 32)
+      {
+        bool canPad = true;
+        for (int b = 0; b < 9; ++b)
+        {
+          if (!isActive(b)) continue;
+          // Need at least one free trailing row slot (index 7 must be empty)
+          if (blocks[b]->rows[7].M && blocks[b]->rows[7].frames())
+          {
+            canPad = false;
+            break;
+          }
+        }
+        if (canPad)
+        {
+          ok4 = buildTailSlotE6(s_tbl.slots[3], LV_S,  6, L + pad, V, b4, &e4);
+          ok7 = buildTailSlotE6(s_tbl.slots[1], LV_WK, 2, L + pad, V, b7, &e7);
+        }
+        else
+        {
+          pad = 0;
+        }
+      }
+      else
+      {
+        pad = 0;
+      }
+    }
+    if (ok4 && ok7)
+    {
+      if (pad > 0)
+      {
+        Row idleRow = emptyRow();
+        idleRow.M = 1;
+        idleRow.RA = 1;
+        idleRow.ph[0] = {LV_0, static_cast<uint8_t>(pad)};
+        for (int b = 0; b < 9; ++b)
+        {
+          if (!isActive(b)) continue;
+          int freeIdx = -1;
+          for (int ri = 0; ri < 8; ++ri)
+          {
+            if (!blocks[b]->rows[ri].M || !blocks[b]->rows[ri].frames())
+            {
+              freeIdx = ri;
+              break;
+            }
+          }
+          if (freeIdx >= 0) blocks[b]->rows[freeIdx] = idleRow;
+        }
+        L += pad;
+      }
+      s_tbl.slots[4] = b4;
+      s_tbl.slots[7] = b7;
+      extraOk = true;
+    }
+    else
+    {
+      extraErr = !ok4 ? static_cast<uint8_t>(40 + e4) : static_cast<uint8_t>(70 + e7);
+    }
+  }
+  else if (withExtraColors)
+  {
+    extraErr = 99;
   }
 
   if (!finalizeTable(s_tbl, in[TABLE_LEN - 1], out)) return false;
@@ -729,6 +928,8 @@ bool buildFastE6(const uint8_t in[TABLE_LEN], uint8_t out[TABLE_LEN],
     info->stockFrames = stockF;
     info->fastFrames = static_cast<uint16_t>(L);
     info->maxAbsQ = maxAbsQ;
+    info->extraColors = extraOk;
+    info->extraErr = extraErr;
   }
   return true;
 }

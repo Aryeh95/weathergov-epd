@@ -25,6 +25,8 @@ struct BuildInfo
   uint16_t stockFrames;
   uint16_t fastFrames;
   float maxAbsQ;
+  bool extraColors; // true when E6 slots 4 (orange) & 7 (pale slate) are live
+  uint8_t extraErr; // 0 if ok or skipped, else diagnostic code
 };
 
 /* Map a panel temperature sensor reading (0x40, in deg C) to the stock OTP
@@ -77,7 +79,7 @@ bool buildFast709(const uint8_t in[TABLE_LEN], uint8_t out[TABLE_LEN],
  * and on any lint failure. */
 bool buildFastE6(const uint8_t in[TABLE_LEN], uint8_t out[TABLE_LEN],
                  uint8_t pwrOut[6], uint8_t *vcomOut,
-                 BuildInfo *info = nullptr);
+                 BuildInfo *info = nullptr, bool withExtraColors = true);
 
 /* Safety gate: rejects hang patterns (8 consecutive 0x00 bytes or all-zero
  * header), LUTC VCOM swing bits, unequal active block lengths, or any active

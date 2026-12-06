@@ -68,9 +68,15 @@ SOFT_WIDGET_ICONS = {"wind"}
 SATURATION = 1.8
 ALPHA_THRESHOLD = 128
 # Quantization targets; palette indices are these positions + 1
-# (index 0 is reserved for transparency).
+# (index 0 is reserved for transparency):
+#   1 Black, 2 White, 3 Red, 4 Yellow, 5 Green, 6 Blue,
+#   7 Orange (E1002 slot 4; fallback R/Y dither),
+#   8 Cool Grey / Cloud Slate (E1002 slot 7; fallback B/W dither),
+#   9 Light Sky Blue (E1002 slot 7; fallback B/W-blue dither).
 PALETTE = [(0, 0, 0), (255, 255, 255), (255, 0, 0),
-           (255, 255, 0), (0, 128, 0), (0, 0, 255)]
+           (255, 255, 0), (0, 128, 0), (0, 50, 180),
+           (245, 130, 0), (165, 175, 188), (72, 140, 205)]
+ORANGE_WIDGET_ICONS = {"sunrise", "sunset", "uvi", "aqi"}
 RAW_URL = ("https://raw.githubusercontent.com/fatihak/InkyPi/main/"
            "src/plugins/weather/icons/{}.png")
 OUT_PATH = os.path.join(os.path.dirname(__file__), "..",
@@ -280,27 +286,103 @@ def quantize_condition(path, size):
     rgb = condition_recolor(rgb, night)
     # neutral mask: pixels the recolor left gray
     px = rgb.load()
+    ap = alpha.load()
     neutral = [[px[x, y][0] == px[x, y][1] == px[x, y][2]
                 for x in range(size)] for y in range(size)]
     # layer A: grayscale 1-bit dither for the neutral regions
     gray = rgb.convert("L").convert("1")  # PIL defaults to FS dithering
     ga = gray.load()
-    # layer B: full-palette dither for the colored regions
+    # layer B: subtle top-left Yellow -> bottom-right native Orange glow
+    # on warm sun/lightning regions (S3), replacing Red/Yellow speckle
+    warm_pts = []
+    for y in range(size):
+        for x in range(size):
+            if ap[x, y] < ALPHA_THRESHOLD or neutral[y][x]:
+                continue
+            r, g, b = px[x, y]
+            if r > 180 and g > 100 and b < 120:
+                warm_pts.append((x, y))
+    if warm_pts:
+        ys = [y for _, y in warm_pts]
+        xs = [x for x, _ in warm_pts]
+        y0, y1 = min(ys), max(ys)
+        x0, x1 = min(xs), max(xs)
+        dy = max(1.0, float(y1 - y0))
+        dx = max(1.0, float(x1 - x0))
+        for x, y in warm_pts:
+            t = 0.65 * ((y - y0) / dy) + 0.35 * ((x - x0) / dx)
+            g_val = int(255 - 95 * (t ** 1.15))
+            px[x, y] = (252, max(125, g_val), 0)
+    col_subset = [0, 1, 2, 3, 4, 5, 6]
     pal_img = Image.new("P", (1, 1))
-    flat = sum([list(c) for c in PALETTE], [])
+    flat = sum([list(PALETTE[i]) for i in col_subset], [])
     pal_img.putpalette(flat + [0] * (768 - len(flat)))
     q = rgb.quantize(palette=pal_img, dither=Image.FLOYDSTEINBERG)
-    qp, ap = q.load(), alpha.load()
+    qp = q.load()
     out = []
     for y in range(size):
         for x in range(size):
             if ap[x, y] < ALPHA_THRESHOLD:
                 out.append(0)
             elif neutral[y][x]:
-                out.append(2 if ga[x, y] else 1)  # white : black
+                out.append(2 if ga[x, y] else 1)  # neutral B+W dithered grey clouds
             else:
-                out.append(qp[x, y] + 1)
+                out.append(col_subset[qp[x, y]] + 1)
     return out
+
+
+def _quantize_custom_pal(path, size, pal_entries, dither=True, saturation=1.0):
+    """Quantize RGBA icon against explicit (palette_index, (r,g,b)) entries."""
+    im = Image.open(path).convert("RGBA").resize((size, size), Image.LANCZOS)
+    alpha = im.getchannel("A")
+    rgb = Image.new("RGB", im.size, (255, 255, 255))
+    rgb.paste(im, mask=alpha)
+    if saturation is not None and saturation != 1.0:
+        rgb = ImageEnhance.Color(rgb).enhance(saturation)
+    pal_img = Image.new("P", (1, 1))
+    flat = sum([list(c) for _, c in pal_entries], [])
+    pal_img.putpalette(flat + [0] * (768 - len(flat)))
+    q = rgb.quantize(palette=pal_img,
+                     dither=Image.FLOYDSTEINBERG if dither else Image.NONE)
+    qp, ap = q.load(), alpha.load()
+    out = []
+    for y in range(size):
+        for x in range(size):
+            out.append(0 if ap[x, y] < ALPHA_THRESHOLD
+                       else pal_entries[qp[x, y]][0])
+    return out
+
+
+def quantize_widget_e6(path, size, name):
+    """8-color-aware widget quantization for E1002 (and clean fallback on stock)."""
+    if name == "humidity":
+        # H2: smooth Blue (6) + native Slate-Blue (9) + White (2) 3D droplet gradient
+        return _quantize_custom_pal(
+            path, size,
+            [(2, (255, 255, 255)), (6, (20, 85, 165)), (9, (92, 162, 218))],
+            dither=True, saturation=1.0)
+    if name in ("wind", "visibility"):
+        # W2 / V2: smooth Blue (6) + native Slate-Blue (9) + White (2) shaded gradient
+        return _quantize_custom_pal(
+            path, size,
+            [(2, (255, 255, 255)), (6, (28, 96, 172)), (9, (92, 162, 218))],
+            dither=True, saturation=1.0)
+    if name in ORANGE_WIDGET_ICONS:
+        # Sunrise / sunset use a smooth native-Orange + Yellow dithered gradient
+        # (avoids both flat-orange blockiness and harsh Red/Yellow speckle).
+        if name in ("sunrise", "sunset"):
+            return quantize(path, size, dither=True,
+                            allowed=[0, 1, 3, 6], saturation=1.0)
+        if name == "aqi":
+            return quantize(path, size, dither=False,
+                            allowed=[0, 1, 2, 3, 4, 6, 7], saturation=1.2)
+        return quantize(path, size, dither=False,
+                        allowed=[0, 1, 2, 3, 6], saturation=1.15)
+    if name == "pressure":
+        return quantize(path, size, dither=True,
+                        allowed=[0, 1, 2, 3, 4, 5, 7], saturation=SATURATION)
+    return quantize(path, size, dither=True,
+                    allowed=[0, 1, 2, 3, 4, 5], saturation=SATURATION)
 
 
 def moon_outline(indices, size):

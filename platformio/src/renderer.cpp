@@ -419,6 +419,8 @@
   // nine wakes in ten fast; the counter starts at 0 (stock) after a power
   // loss, as RTC memory does not survive one
   RTC_DATA_ATTR static uint8_t s_e6FastWakes = 0;
+  static bool s_e6ExtraColors = false;
+  static char s_e6LutInfo[96] = "stock";
   void e6ArmFastRefresh(bool wanted)
   {
     static uint8_t raw[Epd709Lut::TABLE_LEN + 3];
@@ -426,6 +428,7 @@
     static uint8_t pwr[6];
     uint8_t vcom = 0;
     Epd709Lut::BuildInfo info{};
+    s_e6ExtraColors = false;
 
     if (!wanted)
     {
@@ -459,7 +462,7 @@
         break;
       }
     }
-    if (off < 0 || !Epd709Lut::buildFastE6(raw + off, lut, pwr, &vcom, &info))
+    if (off < 0 || !Epd709Lut::buildFastE6(raw + off, lut, pwr, &vcom, &info, true))
     {
       Serial.printf("[e6fast] stock set not as expected (%02X %02X %02X): "
                     "stock\n", raw[0], raw[1], raw[2]);
@@ -467,9 +470,10 @@
     }
 #ifdef E6_FAST_DRYRUN
     Serial.printf("[e6fast] DRY RUN: %u -> %u frames, PWR %02X %02X %02X %02X "
-                  "%02X %02X, VDCS %02X (header %02X), |q| <= %.2f\n",
+                  "%02X %02X, VDCS %02X (header %02X), |q| <= %.2f, extra=%d\n",
                   info.stockFrames, info.fastFrames, pwr[0], pwr[1], pwr[2],
-                  pwr[3], pwr[4], pwr[5], vcom, raw[off + 5], info.maxAbsQ);
+                  pwr[3], pwr[4], pwr[5], vcom, raw[off + 5], info.maxAbsQ,
+                  info.extraColors ? 1 : 0);
     for (size_t i = 0; i < Epd709Lut::TABLE_LEN; i += 32)
     {
       Serial.printf("[e6dump] %03X:", static_cast<unsigned>(i));
@@ -479,10 +483,26 @@
     }
     return;
 #endif
-    Serial.printf("[e6fast] %u -> %u frames, PWR %02X %02X %02X %02X %02X "
-                  "%02X, VDCS %02X, |q| <= %.2f\n",
-                  info.stockFrames, info.fastFrames, pwr[0], pwr[1], pwr[2],
-                  pwr[3], pwr[4], pwr[5], vcom, info.maxAbsQ);
+    if (info.extraColors)
+    {
+      Serial.printf("[e6fast] %u -> %u frames, PWR %02X %02X %02X %02X %02X "
+                    "%02X, VDCS %02X, |q| <= %.2f, extra=1\n",
+                    info.stockFrames, info.fastFrames, pwr[0], pwr[1], pwr[2],
+                    pwr[3], pwr[4], pwr[5], vcom, info.maxAbsQ);
+    }
+    else
+    {
+      Serial.printf("[e6fast] %u -> %u frames, PWR %02X %02X %02X %02X %02X "
+                    "%02X, VDCS %02X, |q| <= %.2f, extra=0 (err=%u)\n",
+                    info.stockFrames, info.fastFrames, pwr[0], pwr[1], pwr[2],
+                    pwr[3], pwr[4], pwr[5], vcom, info.maxAbsQ,
+                    static_cast<unsigned>(info.extraErr));
+    }
+    snprintf(s_e6LutInfo, sizeof(s_e6LutInfo),
+             "%u->%uf  PWR4=%02X (%.1fV)  |q|<=%.2f  extra=%d",
+             info.stockFrames, info.fastFrames, pwr[4],
+             3.0 + 0.1 * pwr[4], info.maxAbsQ, info.extraColors ? 1 : 0);
+    s_e6ExtraColors = info.extraColors;
     display.epd2.armFastRefresh(lut, pwr, vcom);
   }
 
@@ -1096,8 +1116,18 @@ void fillDisplayBackground()
 } // end fillDisplayBackground
 
 #ifdef MULTICOLOR_DISPLAY
+#if defined(DISP_7C_E6)
+static inline bool e6ExtraColors() { return s_e6ExtraColors; }
+#else
+static inline bool e6ExtraColors() { return false; }
+#endif
+static const uint16_t E6_ORANGE = GxEPD_ORANGE;    // LUT slot 4 (Red + S x 6)
+static const uint16_t E6_SLATE  = GxEPD_LIGHTGREY; // LUT slot 7 (White + WK x 2)
+
 // Palette for the full-color condition icons (icons/icons_color.h): 4-bit
-// indices, 0 = transparent (pixel skipped), 1..6 = the panel's native inks.
+// indices, 0 = transparent (pixel skipped), 1..6 = the 6 stock native inks,
+// 7 = orange (slot 4, fallback R/Y dither), 8 = cool cloud/wind slate-grey
+// (slot 7, fallback B/W dither), 9 = light sky blue (slot 7, fallback B/W-blue).
 static const uint16_t CI_PALETTE[7] = {
   0, GxEPD_BLACK, GxEPD_WHITE, GxEPD_RED, GxEPD_YELLOW, GxEPD_GREEN,
   GxEPD_BLUE};
@@ -1109,14 +1139,36 @@ static const uint16_t CI_PALETTE[7] = {
 static void drawColorIcon(int16_t x, int16_t y, const uint8_t *data,
                           int16_t size)
 {
+  const bool extra = e6ExtraColors();
   for (int32_t n = 0; n < static_cast<int32_t>(size) * size; ++n)
   {
     uint8_t b = pgm_read_byte(&data[n >> 1]);
     uint8_t v = (n & 1) ? (b & 0x0F) : (b >> 4);
-    if (v)
+    if (!v) continue;
+    const int16_t px = x + (n % size);
+    const int16_t py = y + (n / size);
+    uint16_t ink;
+    if (v <= 6)
     {
-      display.drawPixel(x + (n % size), y + (n / size), CI_PALETTE[v]);
+      ink = CI_PALETTE[v];
     }
+    else if (v == 7)
+    {
+      ink = extra ? E6_ORANGE : (((px + py) & 1) ? GxEPD_RED : GxEPD_YELLOW);
+    }
+    else if (v == 8)
+    {
+      ink = extra ? E6_SLATE : (((px + py) & 1) ? GxEPD_WHITE : GxEPD_BLACK);
+    }
+    else if (v == 9)
+    {
+      ink = extra ? E6_SLATE : (((px + py) & 1) ? GxEPD_WHITE : GxEPD_BLUE);
+    }
+    else
+    {
+      continue;
+    }
+    display.drawPixel(px, py, ink);
   }
 } // end drawColorIcon
 #endif // MULTICOLOR_DISPLAY
@@ -1332,7 +1384,11 @@ static void drawRiskChip(int16_t x, int16_t y, const String &text, int level)
   }
   uint16_t w = getStringWidth(text);
   int16_t x0 = x - 2, y0 = y - 12, x1 = x + w + 4, y1 = y + 3;
-  if (level == RISK_PURPLE || level == RISK_MAROON || level == RISK_AMBER)
+  if (level == RISK_AMBER && e6ExtraColors())
+  {
+    display.fillRoundRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1, 3, E6_ORANGE);
+  }
+  else if (level == RISK_PURPLE || level == RISK_MAROON || level == RISK_AMBER)
   { // no usable native ink: an area dither reads as plum / maroon / orange
     // (the panel's own "orange" code renders as a blotchy brown gradient)
     uint16_t alt = (level == RISK_PURPLE) ? GxEPD_BLUE
@@ -1397,7 +1453,11 @@ static void drawRiskChipWrapped(int16_t x, int16_t y, const String &lineA,
   const int16_t baseA = y - 7, baseB = y + 3; // 10px apart, as wrapped text
   const uint16_t w = std::max(getStringWidth(lineA), getStringWidth(lineB));
   const int16_t x0 = x - 2, y0 = y - 16, x1 = x + w + 4, y1 = y + 6;
-  if (level == RISK_PURPLE || level == RISK_MAROON || level == RISK_AMBER)
+  if (level == RISK_AMBER && e6ExtraColors())
+  {
+    display.fillRoundRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1, 3, E6_ORANGE);
+  }
+  else if (level == RISK_PURPLE || level == RISK_MAROON || level == RISK_AMBER)
   {
     uint16_t alt = (level == RISK_PURPLE) ? GxEPD_BLUE
                  : (level == RISK_AMBER)  ? GxEPD_YELLOW
@@ -2997,6 +3057,9 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
 #if defined(GREYS_75)
     drawString(cx, 98 + 69 / 2 + 38 - 6 + 12 + fcDy, "|", CENTER,
                greys() ? G_LG : DM_FG);
+#elif defined(MULTICOLOR_DISPLAY)
+    drawString(cx, 98 + 69 / 2 + 38 - 6 + 12 + fcDy, "|", CENTER,
+               (e6ExtraColors() && !DARK_MODE) ? E6_SLATE : DM_FG);
 #else
     drawString(cx, 98 + 69 / 2 + 38 - 6 + 12 + fcDy, "|", CENTER);
 #endif
@@ -3144,7 +3207,14 @@ static uint16_t fillAlertBadge(int16_t x0, int16_t y0, int16_t x1, int16_t y1,
 #ifdef MULTICOLOR_DISPLAY
   if (color == 2)
   {
-    fillRoundRectDithered(x0, y0, w, h, 4, GxEPD_RED, GxEPD_YELLOW);
+    if (e6ExtraColors())
+    {
+      display.fillRoundRect(x0, y0, w, h, 4, E6_ORANGE);
+    }
+    else
+    {
+      fillRoundRectDithered(x0, y0, w, h, 4, GxEPD_RED, GxEPD_YELLOW);
+    }
     return GxEPD_BLACK;
   }
   display.fillRoundRect(x0, y0, w, h, 4,
@@ -4230,6 +4300,9 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
       {
 #if defined(GREYS_75)
         display.drawPixel(x, yTick + (yTick % 2), greys() ? G_LG : DM_FG);
+#elif defined(MULTICOLOR_DISPLAY)
+        display.drawPixel(x, yTick + (yTick % 2),
+                          (e6ExtraColors() && !DARK_MODE) ? E6_SLATE : DM_FG);
 #else
         display.drawPixel(x, yTick + (yTick % 2), DM_FG);
 #endif
@@ -4385,6 +4458,29 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
         const int16_t barH = static_cast<int16_t>(y1_t - 1 - (y0_t + 1));
         display.fillRect(x0_t, y0_t + 1, barW, barH, barFill);
         display.drawFastHLine(x0_t, y0_t + 1, barW, barCap);
+      }
+    }
+    else
+#elif defined(MULTICOLOR_DISPLAY)
+    if (e6ExtraColors() && !DARK_MODE)
+    { // solid light-blue/slate rain bars with a crisp blue cap
+      if (y0_t < y1_t - 2 && x1_t - x0_t > 1)
+      {
+#ifdef UNITS_HOURLY_PRECIP_POP
+        const bool highConf = (precipVal >= 50.0f);
+#else
+        const bool highConf = (hourly[i].pop >= 0.50f)
+                              || (precipBoundMax > 0
+                                  && precipVal >= 0.5f * precipBoundMax);
+#endif
+        const int16_t barW = static_cast<int16_t>(x1_t - x0_t - 1);
+        const int16_t barH = static_cast<int16_t>(y1_t - 1 - (y0_t + 1));
+        display.fillRect(x0_t, y0_t + 1, barW, barH, E6_SLATE);
+        display.drawFastHLine(x0_t, y0_t + 1, barW, GxEPD_BLUE);
+        if (highConf && barH > 2)
+        {
+          display.drawFastHLine(x0_t, y0_t + 2, barW, GxEPD_BLUE);
+        }
       }
     }
     else
@@ -4980,6 +5076,190 @@ void drawTestCardE6()
     }
   }
 } // end drawTestCardE6
+
+void drawTestCardE6Extra()
+{
+  // Header + live LUT/voltage telemetry
+  display.setFont(&FONT_12pt8b);
+  drawString(18, 26, "E1002 8-Color UI Test Card", LEFT, GxEPD_BLACK);
+  display.setFont(&FONT_7pt8b);
+  drawString(DISP_WIDTH - 18, 24, s_e6LutInfo, RIGHT, GxEPD_BLACK);
+  display.drawFastHLine(16, 35, DISP_WIDTH - 32, E6_SLATE);
+
+  // ---- Row 1: Side-by-side Orange Badges & Risk Chips ----
+  auto drawChipCustom = [](int16_t x, int16_t y, const char *txt,
+                           bool dithered, uint16_t fill, uint16_t txtColor) -> int16_t {
+    uint16_t w = getStringWidth(txt);
+    int16_t x0 = x - 2, y0 = y - 12, x1 = x + w + 4, y1 = y + 3;
+    if (dithered)
+    {
+      fillRoundRectDithered(x0, y0, x1 - x0 + 1, y1 - y0 + 1, 3,
+                            GxEPD_RED, GxEPD_YELLOW);
+    }
+    else
+    {
+      display.fillRoundRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1, 3, fill);
+    }
+    drawString(x + 1, y, txt, LEFT, txtColor);
+    return x1 + 10;
+  };
+
+  display.setFont(&FONT_8pt8b);
+  drawString(20, 54, "Native Orange (Slot 4: Red + S x 6)", LEFT, GxEPD_BLACK);
+  drawString(415, 54, "Previous Dithered Orange (Red/Yellow 50%)", LEFT, GxEPD_BLACK);
+
+  // Left banners: Native Orange (Black text vs White text)
+  display.fillRoundRect(20, 62, 360, 28, 4, E6_ORANGE);
+  display.setFont(&FONT_12pt8b);
+  drawString(30, 83, "Flooding Advisory (Black txt)", LEFT, GxEPD_BLACK);
+
+  display.fillRoundRect(20, 96, 360, 28, 4, E6_ORANGE);
+  drawString(30, 117, "Severe Wind Watch (White txt)", LEFT, GxEPD_WHITE);
+
+  // Right banners: Old R+Y Dither (Black text vs White text)
+  fillRoundRectDithered(415, 62, 365, 28, 4, GxEPD_RED, GxEPD_YELLOW);
+  drawString(425, 83, "Flooding Advisory (Black txt)", LEFT, GxEPD_BLACK);
+
+  fillRoundRectDithered(415, 96, 365, 28, 4, GxEPD_RED, GxEPD_YELLOW);
+  drawString(425, 117, "Severe Wind Watch (White txt)", LEFT, GxEPD_WHITE);
+
+  // Risk chips comparison
+  display.setFont(&FONT_8pt8b);
+  int16_t cx = 22;
+  cx = drawChipCustom(cx, 146, "Moderate",  false, E6_ORANGE, GxEPD_BLACK);
+  cx = drawChipCustom(cx, 146, "High",      false, E6_ORANGE, GxEPD_BLACK);
+  cx = drawChipCustom(cx, 146, "Unhealthy", false, E6_ORANGE, GxEPD_BLACK);
+  cx = drawChipCustom(cx, 146, "Heavy",     false, E6_ORANGE, GxEPD_BLACK);
+
+  cx = 22;
+  cx = drawChipCustom(cx, 170, "Moderate",  false, E6_ORANGE, GxEPD_WHITE);
+  cx = drawChipCustom(cx, 170, "High",      false, E6_ORANGE, GxEPD_WHITE);
+  cx = drawChipCustom(cx, 170, "Unhealthy", false, E6_ORANGE, GxEPD_WHITE);
+  cx = drawChipCustom(cx, 170, "Heavy",     false, E6_ORANGE, GxEPD_WHITE);
+
+  cx = 417;
+  cx = drawChipCustom(cx, 146, "Moderate",  true, 0, GxEPD_BLACK);
+  cx = drawChipCustom(cx, 146, "High",      true, 0, GxEPD_BLACK);
+  cx = drawChipCustom(cx, 146, "Unhealthy", true, 0, GxEPD_BLACK);
+  cx = drawChipCustom(cx, 146, "Heavy",     true, 0, GxEPD_BLACK);
+
+  // Context chips (other production risk levels)
+  drawRiskChip(417, 170, "Low",       RISK_GREEN);
+  drawRiskChip(466, 170, "Moderate",  RISK_YELLOW);
+  drawRiskChip(558, 170, "Very High", RISK_RED);
+  drawRiskChip(652, 170, "Extreme",   RISK_PURPLE);
+
+  display.drawFastHLine(16, 184, DISP_WIDTH - 32, E6_SLATE);
+
+  // ---- Row 2: Live 8-Color Icons ----
+  display.setFont(&FONT_7pt8b);
+  drawString(20, 200, "Live Icons: S3 Sun, O+Y Sunrise/Sunset, H2/W2/V2 Blue+Slate, Native Orange UV/AQI",
+             LEFT, GxEPD_BLACK);
+
+  owm_daily_t dSun{}, dPc{}, dRain{};
+  dSun.weather.id  = 800; dSun.weather.icon  = "01d";
+  dPc.weather.id   = 802; dPc.weather.icon   = "02d";
+  dRain.weather.id = 500; dRain.weather.icon = "10d";
+  const uint8_t *ciSun  = getColorIconDaily(dSun,  64);
+  const uint8_t *ciPc   = getColorIconDaily(dPc,   64);
+  const uint8_t *ciRain = getColorIconDaily(dRain, 64);
+  if (ciSun)  drawColorIcon(18,  210, ciSun,  64);
+  if (ciPc)   drawColorIcon(92,  210, ciPc,   64);
+  if (ciRain) drawColorIcon(166, 210, ciRain, 64);
+
+  display.setFont(&FONT_6pt8b);
+  drawString(50,  288, "Sun S3",  CENTER, GxEPD_BLACK);
+  drawString(124, 288, "Pt Cld",  CENTER, GxEPD_BLACK);
+  drawString(198, 288, "Showers", CENTER, GxEPD_BLACK);
+
+  static const char *const WNAMES[7] = {
+    "sunrise", "sunset", "humidity", "wind", "visibility", "uvi", "aqi"
+  };
+  static const char *const WLABELS[7] = {
+    "Sunrise", "Sunset", "Hum H2", "Wind W2", "Vis V2", "UV", "AQI"
+  };
+  for (int i = 0; i < 7; ++i)
+  {
+    const int16_t wx = 250 + i * 76;
+    const uint8_t *wi = getColorWidgetIcon(WNAMES[i], 48);
+    if (wi) drawColorIcon(wx, 218, wi, 48);
+    drawString(wx + 24, 288, WLABELS[i], CENTER, GxEPD_BLACK);
+  }
+
+  display.drawFastHLine(16, 298, DISP_WIDTH - 32, E6_SLATE);
+
+  // ---- Row 3 Left: Mini Rain Bars + Grey 32px Clouds ----
+  display.setFont(&FONT_7pt8b);
+  drawString(20, 314, "Rain Bars (Slot 7 + Blue Cap) + 32px Clouds", LEFT, GxEPD_BLACK);
+  const int16_t gx = 24, gy = 324, gw = 340, gh = 132;
+  for (int r = 0; r <= 4; ++r)
+  {
+    int16_t y = gy + (gh * r) / 4;
+    for (int16_t x = gx; x < gx + gw; x += 4)
+      display.drawPixel(x, y, E6_SLATE);
+  }
+  static const uint8_t BARS[8] = {88, 95, 72, 82, 92, 60, 48, 76};
+  for (int i = 0; i < 8; ++i)
+  {
+    int16_t bx = gx + 8 + i * 41;
+    int16_t bh = (gh * BARS[i]) / 100;
+    int16_t by = gy + gh - bh;
+    display.fillRect(bx, by, 34, bh, E6_SLATE);
+    display.fillRect(bx, by, 34, 2, GxEPD_BLUE);
+  }
+  display.drawFastHLine(gx, gy + gh, gw, GxEPD_BLACK);
+  // Temp curve across bars
+  static const int16_t TY[8] = {104, 92, 74, 54, 40, 48, 62, 70};
+  for (int i = 0; i < 7; ++i)
+  {
+    int16_t x0 = gx + 25 + i * 41, y0 = gy + TY[i];
+    int16_t x1 = gx + 25 + (i + 1) * 41, y1 = gy + TY[i + 1];
+    display.drawLine(x0, y0, x1, y1, GxEPD_RED);
+    display.drawLine(x0, y0 + 1, x1, y1 + 1, GxEPD_RED);
+  }
+  owm_hourly_t h1{}, h2{};
+  h1.weather.id = 500; h1.weather.icon = "10d";
+  h2.weather.id = 802; h2.weather.icon = "02d";
+  const uint8_t *c32a = getColorIcon32(h1);
+  const uint8_t *c32b = getColorIcon32(h2);
+  if (c32a) drawColorIcon(gx + 92,  gy + 34, c32a, 32);
+  if (c32b) drawColorIcon(gx + 216, gy + 14, c32b, 32);
+
+  // ---- Row 3 Right: 8 Native Swatches + Old Dithers ----
+  drawString(395, 314, "8 Native Inks + Old Dither Swatches", LEFT, GxEPD_BLACK);
+  struct Sw { uint16_t a, b; bool dither; const char *lbl; };
+  const Sw sw[10] = {
+    {GxEPD_BLACK, GxEPD_BLACK, false, "Black"},
+    {GxEPD_WHITE, GxEPD_WHITE, false, "White"},
+    {GxEPD_YELLOW, GxEPD_YELLOW, false, "Yellow"},
+    {GxEPD_RED, GxEPD_RED, false, "Red"},
+    {GxEPD_GREEN, GxEPD_GREEN, false, "Green"},
+    {GxEPD_BLUE, GxEPD_BLUE, false, "Blue"},
+    {E6_ORANGE, E6_ORANGE, false, "Slot4 Org"},
+    {E6_SLATE, E6_SLATE, false, "Slot7 Slt"},
+    {GxEPD_RED, GxEPD_YELLOW, true, "R/Y Dith"},
+    {GxEPD_BLUE, GxEPD_WHITE, true, "B/W Dith"},
+  };
+  display.setFont(&FONT_6pt8b);
+  for (int i = 0; i < 10; ++i)
+  {
+    int col = i % 5, row = i / 5;
+    int16_t sx = 395 + col * 78;
+    int16_t sy = 326 + row * 72;
+    if (sw[i].dither)
+    {
+      for (int16_t y = sy; y < sy + 48; ++y)
+        for (int16_t x = sx; x < sx + 68; ++x)
+          display.drawPixel(x, y, ((x + y) & 1) ? sw[i].a : sw[i].b);
+    }
+    else
+    {
+      display.fillRect(sx, sy, 68, 48, sw[i].a);
+    }
+    display.drawRect(sx, sy, 68, 48, GxEPD_BLACK);
+    drawString(sx + 34, sy + 62, sw[i].lbl, CENTER, GxEPD_BLACK);
+  }
+} // end drawTestCardE6Extra
 #endif
 
 /* This function is responsible for drawing the status bar along the bottom of

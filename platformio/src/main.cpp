@@ -731,10 +731,18 @@ void setup()
 #if defined(DISP_7C_E6) && defined(E6_TEST_CARD)
   // Bring-up build for the 7.3in Spectra 6: the ink card, then sleep until
   // reset
+#ifdef E6_EXTRA_TEST_CARD
+  e6ArmFastRefresh(true);
+#endif
   initDisplay();
   do
   {
+    fillDisplayBackground();
+#ifdef E6_EXTRA_TEST_CARD
+    drawTestCardE6Extra();
+#else
     drawTestCardE6();
+#endif
   } while (display.nextPage());
   powerOffDisplay();
   Serial.println("[e6] test card drawn, sleeping");
