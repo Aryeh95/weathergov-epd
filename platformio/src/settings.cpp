@@ -624,6 +624,7 @@ bool loadSettings()
     else                   GRAPH_CURVE = 0;
   }
   FAST_REFRESH = doc["fast_refresh"] | FAST_REFRESH;
+  PORTRAIT_709 = doc["portrait"] | PORTRAIT_709;
   JsonArrayConst graphs = doc["graph_slots"];
   if (!graphs.isNull())
   {

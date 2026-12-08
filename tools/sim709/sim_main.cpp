@@ -359,9 +359,15 @@ static const uint8_t INK_RGB[8][3] = {
 static std::vector<uint32_t> g_tags(1600 * 1200, 0);
 void hostTag(int x, int y, uint32_t tag)
 {
-  if (x >= 0 && y >= 0 && x < 1600 && y < 1200)
+  const int w = display.width(), h = display.height();
+  if (x >= 0 && y >= 0 && x < w && y < h)
   {
-    g_tags[y * 1600 + x] = tag;
+    const size_t need = static_cast<size_t>(w) * static_cast<size_t>(h);
+    if (g_tags.size() != need)
+    {
+      g_tags.assign(need, 0u);
+    }
+    g_tags[static_cast<size_t>(y) * w + x] = tag;
   }
 }
 
@@ -390,12 +396,13 @@ static void save(const char *path)
   const int w = display.width(), h = display.height();
   fprintf(f, "P6\n%d %d\n255\n", w, h);
   const uint8_t *frame = display.frame();
+  const uint8_t rot = display.rotation();
   for (int y = 0; y < h; ++y)
   {
     for (int x = 0; x < w; ++x)
     {
       int nx, ny;
-      switch (EPD709_ROTATION)
+      switch (rot)
       {
       case 1:  nx = Epd709::WIDTH - 1 - y; ny = x;                      break;
       case 2:  nx = Epd709::WIDTH - 1 - x; ny = Epd709::HEIGHT - 1 - y; break;
@@ -490,6 +497,10 @@ int main(int argc, char **argv)
   FORECAST_DAYS = 7;
   LAT = "40.0";
   LON = "-75.0";
+  if (const char *p = getenv("SIM709_PORTRAIT"))
+  {
+    PORTRAIT_709 = (strcmp(p, "0") != 0 && strcmp(p, "false") != 0 && p[0] != '\0');
+  }
 
   if (const char *file = getenv("SIM709_WEATHER"))
   { // the weather sim480 parsed from saved replies, drawn as the README's

@@ -144,6 +144,9 @@ static inline uint16_t toneAt(const Tone &t, int x, int y)
 // little play in the case, which on the first printed bezel (2026-10-15)
 // cut the footer's lower half off; it now ends ~20 px clear of the edge.
 static const int FOOTER_Y = 1154;
+static inline int pageW()   { return PORTRAIT_709 ? 1200 : 1600; }
+static inline int pageH()   { return PORTRAIT_709 ? 1600 : 1200; }
+static inline int footerY() { return PORTRAIT_709 ? 1560 : FOOTER_Y; }
 
 // Orange: half red, half yellow. Scanned on the panel (test card 1,
 // 2026-10-25) it measures hue 62 -- the EPA's orange is 60 -- and stays well
@@ -1101,6 +1104,41 @@ void drawAlerts(std::vector<owm_alerts_t> &alerts, const String &city,
   {
     return;
   }
+  if (PORTRAIT_709)
+  {
+    const int ax0 = 636, ax1 = 1164;
+    if (notices.size() == 1)
+    {
+      drawNotice(ax0, 18, ax1, 92, notices[0], false);
+      return;
+    }
+    const int more = static_cast<int>(notices.size()) - 2;
+    const int y0 = more ? 12 : 14;
+    const int h = more ? 54 : 60;
+    const int gap = more ? 6 : 8;
+    drawNotice(ax0, y0, ax1, y0 + h, notices[0], false);
+    drawNotice(ax0, y0 + h + gap, ax1, y0 + 2 * h + gap, notices[1], false);
+    if (more)
+    {
+      const int py0 = y0 + 2 * h + gap + 6, py1 = py0 + 30;
+      const String pillText = "+" + String(more) + " " + String(TXT709_MORE);
+      const int pw = std::max(124, textWidth(pillText, F_SANSB_25) + 28);
+      const int px0 = ax1 - pw;
+      if (s_skyDark)
+      {
+        fillBox(px0, py0, ax1, py1, 8, K_ABS);
+        strokeBox(px0, py0, ax1, py1, 8, 1, W_ABS);
+        drawText((px0 + ax1) / 2, (py0 + py1) / 2, pillText, F_SANSB_25, W_ABS, MM);
+      }
+      else
+      {
+        fillBox(px0, py0, ax1, py1, 8, W_ABS);
+        strokeBox(px0, py0, ax1, py1, 8, 2, K_ABS);
+        drawText((px0 + ax1) / 2, (py0 + py1) / 2, pillText, F_SANSB_25, K_ABS, MM);
+      }
+    }
+    return;
+  }
   const int ax0 = 1044, ax1 = 1568;
   if (notices.size() == 1)
   {
@@ -1141,6 +1179,17 @@ void drawAlerts(std::vector<owm_alerts_t> &alerts, const String &city,
 void drawLocationDate(const String &city, const String &date)
 {
   const uint16_t ink = s_skyDark ? W_ABS : K_ABS;
+  if (PORTRAIT_709)
+  {
+    const int maxW = notices.empty() ? 720 : 580;
+    const Font709 &cf = fitFont(city, maxW, {&F_BITTERSB_72, &F_BITTER_52,
+                                             &F_BITTER_40, &F_BITTER_32});
+    drawText(36, 14, city, cf, ink, LA);
+    drawText(36, 90, date,
+             fitFont(date, maxW, {&F_BITTER_32, &F_BITTER_28, &F_SANS_24}),
+             ink, LA, s_skySoftSub);
+    return;
+  }
   const Font709 &cf = fitFont(city, 520, {&F_BITTERSB_72, &F_BITTER_52,
                                           &F_BITTER_40, &F_BITTER_32});
   drawText(1568, 20, city, cf, ink, RA);
@@ -1231,10 +1280,10 @@ static void drawWindArrow(float cx, float cy, int fromDeg, float scale = 1.0f,
 
 static void drawCell(int i, const Cell &c)
 {
-  const int colW = 214;
-  const int x = 32 + (i % 4) * colW;
-  const int y = 974 + (i / 4) * 102;
-  const int edge = x + colW - 10; // 204 px column width
+  const int colW = PORTRAIT_709 ? 282 : 214;
+  const int x = (PORTRAIT_709 ? 36 : 32) + (i % 4) * colW;
+  const int y = (PORTRAIT_709 ? 1390 : 974) + (i / 4) * (PORTRAIT_709 ? 82 : 102);
+  const int edge = x + colW - (PORTRAIT_709 ? 12 : 10);
   int lx = drawText(x, y, c.label, F_SANS_22, K, LA, true);
   if (c.tag.length() && lx + 6 + textWidth(c.tag, F_SANS_22) <= edge)
   {
@@ -1269,7 +1318,7 @@ static void drawCell(int i, const Cell &c)
   }
   else
   {
-    drawChip(vStart, y + 70, word, c.level);
+    drawChip(vStart, y + (PORTRAIT_709 ? 64 : 70), word, c.level);
   }
 }
 
@@ -1458,7 +1507,10 @@ static void drawSkyBand3C(const owm_current_t &current, bool day)
   }
   s_skySoftSub = (s_skyMood == SKY_SUNNY || s_skyMood == SKY_PARTLY);
 
-  const int skyH = 348;
+  const int w = pageW();
+  const int skyH = PORTRAIT_709 ? 392 : 348;
+  const int sunnySplit = PORTRAIT_709 ? 212 : 188;
+  const int partlySplit = PORTRAIT_709 ? 266 : 236;
   for (int y = 0; y < skyH; ++y)
   {
     const float t = y / static_cast<float>(skyH - 1);
@@ -1466,26 +1518,26 @@ static void drawSkyBand3C(const owm_current_t &current, bool day)
     switch (s_skyMood)
     {
     case SKY_SUNNY:
-      if (y < 188)
+      if (y < sunnySplit)
       {
-        const float u = y / 187.0f;
+        const float u = y / static_cast<float>(sunnySplit - 1);
         rowTone = {B, 0.36f * (1.0f - u), W_ABS, 1.0f};
       }
       else
       {
-        const float u = (y - 188) / static_cast<float>(skyH - 1 - 188);
+        const float u = (y - sunnySplit) / static_cast<float>(skyH - 1 - sunnySplit);
         rowTone = {Y, 0.42f * u, W_ABS, 1.0f};
       }
       break;
     case SKY_PARTLY:
-      if (y < 236)
+      if (y < partlySplit)
       {
-        const float u = y / 235.0f;
+        const float u = y / static_cast<float>(partlySplit - 1);
         rowTone = {B, 0.04f + 0.24f * (1.0f - u), W_ABS, 1.0f};
       }
       else
       {
-        const float u = (y - 236) / static_cast<float>(skyH - 1 - 236);
+        const float u = (y - partlySplit) / static_cast<float>(skyH - 1 - partlySplit);
         rowTone = {Y, 0.16f * u, W_ABS, 1.0f};
       }
       break;
@@ -1517,7 +1569,7 @@ static void drawSkyBand3C(const owm_current_t &current, bool day)
 #if defined(EPD709_HOST)
     g_hostTone = hostKey(rowTone, false);
 #endif
-    for (int x = 0; x < DISP_WIDTH; ++x)
+    for (int x = 0; x < w; ++x)
     {
       px(x, y, toneAt(rowTone, x, y));
     }
@@ -1526,10 +1578,18 @@ static void drawSkyBand3C(const owm_current_t &current, bool day)
   g_hostTone = 0;
 #endif
   // Crisp 2 px horizon seam separating atmospheric sky from paper-white data deck
-  fillBox(0, skyH, DISP_WIDTH - 1, skyH + 1, 0, K_ABS);
+  fillBox(0, skyH, w - 1, skyH + 1, 0, K_ABS);
 
   auto skyOpen = [&](int x, int y) -> bool {
-    if (x < 8 || x >= DISP_WIDTH - 8 || y < 6 || y >= skyH - 6) return false;
+    if (x < 8 || x >= w - 8 || y < 6 || y >= skyH - 6) return false;
+    if (PORTRAIT_709)
+    {
+      if (x <= 630 && y <= 126) return false;
+      if (!notices.empty() && x >= 620 && y <= 148) return false;
+      if (x <= 680 && y >= 332) return false;
+      if (x >= 728 && y >= 158) return false;
+      return true;
+    }
     if (x <= 576 && y >= 266) return false;
     if (x >= 596 && x <= 1012 && y >= 152) return false;
     if (x >= 1024) return false;
@@ -1539,15 +1599,17 @@ static void drawSkyBand3C(const owm_current_t &current, bool day)
   if (s_skyMood == SKY_RAIN || s_skyMood == SKY_TSTORM
       || s_skyMood == SKY_NIGHT_RAIN || s_skyMood == SKY_NIGHT_TSTORM)
   { // Diagonal broken rain streaks across open sky; stormier for T-storm
-    const int cols = (s_skyMood == SKY_TSTORM || s_skyMood == SKY_NIGHT_TSTORM) ? 40 : 30;
-    const int stepX = (DISP_WIDTH - 32) / cols;
+    const int cols = (s_skyMood == SKY_TSTORM || s_skyMood == SKY_NIGHT_TSTORM)
+                   ? (PORTRAIT_709 ? 30 : 40) : (PORTRAIT_709 ? 24 : 30);
+    const int stepX = (w - 32) / cols;
+    const int bandH = PORTRAIT_709 ? 94 : 84;
     for (int col = 0; col < cols; ++col)
     {
       for (int band = 0; band < 4; ++band)
       {
         const uint32_t h = hash2(col, band + 17);
         const int xStart = 20 + col * stepX + static_cast<int>(h % std::max(12, stepX - 6));
-        const int yStart = 8 + band * 84 + static_cast<int>((h >> 8) % 36);
+        const int yStart = 8 + band * bandH + static_cast<int>((h >> 8) % 36);
         const int len = 26 + static_cast<int>((h >> 16) % 28);
         for (int dy = 0; dy < len; ++dy)
         {
@@ -1563,21 +1625,25 @@ static void drawSkyBand3C(const owm_current_t &current, bool day)
     }
     if (s_skyMood == SKY_TSTORM || s_skyMood == SKY_NIGHT_TSTORM)
     { // Subtle distant yellow lightning glint in open upper sky between hero temp and sun arc
-      stroke(574, 24, 560, 56, 2, Y);
-      stroke(560, 56, 576, 56, 2, Y);
-      stroke(576, 56, 558, 94, 2, Y);
+      const int bx = PORTRAIT_709 ? (notices.empty() ? 1090 : 706) : 574;
+      const int by = PORTRAIT_709 ? (notices.empty() ? 22 : 174) : 24;
+      stroke(bx, by, bx - 14, by + 32, 2, Y);
+      stroke(bx - 14, by + 32, bx + 2, by + 32, 2, Y);
+      stroke(bx + 2, by + 32, bx - 16, by + 70, 2, Y);
     }
   }
   else if (s_skyMood == SKY_SNOW || s_skyMood == SKY_NIGHT_SNOW)
   { // Delicate 282 ppi crystal flakes & crisp falling snow specks
+    const int gxMax = PORTRAIT_709 ? 25 : 32;
+    const int gyStep = PORTRAIT_709 ? 46 : 40;
     for (int gy = 0; gy < 8; ++gy)
     {
-      for (int gx = 0; gx < 32; ++gx)
+      for (int gx = 0; gx < gxMax; ++gx)
       {
         const uint32_t h = hash2(gx + 51, gy + 211);
         if ((h % 3u) == 2u) continue;
         const int cx = 24 + gx * 48 + static_cast<int>((h >> 4) % 32);
-        const int cy = 14 + gy * 40 + static_cast<int>((h >> 12) % 26);
+        const int cy = 14 + gy * gyStep + static_cast<int>((h >> 12) % 26);
         if (!skyOpen(cx, cy)) continue;
         if ((h >> 18) % 3u == 0u)
         { // 6-point crystal star (r = 5 px)
@@ -1600,14 +1666,16 @@ static void drawSkyBand3C(const owm_current_t &current, bool day)
   }
   else if (s_skyMood == SKY_FOG || s_skyMood == SKY_NIGHT_FOG)
   { // Soft horizontal pale mist filaments drifting near lower horizon
+    const int yBase = PORTRAIT_709 ? 252 : 216;
+    const int segStep = PORTRAIT_709 ? 132 : 168;
     for (int band = 0; band < 4; ++band)
     {
       const uint32_t h = hash2(band + 7, 91);
-      const int y0 = 216 + band * 28 + static_cast<int>(h % 10);
+      const int y0 = yBase + band * 28 + static_cast<int>(h % 10);
       for (int seg = 0; seg < 6; ++seg)
       {
         const uint32_t sh = hash2(seg + 13, band + 41);
-        const int xs = 36 + seg * 168 + static_cast<int>(sh % 48);
+        const int xs = 36 + seg * segStep + static_cast<int>(sh % 48);
         const int len = 76 + static_cast<int>((sh >> 8) % 58);
         for (int dx = 0; dx < len; ++dx)
         {
@@ -1626,14 +1694,16 @@ static void drawSkyBand3C(const owm_current_t &current, bool day)
   else if (s_skyMood == SKY_NIGHT_STAR || s_skyMood == SKY_NIGHT_PARTLY)
   { // Scattered midnight starfield (sparser on partly cloudy nights; never behind text)
     const uint32_t mask = (s_skyMood == SKY_NIGHT_PARTLY) ? 7u : 3u;
+    const int gxMax = PORTRAIT_709 ? 28 : 38;
+    const int gyStep = PORTRAIT_709 ? 38 : 33;
     for (int gy = 0; gy < 9; ++gy)
     {
-      for (int gx = 0; gx < 38; ++gx)
+      for (int gx = 0; gx < gxMax; ++gx)
       {
         const uint32_t h = hash2(gx + 101, gy + 313);
         if ((h & mask) != 0u) continue;
         const int sx = 18 + gx * 42 + static_cast<int>((h >> 4) % 30);
-        const int sy = 10 + gy * 33 + static_cast<int>((h >> 12) % 24);
+        const int sy = 10 + gy * gyStep + static_cast<int>((h >> 12) % 24);
         if (!skyOpen(sx, sy)) continue;
         const uint16_t ink = ((h >> 20) % 7 == 0) ? Y : W_ABS;
         px(sx, sy, ink);
@@ -1651,7 +1721,14 @@ static void drawSkyBand3C(const owm_current_t &current, bool day)
 /* Center celestial horizon arc (x = 604..994, inside the sky band). */
 static void drawSky(const owm_current_t &current)
 {
-  const int cx = 800, xL = 612, xR = 988, hy = 204, rx = 164, ry = 116;
+  const int cx = PORTRAIT_709 ? 952 : 800;
+  const int xL = PORTRAIT_709 ? 740 : 612;
+  const int xR = PORTRAIT_709 ? 1164 : 988;
+  const int hy = PORTRAIT_709 ? 276 : 204;
+  const int rx = PORTRAIT_709 ? 180 : 164;
+  const int ry = PORTRAIT_709 ? 96 : 116;
+  const int moonY = PORTRAIT_709 ? 348 : 294;
+  const int nightSubY = PORTRAIT_709 ? 344 : 286;
   const time_t now = nowUtc();
   const uint16_t fgInk = s_skyDark ? W_ABS : K_ABS;
   auto onArc = [&](float t, float &x, float &y)
@@ -1724,11 +1801,11 @@ static void drawSky(const owm_current_t &current)
       drawText(xL, hy + 10, clock(static_cast<time_t>(rise), TIME_FORMAT), F_SANS_24, fgInk, LA);
       drawText(xR, hy + 10, clock(static_cast<time_t>(set), TIME_FORMAT), F_SANS_24, fgInk, RA);
 
-      // Center moon + label cleanly below horizon (y = 260..332)
+      // Center moon + label cleanly below horizon
       const int totalW = MOON709_PX + 12 + textWidth(moonDesc, F_SANS_24);
       const int mx = cx - totalW / 2 + MOON709_PX / 2;
-      drawMoon(mx, 294, phase);
-      drawText(mx + MOON709_PX / 2 + 12, 294, moonDesc, F_SANS_24, fgInk, LM, s_skySoftSub);
+      drawMoon(mx, moonY, phase);
+      drawText(mx + MOON709_PX / 2 + 12, moonY, moonDesc, F_SANS_24, fgInk, LM, s_skySoftSub);
     }
     else
     {
@@ -1769,7 +1846,7 @@ static void drawSky(const owm_current_t &current)
                F_SANS_24, fgInk, LA);
       drawText(xR, hy + 10, String("Rise ") + clockShort(static_cast<time_t>(rise)),
                F_SANS_24, fgInk, RA);
-      drawText(cx, 286, String(TXT709_SUNRISE_IN " ") + span(static_cast<long>(rise - now)),
+      drawText(cx, nightSubY, String(TXT709_SUNRISE_IN " ") + span(static_cast<long>(rise - now)),
                F_SANS_25, fgInk, MA);
     }
   }
@@ -1790,25 +1867,34 @@ void drawCurrentConditions(const owm_current_t &current,
 
   const bool isFogIcon = (current.weather.id >= 700 && current.weather.id < 800
                           && current.weather.id != 771 && current.weather.id != 781);
-  drawIconOnSky(conditionIcon(current.weather.id, day, 220), 220, 24, 30,
+  drawIconOnSky(conditionIcon(current.weather.id, day, 220), 220,
+                PORTRAIT_709 ? 28 : 24, PORTRAIT_709 ? 122 : 30,
                 s_skyDark, isFogIcon);
   const String temp = tempText(current.temp);
   const uint16_t heroInk = s_skyDark ? W_ABS : K_ABS;
-  drawText(256, 40, temp,
-           fitFont(temp, 326, {&F_BITTER_190D, &F_BITTER_150D}),
+  drawText(PORTRAIT_709 ? 260 : 256, PORTRAIT_709 ? 136 : 40, temp,
+           fitFont(temp, PORTRAIT_709 ? 440 : 326, {&F_BITTER_190D, &F_BITTER_150D}),
            heroInk, LA);
   const String kind = TXT709_KIND[kindOf(current.weather.id, current.clouds, day, 1.0f, false)];
   const String sub = label(TXT_FEELS_LIKE) + " " + tempText(current.feels_like)
                    + "  \xB7  " + kind;
-  drawText(34, 284, sub,
-           fitFont(sub, 540, {&F_SANS_32, &F_SANS_28, &F_SANS_24}),
+  drawText(PORTRAIT_709 ? 36 : 34, PORTRAIT_709 ? 344 : 284, sub,
+           fitFont(sub, PORTRAIT_709 ? 640 : 540, {&F_SANS_32, &F_SANS_28, &F_SANS_24}),
            heroInk, LA, s_skySoftSub);
 
   drawSky(current);
 
-  // Lower deck structural dividers; 4x2 readings grid sits cleanly below enlarged 24h matrix
-  dashV(904, 368, 1136, 1, 2, 6, K);
-  dashH(32, 884, 956, 1, 2, 6, K);
+  // Lower deck structural dividers
+  if (PORTRAIT_709)
+  {
+    dashH(36, 1164, 896, 1, 2, 6, K);
+    dashH(36, 1164, 1378, 1, 2, 6, K);
+  }
+  else
+  {
+    dashV(904, 368, 1136, 1, 2, 6, K);
+    dashH(32, 884, 956, 1, 2, 6, K);
+  }
 
   // every cell the layout can show; PANEL_SLOTS (the portal's choice) says
   // which go where
@@ -2034,7 +2120,9 @@ void drawStatusBar(const String &statusStr, const String &refreshTimeStr,
                    int rssi, uint32_t batVoltage, int batDaysLeft,
                    bool stale)
 {
-  const int maxW = 1536;
+  const int maxW = pageW() - 64;
+  const int rightX = pageW() - 32;
+  const int fy = footerY();
   if (stale)
   { // the weather on the page is old: when it is from, in red, and why
     const String when = String(TXT709_LAST_UPDATED " ") + refreshTimeStr;
@@ -2043,7 +2131,7 @@ void drawStatusBar(const String &statusStr, const String &refreshTimeStr,
     {
       s = when;
     }
-    drawText(1568, FOOTER_Y, s, F_SANS_24, R, RA);
+    drawText(rightX, fy, s, F_SANS_24, R, RA);
     return;
   }
   if (!statusStr.isEmpty())
@@ -2053,7 +2141,7 @@ void drawStatusBar(const String &statusStr, const String &refreshTimeStr,
     {
       s = statusStr;
     }
-    drawText(1568, FOOTER_Y, s, F_SANS_24, R, RA);
+    drawText(rightX, fy, s, F_SANS_24, R, RA);
     return;
   }
   String s = String(TXT709_UPDATED " ") + refreshTimeStr;
@@ -2091,7 +2179,7 @@ void drawStatusBar(const String &statusStr, const String &refreshTimeStr,
     }
   }
   const bool low = BATTERY_MONITORING && batVoltage < WARN_BATTERY_VOLTAGE;
-  drawText(1568, FOOTER_Y, s, F_SANS_24, low ? R : K, RA, !low);
+  drawText(rightX, fy, s, F_SANS_24, low ? R : K, RA, !low);
 } // end drawStatusBar
 
 /* =========================================================================
@@ -2165,7 +2253,10 @@ static String amountText(const owm_daily_t &day)
 
 void drawForecast(const owm_daily_t *daily, tm timeInfo)
 {
-  drawText(924, 368, String(TXT709_THIS_WEEK) + " \x7F Daily breakdown",
+  const int xL = PORTRAIT_709 ? 36 : 924;
+  const int xR = PORTRAIT_709 ? 1164 : 1568;
+  drawText(xL, PORTRAIT_709 ? 906 : 368,
+           String(TXT709_THIS_WEEK) + " \x7F Daily breakdown",
            F_BITTER_34, K, LA);
   const int days = std::min(std::max(FORECAST_DAYS, 5), OWM_NUM_DAILY);
   float weekLo = 1e9f, weekHi = -1e9f;
@@ -2190,43 +2281,61 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     weekHi = mid + 2.0f;
   }
 
-  const int y0 = 418;
-  const int rowH = 102;
-  const int trackX0 = 1266, trackX1 = 1408;
+  const int y0 = PORTRAIT_709 ? 948 : 418;
+  const int rowH = PORTRAIT_709 ? 60 : 102;
+  const int trackX0 = PORTRAIT_709 ? 556 : 1266;
+  const int trackX1 = PORTRAIT_709 ? 916 : 1408;
 
   for (int i = 0; i < days; ++i)
   {
     const int ry = y0 + i * rowH;
+    const int cy = ry + (PORTRAIT_709 ? 30 : 50);
     if (i == 0)
     {
-      fillTone(924, ry + 2, 1568, ry + rowH - 5, 8, {K, 0.06f, W, 1.0f});
+      fillTone(xL, ry + 2, xR, ry + rowH - (PORTRAIT_709 ? 3 : 5), 8, {K, 0.06f, W, 1.0f});
     }
     else
     {
-      dashH(924, 1568, ry - 1, 1, 2, 6, K);
+      dashH(xL, xR, ry - (PORTRAIT_709 ? 0 : 1), 1, 2, 6, K);
     }
 
     const char *name = (i == 0) ? TXT709_TODAY
                                 : LC_ABDAY[(timeInfo.tm_wday + i) % 7];
-    drawText(934, ry + 18, name, F_BITTER_32, K, LA);
+    if (PORTRAIT_709)
+    {
+      drawText(xL + 10, cy, name, F_BITTER_30, K, LM);
+    }
+    else
+    {
+      drawText(934, ry + 18, name, F_BITTER_32, K, LA);
+    }
 
     if (daily[i].dt <= 0 || std::isnan(daily[i].temp.max)
         || std::isnan(daily[i].temp.min))
     {
-      drawText(1150, ry + 50, "--", F_BITTER_32, K, MM, true);
+      drawText(PORTRAIT_709 ? 540 : 1150, cy, "--", F_BITTER_32, K, MM, true);
       continue;
     }
 
     const int id = tellingId(daily[i]);
     const String kind = TXT709_KIND[kindOf(id, daily[i].clouds, true, daily[i].pop, false)];
-    drawText(934, ry + 58, kind,
-             fitFont(kind, 170, {&F_SANS_23, &F_SANS_22}), K, LA, true);
-
-    drawIcon(conditionIcon(id, true, 78), 78, 1110, ry + 11);
+    if (PORTRAIT_709)
+    {
+      drawIcon(conditionIcon(id, true, 54), 54, 178, ry + 3);
+      drawText(248, cy, kind,
+               fitFont(kind, 218, {&F_SANS_24, &F_SANS_22}), K, LM, true);
+    }
+    else
+    {
+      drawText(934, ry + 58, kind,
+               fitFont(kind, 170, {&F_SANS_23, &F_SANS_22}), K, LA, true);
+      drawIcon(conditionIcon(id, true, 78), 78, 1110, ry + 11);
+    }
 
     // Aligned min/max temperature columns bracketing the full-week range track
-    drawText(trackX0 - 10, ry + 50, tempText(daily[i].temp.min), F_BITTER_28, dewInk(), RM);
-    drawText(trackX1 + 10, ry + 50, tempText(daily[i].temp.max), F_BITTER_28, tempInk(), LM);
+    const int tempGap = PORTRAIT_709 ? 12 : 10;
+    drawText(trackX0 - tempGap, cy, tempText(daily[i].temp.min), F_BITTER_28, dewInk(), RM);
+    drawText(trackX1 + tempGap, cy, tempText(daily[i].temp.max), F_BITTER_28, tempInk(), LM);
 
     const float dLo = toUnitsF(daily[i].temp.min);
     const float dHi = toUnitsF(daily[i].temp.max);
@@ -2243,8 +2352,8 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     px0 = std::max(trackX0, std::min(trackX1 - 20, px0));
     px1 = std::max(px0 + 20, std::min(trackX1, px1));
 
-    fillTone(trackX0, ry + 45, trackX1, ry + 55, 5, {K, 0.10f, W, 1.0f});
-    const int py0 = ry + 43, py1 = ry + 57, pr = 7;
+    fillTone(trackX0, cy - 5, trackX1, cy + 5, 5, {K, 0.10f, W, 1.0f});
+    const int py0 = cy - 7, py1 = cy + 7, pr = 7;
     for (int x = px0; x <= px1; ++x)
     {
       const float u = std::max(0.0f, std::min(1.0f,
@@ -2282,14 +2391,29 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     {
       const String popStr = String(static_cast<int>(lroundf(daily[i].pop * 100))) + "%";
       const String amount = amountText(daily[i]);
-      if (amount.length())
+      if (PORTRAIT_709)
       {
-        drawText(1566, ry + 26, popStr, F_SANS_26, dewInk(), RA);
-        drawText(1566, ry + 60, amount, F_SANS_22, dewInk(), RA);
+        if (amount.length())
+        {
+          drawText(1156, ry + 18, popStr, F_SANS_24, dewInk(), RM);
+          drawText(1156, ry + 43, amount, F_SANS_22, dewInk(), RM);
+        }
+        else
+        {
+          drawText(1156, cy, popStr, F_SANS_26, dewInk(), RM);
+        }
       }
       else
       {
-        drawText(1566, ry + 50, popStr, F_SANS_26, dewInk(), RA);
+        if (amount.length())
+        {
+          drawText(1566, ry + 26, popStr, F_SANS_26, dewInk(), RA);
+          drawText(1566, ry + 60, amount, F_SANS_22, dewInk(), RA);
+        }
+        else
+        {
+          drawText(1566, ry + 50, popStr, F_SANS_26, dewInk(), RA);
+        }
       }
     }
 #endif
@@ -2418,12 +2542,12 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
 {
   char heading[32];
   snprintf(heading, sizeof(heading), TXT709_NEXT_HOURS, n);
-  drawText(32, gy, heading, F_BITTER_34, K, LA);
+  drawText(PORTRAIT_709 ? 36 : 32, gy, heading, F_BITTER_34, K, LA);
 
   const time_t start = static_cast<time_t>(hourly[0].dt);
   const int cols = 8;
-  const int colW = 94;
-  const int xStart = 134;
+  const int colW = PORTRAIT_709 ? 127 : 94;
+  const int xStart = PORTRAIT_709 ? 144 : 134;
   const int stepH = std::max(1, n / cols);
   const int pts = std::min(n, (cols - 1) * stepH + 1);
   const int cm = std::max(0, std::min(2, GRAPH_CURVE)); // 0=Dew, 1=Feels, 2=Temp only
@@ -2472,7 +2596,10 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
     drawText(lx + sw + gapSw, ly, lbl2, F_SANS_22, K, LM, true);
   }
 
-  const int washBot = 948;
+  const int washTop = gy + (PORTRAIT_709 ? 42 : 44);
+  const int washBot = PORTRAIT_709 ? 886 : 948;
+  const int timeY   = gy + (PORTRAIT_709 ? 44 : 48);
+  const int iconY   = gy + (PORTRAIT_709 ? 74 : 80);
   int midCol = -1;
   String midDayName;
   for (int c = 0; c < cols; ++c)
@@ -2499,11 +2626,11 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
                                 hourly[idx].weather.icon.endsWith("d"));
     if (!day)
     {
-      fillTone(cx0, gy + 44, cx0 + colW - 1, washBot, 0, {B, 0.05f, W, 1.0f});
+      fillTone(cx0, washTop, cx0 + colW - 1, washBot, 0, {B, 0.05f, W, 1.0f});
     }
     if (c == midCol)
     {
-      dashV(cx0, gy + 44, washBot, 1, 3, 5, K);
+      dashV(cx0, washTop, washBot, 1, 3, 5, K);
     }
 
     String hLbl = clock(tCur, HOUR_FORMAT);
@@ -2512,26 +2639,26 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
     if (shortH.endsWith("m")) shortH = shortH.substring(0, shortH.length() - 1);
     if (c == midCol)
     {
-      drawText(cx, gy + 48, midDayName + " " + shortH, F_BITTER_23, K, MA);
+      drawText(cx, timeY, midDayName + " " + shortH, F_BITTER_23, K, MA);
     }
     else
     {
-      drawText(cx, gy + 48, hLbl, F_SANS_23, K, MA);
+      drawText(cx, timeY, hLbl, F_SANS_23, K, MA);
     }
 
     drawIcon(conditionIcon(hourly[idx].weather.id, day, 54), 54,
-             cx - 27, gy + 80);
+             cx - 27, iconY);
   }
 
-  const int curveTop = 526;
-  const int curveBot = 714;
-  const int yDiv1    = 724;
-  const int yDiv2    = 844;
+  const int curveTop = PORTRAIT_709 ? 540 : 526;
+  const int curveBot = PORTRAIT_709 ? 674 : 714;
+  const int yDiv1    = PORTRAIT_709 ? 684 : 724;
+  const int yDiv2    = PORTRAIT_709 ? 796 : 844;
 
   dashH(xStart, gRight, yDiv1, 1, 2, 6, K);
   dashH(xStart, gRight, yDiv2, 1, 2, 6, K);
 
-  const int ftTop = curveTop + 28;
+  const int ftTop = curveTop + (PORTRAIT_709 ? 24 : 28);
   const int ftBot = curveBot - 10;
   int axisLo = 0, axisHi = 0;
   const int axisStep = niceTempAxis(tLo, tHi, static_cast<float>(ftBot - ftTop), axisLo, axisHi);
@@ -2555,6 +2682,16 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
     }
   }
 
+  const int yCloudsBar = PORTRAIT_709 ? 692 : 732;
+  const int yCloudsPct = PORTRAIT_709 ? 702 : 742;
+  const int yCloudsLbl = PORTRAIT_709 ? 708 : 748;
+  const int py         = PORTRAIT_709 ? 730 : 771;
+  const int yRainLbl   = PORTRAIT_709 ? 745 : 786;
+  const int yAmt       = PORTRAIT_709 ? 766 : 808;
+  const int yWindArr   = PORTRAIT_709 ? 816 : 864;
+  const int yWindSpd   = PORTRAIT_709 ? 836 : 888;
+  const int yWindGst   = PORTRAIT_709 ? 860 : 918;
+
   // Dynamic Y-axis temperature ticks + subtle dotted gridlines + left row labels
   for (int tv = axisLo; tv <= axisHi; tv += axisStep)
   {
@@ -2562,12 +2699,12 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
     dashH(xStart, gRight, yTick, 1, 1, 7, K);
     drawText(xStart - 10, yTick, String(tv) + "\xB0", F_SANS_22, K, RM, true);
   }
-  drawText(xStart - 10, 748, "Clouds",   F_SANS_22, K, RM, true);
-  drawText(xStart - 10, 786, "Rain %",   F_SANS_22, K, RM, true);
-  drawText(xStart - 10, 808, "Amount",   F_SANS_22, K, RA, true);
-  drawText(xStart - 10, 864, "Wind dir", F_SANS_22, K, RM, true);
-  drawText(xStart - 10, 888, "Speed",    F_SANS_22, K, RA, true);
-  drawText(xStart - 10, 918, "Gusts",    F_SANS_22, K, RA, true);
+  drawText(xStart - 10, yCloudsLbl, "Clouds",   F_SANS_22, K, RM, true);
+  drawText(xStart - 10, yRainLbl,   "Rain %",   F_SANS_22, K, RM, true);
+  drawText(xStart - 10, yAmt,       "Amount",   F_SANS_22, K, RA, true);
+  drawText(xStart - 10, yWindArr,   "Wind dir", F_SANS_22, K, RM, true);
+  drawText(xStart - 10, yWindSpd,   "Speed",    F_SANS_22, K, RA, true);
+  drawText(xStart - 10, yWindGst,   "Gusts",    F_SANS_22, K, RA, true);
 
   // Secondary curve (Dew point or Feels like when cm != 2) then primary Temp curve
   for (int pass = 0; pass < 2; ++pass)
@@ -2616,40 +2753,42 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
   }
 
   // Option D sky/rain band (Clouds bar + % -> Rain % -> Amount) + Wind band
+  const int barHalf  = PORTRAIT_709 ? 38 : 28;
+  const int pillHalf = PORTRAIT_709 ? 38 : 33;
   for (int c = 0; c < cols; ++c)
   {
     const int idx = idxs[c];
     const int cx = xStart + c * colW + colW / 2;
 
-    fillTone(cx - 28, 732, cx + 28, 738, 3, {K, 0.12f, W, 1.0f});
+    fillTone(cx - barHalf, yCloudsBar, cx + barHalf, yCloudsBar + 6, 3, {K, 0.12f, W, 1.0f});
     if (hourly[idx].clouds >= 0)
     {
       const int cld = std::max(0, std::min(100, ((hourly[idx].clouds + 2) / 5) * 5));
       if (cld > 0)
       {
-        const int fw = std::max(6, (56 * cld) / 100);
-        fillTone(cx - 28, 732, cx - 28 + fw, 738, 3, {K, 0.45f, W, 1.0f});
+        const int fw = std::max(6, (2 * barHalf * cld) / 100);
+        fillTone(cx - barHalf, yCloudsBar, cx - barHalf + fw, yCloudsBar + 6, 3, {K, 0.45f, W, 1.0f});
       }
-      drawText(cx, 742, String(cld) + "%", F_SANS_22, K, MA, true);
+      drawText(cx, yCloudsPct, String(cld) + "%", F_SANS_22, K, MA, true);
     }
     else
     {
-      drawText(cx, 742, "\x7F", F_SANS_22, K, MA, true);
+      drawText(cx, yCloudsPct, "\x7F", F_SANS_22, K, MA, true);
     }
 
     const int pct = static_cast<int>(lroundf(hourly[idx].pop * 100.0f / 5.0f)) * 5;
     const float amt = std::isnan(hourly[idx].precip) ? 0.0f : amountOf(hourly[idx].precip);
     const String amtStr = (amt > AMOUNT_MIN) ? formatHourlyAmount(amt) : String();
 
-    const int py = 771, ph = 30, rad = 9;
+    const int ph = 30, rad = 9;
     if (pct >= 50)
     {
-      fillBox(cx - 33, py, cx + 33, py + ph, rad, B);
+      fillBox(cx - pillHalf, py, cx + pillHalf, py + ph, rad, B);
       drawText(cx, py + ph / 2, String(pct) + "%", F_SANSB_25, W_ABS, MM);
     }
     else if (pct >= 10)
     {
-      fillTone(cx - 33, py, cx + 33, py + ph, rad, {B, 0.22f, W, 1.0f});
+      fillTone(cx - pillHalf, py, cx + pillHalf, py + ph, rad, {B, 0.22f, W, 1.0f});
       drawText(cx, py + ph / 2, String(pct) + "%", F_SANSB_25, dewInk(), MM);
     }
     else
@@ -2658,7 +2797,7 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
     }
     if (amtStr.length())
     {
-      drawText(cx, 808, amtStr, F_SANS_22, dewInk(), MA);
+      drawText(cx, yAmt, amtStr, F_SANS_22, dewInk(), MA);
     }
 
     const int sp = static_cast<int>(lroundf(speedOf(hourly[idx].wind_speed)));
@@ -2669,9 +2808,9 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
     const uint16_t gustInk = highGust ? R : K;
     const String gustStr = hasGust ? (String(gs) + speedUnit()) : String("\x7F");
 
-    drawWindArrow(static_cast<float>(cx), 864.0f, hourly[idx].wind_deg, 0.72f, K);
-    drawText(cx, 888, String(sp) + speedUnit(), F_SANS_22, K, MA);
-    drawText(cx, 918, gustStr, F_SANS_22, gustInk, MA, !highGust);
+    drawWindArrow(static_cast<float>(cx), static_cast<float>(yWindArr), hourly[idx].wind_deg, 0.72f, K);
+    drawText(cx, yWindSpd, String(sp) + speedUnit(), F_SANS_22, K, MA);
+    drawText(cx, yWindGst, gustStr, F_SANS_22, gustInk, MA, !highGust);
   }
 } // end drawHourlyMatrix
 
@@ -2680,7 +2819,7 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
 {
   (void)daily; (void)timeInfo;
   const int n = std::min(std::max(HOURLY_GRAPH_MAX, 8), OWM_NUM_HOURLY);
-  drawHourlyMatrix(hourly, n, 368);
+  drawHourlyMatrix(hourly, n, PORTRAIT_709 ? 410 : 368);
 } // end drawOutlookGraph
 
 /* =========================================================================
@@ -2691,7 +2830,7 @@ void fillDisplayBackground()
 {
   if (DARK_MODE)
   { // the charcoal ink over the whole page (W swaps to K, K is screened)
-    fillBox(0, 0, DISP_WIDTH - 1, DISP_HEIGHT - 1, 0, W);
+    fillBox(0, 0, pageW() - 1, pageH() - 1, 0, W);
   }
 }
 
@@ -2766,7 +2905,8 @@ void initDisplay()
 #else
   display.setClock(FAST_REFRESH ? Epd709::CLOCK_FAST : Epd709::CLOCK_NORMAL);
 #endif
-  display.setRotation(EPD709_ROTATION);
+  display.setRotation(PORTRAIT_709 ? ((EPD709_ROTATION == 3) ? 2 : 0)
+                                   : EPD709_ROTATION);
   display.setFullWindow();
   display.firstPage();
 } // end initDisplay
@@ -2811,7 +2951,7 @@ void powerOffDisplay()
 static void centred(int y, const String &s,
                     std::initializer_list<const Font709 *> faces)
 {
-  drawText(DISP_WIDTH / 2, y, s, fitFont(s, DISP_WIDTH - 120, faces), K, MA);
+  drawText(pageW() / 2, y, s, fitFont(s, pageW() - 120, faces), K, MA);
 }
 
 void drawConfigPortalScreen(const String &line1, const String &line2,
@@ -2819,10 +2959,11 @@ void drawConfigPortalScreen(const String &line1, const String &line2,
 {
   display.clearCustomLut();
   display.setClock(Epd709::CLOCK_QUICK); // text to read once: 13 s, not 30
-  drawBitmap2x(DISP_WIDTH / 2 - 196, 110, wifi_196x196, 196, 196, R);
-  centred(560, TXT709_SETUP_MODE, {&F_BITTERSB_72});
+  const int yOff = PORTRAIT_709 ? 160 : 0;
+  drawBitmap2x(pageW() / 2 - 196, 110 + yOff, wifi_196x196, 196, 196, R);
+  centred(560 + yOff, TXT709_SETUP_MODE, {&F_BITTERSB_72});
   const String lines[3] = {line1, line2, line3};
-  int y = 700;
+  int y = 700 + yOff;
   for (const String &line : lines)
   {
     if (line.length())
@@ -2838,11 +2979,12 @@ void drawError(const uint8_t *bitmap_196x196, const String &errMsgLn1,
 {
   display.clearCustomLut();
   display.setClock(Epd709::CLOCK_QUICK); // text to read once: 13 s, not 30
+  const int yOff = PORTRAIT_709 ? 160 : 0;
   // mono: the icon in black too, one pigment
-  drawBitmap2x(DISP_WIDTH / 2 - 196, 230, bitmap_196x196, 196, 196,
+  drawBitmap2x(pageW() / 2 - 196, 230 + yOff, bitmap_196x196, 196, 196,
                mono ? K_ABS : R);
   String first = errMsgLn1, second = errMsgLn2;
-  if (second.isEmpty() && textWidth(first, F_BITTER_52) > DISP_WIDTH - 120)
+  if (second.isEmpty() && textWidth(first, F_BITTER_52) > pageW() - 120)
   { // one long line: break it at the space nearest its middle
     const int middle = first.length() / 2;
     int best = -1;
@@ -2860,10 +3002,10 @@ void drawError(const uint8_t *bitmap_196x196, const String &errMsgLn1,
       first = first.substring(0, best);
     }
   }
-  centred(690, first, {&F_BITTERSB_72, &F_BITTER_52, &F_BITTER_40});
+  centred(690 + yOff, first, {&F_BITTERSB_72, &F_BITTER_52, &F_BITTER_40});
   if (second.length())
   {
-    centred(800, second, {&F_BITTER_52, &F_BITTER_40, &F_BITTER_32});
+    centred(800 + yOff, second, {&F_BITTER_52, &F_BITTER_40, &F_BITTER_32});
   }
 } // end drawError
 

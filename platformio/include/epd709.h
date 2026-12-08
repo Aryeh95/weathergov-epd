@@ -86,6 +86,7 @@ public:
   // 0 = portrait as the panel counts, 1 and 3 = landscape, 2 = portrait
   // upside down; the same numbering as Adafruit GFX.
   void setRotation(uint8_t r);
+  uint8_t rotation() const { return _rotation; }
   int16_t width() const { return _width; }
   int16_t height() const { return _height; }
 

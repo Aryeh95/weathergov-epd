@@ -274,6 +274,11 @@
         shows visibility.</div>
       <div class="row" id="panelslots"></div>
       <div id="graphbox" style="display:none">
+        <label>Orientation</label>
+        <select id="g_portrait">
+          <option value="0">Landscape (1600&#xD7;1200)</option>
+          <option value="1">Portrait (1200&#xD7;1600)</option>
+        </select>
         <label>Temperature curve</label>
         <select id="g_curve">
           <option value="dew">Temperature and dew point</option>
@@ -847,6 +852,7 @@ function buildPanelSlots() {
 }
 
 function populateGraphs() {
+  el('g_portrait').value = cfg?.portrait ? '1' : '0';
   el('g_curve').value = (cfg?.graph_curve === 'feels' || cfg?.graph_curve === 'none')
     ? cfg.graph_curve : 'dew';
   el('g_fast').value = cfg?.fast_refresh ? '1' : '0';
@@ -995,6 +1001,7 @@ function collect() {
     if (homeTiles) cfg.home_tiles = chosen; else cfg.panel_slots = chosen;
   }
   if (graphChoice) {
+    cfg.portrait = el('g_portrait').value === '1';
     cfg.graph_curve = el('g_curve').value;
     cfg.fast_refresh = el('g_fast').value === '1';
   }

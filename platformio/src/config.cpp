@@ -479,6 +479,9 @@ int GRAPH_CURVE = 0;
 // clock raised (20 s); every 10th wake stock. The setup and error pages
 // always take the 13 s clock.
 bool FAST_REFRESH = false;
+// Portrait (1200x1600) layout on the 7.09in panel (config.json "portrait").
+// Default false keeps the 1600x1200 landscape layout untouched.
+bool PORTRAIT_709 = PORTRAIT_709_DEFAULT;
 #endif
 
 // BATTERY

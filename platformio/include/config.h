@@ -735,6 +735,12 @@ extern bool GRAPH_STRIP;
 extern int GRAPH_CURVE;
 // The weather page in 15-20 s instead of 30-49 (config.json "fast_refresh").
 extern bool FAST_REFRESH;
+// Portrait (1200x1600) vertical layout on the 7.09in panel (config.json
+// "portrait"; false keeps the default 1600x1200 landscape layout).
+#ifndef PORTRAIT_709_DEFAULT
+#define PORTRAIT_709_DEFAULT false
+#endif
+extern bool PORTRAIT_709;
 #endif
 #if defined(DISP_4G_426)
 // The 4.26in home page's three tiles, left to right, by widget key

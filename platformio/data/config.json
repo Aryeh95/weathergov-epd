@@ -305,6 +305,9 @@
   // and green a little lighter; every 10th update is a normal one. The setup
   // and error pages always take 13 s.
   "fast_refresh": false,
+  // 7.09in orientation: false (default) = 1600x1200 landscape; true = 1200x1600
+  // portrait broadsheet (sky band, 24h matrix, weekly forecast, 4x2 widgets).
+  "portrait": false,
 
   // Which of the ten slots in the left-hand panel each widget occupies:
   //
