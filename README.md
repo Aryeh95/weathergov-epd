@@ -48,6 +48,7 @@ This is a fork of [lmarzen/esp32-weather-epd](https://github.com/lmarzen/esp32-w
   - [Seeed reTerminal E1001 / E1002](#seeed-reterminal-e1001--e1002)
   - [Seeed XIAO EE02 with the 7.09" panel](#seeed-xiao-ee02-with-the-709-panel)
   - [Seeed XIAO EE05 with the 4.26" panel](#seeed-xiao-ee05-with-the-426-panel)
+  - [Seeed XIAO EE05 with a 7.5" panel](#seeed-xiao-ee05-with-a-75-panel)
 - [Previewing layouts on a PC](#previewing-layouts-on-a-pc)
 - [Troubleshooting](#troubleshooting)
 - [Licensing and credits](#licensing-and-credits)
@@ -76,6 +77,7 @@ This is a fork of [lmarzen/esp32-weather-epd](https://github.com/lmarzen/esp32-w
 | TRMNL 7.5" (OG) DIY kit: Seeed XIAO ePaper Display Board EE04 | 7.5" 800×480 monochrome (GDEY075T7 class) | [7.5" four greys](#75-four-greys-trmnl-kit-reterminal-e1001) | none | `seeed_xiao_ee04_grey` (1-bit: `seeed_xiao_ee04`) |
 | [Seeed XIAO ePaper Display Board EE02](https://www.seeedstudio.com/XIAO-ePaper-Display-Board-EE02-p-6639.html) | Good Display GDEB0709E01, 7.09" 1600×1200 Spectra 6 | [7.09" high resolution](#709-high-resolution-colour-xiao-ee02) | [Panel, optional sensor](#seeed-xiao-ee02-with-the-709-panel) | `seeed_xiao_ee02_709` |
 | [Seeed XIAO ePaper Display Board EE05](https://wiki.seeedstudio.com/epaper_ee05) | [Seeed 4.26" 800×480 monochrome](https://www.seeedstudio.com/4-26-Monochrome-SPI-ePaper-Display-p-6398.html) (Good Display GDEQ0426T82) | [4.26" four greys](#426-four-greys-xiao-ee05) | [Printed case](#seeed-xiao-ee05-with-the-426-panel) | `seeed_xiao_ee05` |
+| the same | 7.5" 800×480 monochrome (GDEY075T7 class, as in the TRMNL kit) | [7.5" four greys](#75-four-greys-trmnl-kit-reterminal-e1001) | [Panel, optional sensor](#seeed-xiao-ee05-with-a-75-panel) | `seeed_xiao_ee05_75_grey` (not yet tested on hardware) |
 
 The DIY build takes an optional BME280, BME680 or SHT40/41/45 indoor sensor. The reTerminals have an SHT4x built in, and the XIAO boards take an optional SHT40/41/45.
 
@@ -575,6 +577,18 @@ The STL files and a print guide are on [Printables](https://www.printables.com/m
 11. **Stand:** clip the stand into its holder, or hang the case on a screw by its keyhole.
 
 The lid's labels are the buttons: **SETUP** (KEY1, portal), **REFRESH** (KEY2), **PAGE** (KEY3) and **RESET**.
+
+### Seeed XIAO EE05 with a 7.5" panel
+
+The EE05 can drive a 7.5" 800×480 black-and-white panel instead of its 4.26" one: the UC8179 kind (Good Display GDEY075T7 class) that comes in the TRMNL kit. It draws the [7.5" four-grey layout](#75-four-greys-trmnl-kit-reterminal-e1001), as the EE04 in that kit does. This build compiles but has not yet been tried on a panel.
+
+- **Firmware:** flash `seeed_xiao_ee05_75_grey`. Firmware for the 4.26" EE05 or the EE04 is refused by its update page, and its firmware by theirs.
+- **Panel:** the 7.5" panel's 24-pin ribbon goes into the EE05's 24-pin connector.
+- **Orientation:** the page is drawn the way up it is on the EE04. If it comes out upside down, the half-turn the 4.26" builds use is a one-line change in `initDisplay()` (`renderer.cpp`).
+- **Buttons:** KEY1 opens the portal, KEY2 refreshes, KEY3 turns to the forecast in words and back.
+- **Indoor sensor (optional):** an SHT40/41/45 on the same pins as with the 4.26" panel: SDA to D4 (GPIO5), SCL to D5 (GPIO6), 3V3 and GND, or the extension pads J2 pin 1 SDA, J2 pin 2 SCL, J4 pin 5 3.3 V, J4 pin 6 GND.
+- **Battery (optional):** a LiPo on the BAT connector, as with the 4.26" panel. **Check the polarity** against the board's + mark.
+- **Test card:** `seeed_xiao_ee05_75_grey_testcard` draws the panel's four greys and labels its corners instead of the weather, with no WiFi needed: a quick first check of a new panel.
 
 ## Previewing layouts on a PC
 
