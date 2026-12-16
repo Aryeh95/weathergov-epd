@@ -1704,9 +1704,10 @@ void initDisplay()
             PIN_EPD_MOSI,
             PIN_EPD_CS);
 
-#if defined(BOARD_XIAO_EE05)
+#if defined(BOARD_XIAO_EE05) && !defined(EE05_75)
   // the EE05's 24-pin connector puts the 4.26in glass's first row at the
-  // bottom of the page as the board sits (seen on the panel, 2026-10-17)
+  // bottom of the page as the board sits (seen on the panel, 2026-10-17);
+  // a 7.5in panel on it is the right way up, as on the EE04
   display.setRotation(2);
 #else
   display.setRotation(0);

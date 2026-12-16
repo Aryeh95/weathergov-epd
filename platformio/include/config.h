@@ -52,6 +52,12 @@
 //  same glass, see PANEL_GDEQ0426T82 in renderer.h.)
 #if defined(BOARD_XIAO_EE02)
   #define DISP_7C_709
+#elif defined(BOARD_XIAO_EE05) && defined(EE05_75)
+  // -e seeed_xiao_ee05_75_grey: the EE05 board with a 7.5in 800x480
+  // black-and-white panel (UC8179, the GDEY075T7 class, as in the TRMNL
+  // kit) instead of its 4.26in one, and the 7.5in page in the panel's four
+  // greys (GREYS_75)
+  #define DISP_BW_V2
 #elif defined(BOARD_XIAO_EE05) && defined(EE05_CLASSIC)
   #define DISP_BW_V2
   #define PANEL_GDEQ0426T82
@@ -97,10 +103,11 @@
 
 // PAGE_TURNING: KEY3 turns to more pages and back home: the EE05's 4.26in
 // layout (the next 24 hours, the week), and the 7.5in in greys on the EE04
-// (KEY3) and the reTerminal E1001 (KEY2, the left button): the forecast in
-// words.
+// and the EE05 (KEY3) and the reTerminal E1001 (KEY2, the left button): the
+// forecast in words.
 #if defined(DISP_4G_426) || (defined(GREYS_75) \
-    && (defined(BOARD_XIAO_EE04) || defined(BOARD_RETERMINAL_E1001)))
+    && (defined(BOARD_XIAO_EE04) || defined(BOARD_XIAO_EE05) \
+        || defined(BOARD_RETERMINAL_E1001)))
   #define PAGE_TURNING
 #endif
 

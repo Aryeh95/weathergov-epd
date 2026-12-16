@@ -94,7 +94,7 @@ The DIY build takes an optional BME280, BME680 or SHT40/41/45 indoor sensor. The
   </tr>
 </table>
 
-The four-grey builds (`seeed_xiao_ee04_grey` and `seeed_reterminal_e1001_grey`) share the English and Hebrew dashboard with the 7.3" E1002 and 7.5" black/white/red panel. The header groups estimated days remaining with battery percentage. An alert strip shows active warnings and expiry times. A failed alert check is labelled separately, and cached pages keep the original update time.
+The four-grey builds (`seeed_xiao_ee04_grey`, `seeed_reterminal_e1001_grey` and `seeed_xiao_ee05_75_grey`) share the English and Hebrew dashboard with the 7.3" E1002 and 7.5" black/white/red panel. The header groups estimated days remaining with battery percentage. An alert strip shows active warnings and expiry times. A failed alert check is labelled separately, and cached pages keep the original update time.
 
 The portal still controls the two widget columns (five or six rows), forecast length (five to seven days) and graph length (24 to 48 hours). The New York previews use six rows, seven days and 24 hours with dew point enabled. The summary under the graph shows the first stretch of hours with at least a 50% precipitation chance and its peak probability. If the forecast ends during that stretch, the display omits the end time. Otherwise, when no stretch qualifies, look for strong gusts, a temperature change or the peak precipitation chance.
 
@@ -212,7 +212,8 @@ Each target selects its board, panel, sensor and pins by itself. Only the DIY bu
 | `seeed_xiao_ee02_709` | XIAO EE02 with the GDEB0709E01 |
 | `seeed_xiao_ee05` | XIAO EE05 with the 4.26" panel (four-grey layout with pages) |
 | `seeed_xiao_ee05_classic` | XIAO EE05 drawing the 7.5" black-and-white layout instead |
-| `seeed_reterminal_e1002_testcard`, `seeed_xiao_ee02_709_testcard`, `seeed_xiao_ee05_testcard`, `seeed_xiao_ee04_grey_testcard` | A test card instead of the weather (inks, greys, type sizes, orientation marks); no WiFi needed. Useful to check a new panel first. |
+| `seeed_xiao_ee05_75_grey` | XIAO EE05 with a 7.5" black-and-white panel (GDEY075T7 class) instead of its 4.26", in four greys with the forecast page (not yet tested on hardware) |
+| `seeed_reterminal_e1002_testcard`, `seeed_xiao_ee02_709_testcard`, `seeed_xiao_ee05_testcard`, `seeed_xiao_ee04_grey_testcard`, `seeed_xiao_ee05_75_grey_testcard` | A test card instead of the weather (inks, greys, type sizes, orientation marks); no WiFi needed. Useful to check a new panel first. |
 
 ### Compile-time settings
 
