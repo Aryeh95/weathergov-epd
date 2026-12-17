@@ -8,6 +8,12 @@ struct SimPanel800
 {
   static const uint16_t WIDTH = 800, HEIGHT = 480;
   SimPanel800(int16_t, int16_t, int16_t, int16_t) {}
+  void powerOff() {}
+  void _writeCommand(uint8_t) {}
+  void _writeData(uint8_t) {}
+  void _writeData(const uint8_t *, size_t) {}
+  void _waitWhileBusy(const char *, uint16_t) {}
+  static constexpr uint16_t power_off_time = 0;
   virtual ~SimPanel800() {}
   virtual void refresh(bool = false) {}
   virtual void refresh(int16_t, int16_t, int16_t, int16_t) {}
