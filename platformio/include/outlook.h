@@ -6,7 +6,7 @@
 // end is the first dry hour, or -1 if coverage ends while it is still wet.
 struct Outlook
 {
-  int first = -1, end = -1, peak = -1, gust = -1, change = -1;
+  int first = -1, end = -1, windowPeak = -1, peak = -1, gust = -1, change = -1;
   bool snow = false, rain = false, storm = false, mixed = false;
   bool complete = true;
 };
@@ -45,6 +45,7 @@ Outlook summarizeHours(const Hour *hours, int n, int available = 0)
       continue;
     }
     if (o.first < 0) o.first = i;
+    if (o.windowPeak < 0 || h.pop > hours[o.windowPeak].pop) o.windowPeak = i;
     const int id = h.weather.id;
     o.storm |= id >= 200 && id < 300;
     o.mixed |= id == 511 || (id >= 611 && id <= 616);

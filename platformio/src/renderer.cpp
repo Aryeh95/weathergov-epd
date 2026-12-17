@@ -4223,9 +4223,9 @@ static String outlookText(const owm_hourly_t *h)
       when += String(LC_RTL ? " עד " : " to ") +
               outlookTime(end, startDay.tm_yday != endDay.tm_yday);
     }
-    const int pct = static_cast<int>(std::lround(h[o.first].pop * 100));
+    const int pct = static_cast<int>(std::lround(h[o.windowPeak].pop * 100));
     return what + (LC_RTL ? " " : (o.end >= 0 ? " " : " from ")) + when
-           + "  /  " + String(pct) + "%";
+           + (LC_RTL ? "  /  שיא " : "  /  peak ") + String(pct) + "%";
   }
   if (o.gust >= 0)
     return String(LC_RTL ? "משבים חזקים " : "Strong gusts ") + outlookTime(h[o.gust].dt, true);

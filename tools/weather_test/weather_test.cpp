@@ -39,6 +39,7 @@ int main()
               {18000, .9f, 280, 1, {501}}};
   auto o = summarizeHours(h, 5);
   assert(o.first == 1 && o.end == 3 && o.peak == 4 && o.mixed);
+  assert(o.windowPeak == 2 && summarizeHours(h, 2, 5).windowPeak == 2);
   assert(o.gust == 1 && o.change == 2);
   assert(summarizeHours(h, 1).first == -1);
   assert(summarizeHours(h, 3).end == -1);
