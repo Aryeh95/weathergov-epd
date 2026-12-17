@@ -2579,7 +2579,7 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
   snprintf(heading, sizeof(heading), TXT709_NEXT_HOURS, n);
   drawText(PORTRAIT_709 ? 36 : 32, gy, heading, F_BITTER_34, K, LA);
 
-  const Outlook o = summarizeHours(hourly, n);
+  const Outlook o = summarizeHours(hourly, n, OWM_NUM_HOURLY);
   String msg;
   if (o.first >= 0)
   {
@@ -2589,7 +2589,16 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
     msg = o.storm ? "Storms " : o.mixed ? "Wintry mix " : o.snow ? "Snow "
         : o.rain ? "Rain " : "Precip. ";
     msg += String(LC_ABDAY[local.tm_wday]) + " " + clockShort(t);
-    if (o.end >= 0) msg += "-" + clockShort(hourly[o.end].dt);
+    if (o.end >= 0)
+    {
+      const time_t end = hourly[o.end].dt;
+      tm last = {};
+      localtime_r(&end, &last);
+      String range = msg + "-";
+      if (last.tm_yday != local.tm_yday) range += String(LC_ABDAY[last.tm_wday]) + " ";
+      range += clockShort(end);
+      if (textWidth(range, F_SANSB_25) <= 310) msg = range;
+    }
   }
   else if (o.gust >= 0)
   {

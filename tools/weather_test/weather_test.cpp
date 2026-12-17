@@ -42,6 +42,8 @@ int main()
   assert(o.gust == 1 && o.change == 2);
   assert(summarizeHours(h, 1).first == -1);
   assert(summarizeHours(h, 3).end == -1);
+  assert(summarizeHours(h, 2, 5).end == 3);
+  assert(summarizeHours(h, 1, 5).first == -1);
   h[2].pop = NAN;
   o = summarizeHours(h, 5);
   assert(!o.complete && o.end == -1 && !o.snow);

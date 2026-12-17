@@ -35,6 +35,17 @@
 #include "hebcal.h"
 #include "sun.h"
 #include "smooth.h"
+#include "outlook.h"
+
+// Keep other panel geometries and untranslated locales on their own layout.
+static bool dashboard800()
+{
+#if defined(GREYS_75) || defined(DISP_7C_E6) || defined(DISP_3C_B)
+  return LC_RTL || !strncmp(LOCALE_STR(LOCALE), "en_", 3);
+#else
+  return false;
+#endif
+}
 #if defined(DISP_7C_E6)
 #include <SPI.h>
 #include "epd709_lut.h"
@@ -2735,6 +2746,104 @@ void drawCurrentDewpoint(const owm_current_t &current)
 /* This function is responsible for drawing the current conditions and
  * associated icons.
  */
+static float kelvin_to_graph_units(float kelvin);
+
+static String fitted75(const String &text, int maxW)
+{
+  if (text.isEmpty() || getStringWidth(text) <= maxW)
+  {
+    return text;
+  }
+  String s = text;
+  while (s.length() > 1 && getStringWidth(s + "..") > maxW)
+  {
+    int k = static_cast<int>(s.length()) - 1;
+    while (k > 0 && (static_cast<uint8_t>(s.charAt(k)) & 0xC0) == 0x80)
+    {
+      --k;
+    }
+    s.remove(k);
+  }
+  s.trim();
+  return s + "..";
+}
+
+static String deg75(float kelvin)
+{
+  if (std::isnan(kelvin))
+  {
+    return "--";
+  }
+  String s = String(static_cast<int>(std::lround(kelvin_to_graph_units(kelvin))));
+#if defined(UNITS_TEMP_CELSIUS) || defined(UNITS_TEMP_FAHRENHEIT)
+  s += "\260";
+#endif
+  return s;
+}
+
+// Draw into the compact 196 x 135 current-conditions cell. Resample the
+// actual panel artwork in place, without allocating another framebuffer.
+static void dashboardIcon(const owm_current_t &current, const owm_daily_t &today)
+{
+  const uint8_t *bmp = getCurrentConditionsBitmap196(current, today);
+#ifdef MULTICOLOR_DISPLAY
+  const uint8_t *color = getColorIcon168(current);
+  if (color)
+  {
+    for (int y = 0; y < 112; ++y)
+      for (int x = 0; x < 112; ++x)
+      {
+        // Vary the sample point to break up aliasing of the ink pattern.
+        const int sy = (y * 168 + (x * 53 + y * 19) % 112) / 112;
+        const int sx = (x * 168 + (x * 17 + y * 71) % 112) / 112;
+        const int n = sy * 168 + sx;
+        const uint8_t b = pgm_read_byte(&color[n / 2]);
+        const int v = (n & 1) ? b & 15 : b >> 4;
+        if (v) display.drawPixel(41 + x, 60 + y, CI_PALETTE[v]);
+      }
+    return;
+  }
+#endif
+#if defined(GREYS_75)
+  const uint8_t *twin = greys() ? icon2Twin(bmp, 196) : nullptr;
+#endif
+  for (int y = 0; y < 142; ++y)
+    for (int x = 0; x < 142; ++x)
+    {
+      const int i = x * 196 / 142, j = y * 196 / 142;
+#if defined(GREYS_75)
+      if (twin)
+      {
+        const int v = icon2At(twin, j * 196 + i);
+        if (v) display.drawPixel(26 + x, 62 + y,
+                 v == 2 ? DM_FG : v == 1 ? G_LG : G75_LGW);
+        continue;
+      }
+#endif
+      if (!(pgm_read_byte(&bmp[j * 25 + i / 8]) & (0x80 >> (i & 7))))
+        display.drawPixel(26 + x, 62 + y, DM_FG);
+    }
+}
+
+static String conditionLabel(const owm_current_t &current)
+{
+  if (!current.weather.description.isEmpty()) return current.weather.description;
+  const int id = current.weather.id;
+  if (LC_RTL) return "";
+  if (id >= 200 && id < 300) return "Thunderstorms";
+  if (id >= 300 && id < 400) return "Drizzle";
+  if (id == 511) return "Freezing rain";
+  if (id >= 500 && id < 600) return "Rain";
+  if (id >= 600 && id < 700) return "Snow";
+  if (id == 741) return "Fog";
+  if (id == 800) return "Clear";
+  if (id == 801) return "Few clouds";
+  if (id == 802) return "Partly cloudy";
+  if (id == 803) return "Mostly cloudy";
+  if (id == 804) return "Overcast";
+  return "";
+}
+
 void drawCurrentConditions(const owm_current_t &current,
                            const owm_daily_t &today,
                            const owm_resp_air_pollution_t &owm_air_pollution,
@@ -2742,22 +2851,28 @@ void drawCurrentConditions(const owm_current_t &current,
                            float inTemp, float inHumidity)
 {
   String dataStr, unitStr;
-  // current weather icon (full-color where the panel and icon set allow,
-  // otherwise single-color line art)
-#ifdef MULTICOLOR_DISPLAY
-  const uint8_t *colorIcon = getColorIcon168(current);
-  if (colorIcon)
+  if (dashboard800())
   {
-    drawColorIcon(14, 14, colorIcon, 168); // centered in the 196px slot
+    dashboardIcon(current, today);
   }
   else
+  {
+    // current weather icon (full-color where the panel and icon set allow,
+    // otherwise single-color line art)
+#ifdef MULTICOLOR_DISPLAY
+    const uint8_t *colorIcon = getColorIcon168(current);
+    if (colorIcon)
+    {
+      drawColorIcon(14, 14, colorIcon, 168); // centered in the 196px slot
+    }
+    else
 #endif
-  drawConditionIcon(0, alertRibbon75() ? 16 : 0,
-                    getCurrentConditionsBitmap196(current, today),
-                    196, getCurrentConditionsColor196(current),
-                    current.weather.id);
-
-  const int16_t tempDy = alertRibbon75() ? 10 : 0;
+    drawConditionIcon(0, alertRibbon75() ? 16 : 0,
+                      getCurrentConditionsBitmap196(current, today),
+                      196, getCurrentConditionsColor196(current),
+                      current.weather.id);
+  }
+  const int16_t tempDy = dashboard800() ? 3 : (alertRibbon75() ? 10 : 0);
 
   // current temp
 #ifdef UNITS_TEMP_KELVIN
@@ -2804,6 +2919,7 @@ void drawCurrentConditions(const owm_current_t &current,
             + '\260';
 #endif
   display.setFont(&FONT_12pt8b);
+  if (dashboard800() && getStringWidth(dataStr) > 178) display.setFont(&FONT_8pt8b);
 #ifndef DISP_BW_V1
   drawString(196 + 164 / 2, 98 + 69 / 2 + 12 + 17 + tempDy, dataStr, CENTER,
              G75_SUB_INK);
@@ -2815,7 +2931,16 @@ void drawCurrentConditions(const owm_current_t &current,
   // condition description, when the provider supplies one (IMS gives a
   // short phrase per weather code, localized to OWM_LANG). The NWS path
   // leaves it empty: its "short forecast" is too long for this slot.
-  if (!current.weather.description.isEmpty())
+  if (dashboard800())
+  {
+    display.setFont(&FONT_8pt8b);
+    const String high = deg75(today.temp.max), low = deg75(today.temp.min);
+    const String range = LC_RTL ? high + " / " + low : "H " + high + "   L " + low;
+    drawString(97, 186, range, CENTER);
+    drawString(276, 186, fitted75(conditionLabel(current), 170), CENTER);
+    display.drawFastHLine(8, 197, 296, DM_FG);
+  }
+  else if (!current.weather.description.isEmpty())
   {
     display.setFont(&FONT_7pt8b);
 #ifndef DISP_BW_V1
@@ -2945,7 +3070,7 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     // Right to left, today takes the rightmost column and the days run
     // leftwards, as a Hebrew calendar row reads.
     const int col = LC_RTL ? (days - 1 - i) : i;
-    const int fcDy = alertRibbon75() ? 4 : 0;
+    const int fcDy = !dashboard800() && alertRibbon75() ? 4 : 0;
     int cx = xStart + static_cast<int>(col * colW + colW / 2);
     int iconX = cx - iconSize / 2;
     int iconY = 98 + 69 / 2 - 6 - iconSize / 2 + fcDy;
@@ -2954,8 +3079,8 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     { // rounded cards on alternating days
       const int x0 = xStart + static_cast<int>(col * colW);
       const int x1 = xStart + static_cast<int>((col + 1) * colW);
-      const int cardY = alertRibbon75() ? 66 : 58;
-      const int cardH = alertRibbon75() ? 131 : 140;
+      const int cardY = dashboard800() ? 62 : (alertRibbon75() ? 66 : 58);
+      const int cardH = 197 - cardY;
       display.fillRoundRect(x0 + 1, cardY, x1 - x0 - 2, cardH, 4, G75_LGW4);
     }
 #endif
@@ -3247,7 +3372,6 @@ static void drawAlertBadgeTwoLines(int16_t x, int16_t y, const String &text,
 }
 #endif // MULTICOLOR_DISPLAY || GREYS_75
 
-#if defined(GREYS_75)
 static int alertGreySeverity(const owm_alerts_t &alert)
 {
   const int ims = alertColorSeverity(alert);
@@ -3265,7 +3389,6 @@ static int alertGreySeverity(const owm_alerts_t &alert)
   }
   return 1;
 }
-#endif
 
 static void drawAlertIcon(int16_t x, int16_t y, const owm_alerts_t &alert,
                           int size)
@@ -3640,12 +3763,91 @@ static bool drawAlertsRibbon75(std::vector<owm_alerts_t> &alerts)
   /* This function is responsible for drawing the current alerts if any.
    * Up to 2 alerts can be drawn.
    */
+// Preserve the source order within each severity. Keep a count even when
+// every title is too long for the row, and never split a UTF-8 character.
+static void dashboardAlerts(std::vector<owm_alerts_t> &alerts)
+{
+  display.setFont(&FONT_8pt8b);
+  if (ALERT_FAILURE)
+  {
+    drawString(400, 52, LC_RTL ? "אין מידע על התרעות" : "Alerts unavailable",
+               CENTER, DM_TEXT(ACCENT_COLOR));
+    return;
+  }
+  int ignored[OWM_NUM_ALERTS] = {};
+  filterAlerts(alerts, ignored, OWM_NUM_ALERTS);
+  int order[OWM_NUM_ALERTS], count = 0;
+  const time_t now = pageTime();
+  for (int level = 3; level >= 1; --level)
+    for (size_t i = 0; i < alerts.size() && i < OWM_NUM_ALERTS; ++i)
+    {
+      const auto &a = alerts[i];
+      if (!ignored[i] && (!a.end || a.end > now) && alertGreySeverity(a) == level)
+        order[count++] = i;
+    }
+  if (!count)
+  {
+    display.drawFastHLine(8, 40, 782, DM_FG);
+    return;
+  }
+#if defined(GREYS_75)
+  if (greys()) display.fillRect(0, 31, 800, 29, G75_LGW4);
+#endif
+  const uint16_t badge = DM_TEXT(ACCENT_COLOR);
+  const int tab = 102;
+  const int origin = LC_RTL ? 800 - tab : 0;
+  display.fillRect(origin, 31, tab, 29, badge);
+  const String title = LC_RTL ? String(count == 1 ? "אזהרה" : "אזהרות") :
+                       String(count) + (count == 1 ? " alert" : " alerts");
+  drawString(origin + tab / 2, 52, title, CENTER, DM_BG);
+  int used = tab + 10;
+  tm today = {};
+  localtime_r(&now, &today);
+  for (int k = 0; k < count; ++k)
+  {
+    auto &a = alerts[order[k]];
+    String name = a.event;
+    toTitleCase(name);
+    String until;
+    if (a.end > 0)
+    {
+      time_t end = a.end;
+      tm last = {};
+      localtime_r(&end, &last);
+      char buf[40] = {};
+      const bool same = last.tm_yday == today.tm_yday && last.tm_year == today.tm_year;
+      _strftime(buf, sizeof(buf), same ? TIME_FORMAT : "%a %H:%M", &last);
+      String clock = buf;
+      clock.trim();
+      if (clock.endsWith("am") || clock.endsWith("pm")) clock.replace(":00", "");
+      until = String(LC_RTL ? " עד " : " until ") + clock;
+    }
+    const int available = 792 - used - (k + 1 < count ? 52 : 0);
+    if (k && getStringWidth(name + until) > available)
+    {
+      drawString(LC_RTL ? 8 : 792, 52, String("+") + String(count - k), LC_RTL ? LEFT : RIGHT);
+      break;
+    }
+    const String msg = fitted75(name, available - getStringWidth(until)) + until;
+    const int x = LC_RTL ? 800 - used : used;
+    if (k) display.drawFastVLine(x + (LC_RTL ? 8 : -8), 37, 17, DM_FG);
+    drawString(x, 52, msg, LC_RTL ? RIGHT : LEFT,
+               alertGreySeverity(a) == 3 ? DM_TEXT(ACCENT_COLOR) : DM_FG);
+    used += getStringWidth(msg) + 16;
+  }
+}
+
   void drawAlerts(std::vector<owm_alerts_t> & alerts,
                   const String &city, const String &date)
   {
 #if DEBUG_LEVEL >= 1
   Serial.println("[debug] alerts.size()    : " + String(alerts.size()));
 #endif
+  if (dashboard800())
+  {
+    dashboardAlerts(alerts);
+    return;
+  }
   if (alerts.size() == 0)
   { // no alerts to draw
     return;
@@ -3806,6 +4008,15 @@ static bool drawAlertsRibbon75(std::vector<owm_alerts_t> &alerts)
  */
 void drawLocationDate(const String &city, const String &date)
 {
+  if (dashboard800())
+  {
+    display.setFont(&FONT_12pt8b);
+    drawString(LC_RTL ? 790 : 9, 23, fitted75(city, 212), LC_RTL ? RIGHT : LEFT);
+    display.setFont(&FONT_11pt8b);
+    if (getStringWidth(date) > 288) display.setFont(&FONT_8pt8b);
+    drawString(LC_RTL ? 440 : 360, 23, fitted75(date, 280), CENTER);
+    return;
+  }
   // location, date
   const int right = DISP_WIDTH - 2;
   if (alertRibbon75())
@@ -3850,7 +4061,8 @@ static inline void aaInk75(int x, int y, float cov, bool isDew)
 {
   if (isDew)
   {
-    if (cov >= 0.65f) display.drawPixel(x, y, G_LG);
+    if (dashboard800() && x % 12 >= 7) return;
+    if (cov >= 0.65f) display.drawPixel(x, y, dashboard800() ? G_DG : G_LG);
     else if (cov >= 0.25f) display.drawPixel(x, y, G75_LGW);
     else if (cov >= -0.6f) display.drawPixel(x, y, DM_BG);
     return;
@@ -3975,6 +4187,93 @@ int kelvin_to_plot_y(float kelvin, int tempBoundMin, float yPxPerUnit,
 /* This function is responsible for drawing the outlook graph for the specified
  * number of hours(up to 48).
  */
+static String outlookTime(time_t t, bool weekday)
+{
+  tm local = {};
+  localtime_r(&t, &local);
+  char buf[40] = {};
+  _strftime(buf, sizeof(buf), TIME_FORMAT, &local);
+  String result = buf;
+  result.trim();
+  if (!LC_RTL && (result.endsWith("am") || result.endsWith("pm"))) result.replace(":00", "");
+  if (weekday) result = String(LC_ABDAY[local.tm_wday]) + " " + result;
+  return result;
+}
+
+static String outlookText(const owm_hourly_t *h)
+{
+  const Outlook o = summarizeHours(h, HOURLY_GRAPH_MAX, OWM_NUM_HOURLY);
+  if (o.first >= 0)
+  {
+    String what;
+    if (LC_RTL)
+      what = o.storm ? "סופות רעמים" : o.mixed ? "גשם ושלג" : o.snow ? "שלג" :
+             o.rain ? "גשם" : "משקעים";
+    else
+      what = o.storm ? "Storms" : o.mixed ? "Wintry mix" : o.snow ? "Snow" :
+             o.rain ? "Rain" : "Precipitation";
+    const time_t at = h[o.first].dt;
+    String when = outlookTime(at, true);
+    if (o.end >= 0)
+    {
+      const time_t end = h[o.end].dt;
+      tm startDay = {}, endDay = {};
+      localtime_r(&at, &startDay);
+      localtime_r(&end, &endDay);
+      when += String(LC_RTL ? " עד " : " to ") +
+              outlookTime(end, startDay.tm_yday != endDay.tm_yday);
+    }
+    const int pct = static_cast<int>(std::lround(h[o.first].pop * 100));
+    return what + (LC_RTL ? " " : (o.end >= 0 ? " " : " from ")) + when
+           + "  /  " + String(pct) + "%";
+  }
+  if (o.gust >= 0)
+    return String(LC_RTL ? "משבים חזקים " : "Strong gusts ") + outlookTime(h[o.gust].dt, true);
+  if (o.change >= 0)
+    return String(LC_RTL ? "טמפרטורה צפויה " : "Temperature ") + deg75(h[o.change].temp)
+           + (LC_RTL ? " " : " by ") + outlookTime(h[o.change].dt, true);
+  if (o.peak < 0 || !o.complete) return "";
+  return String(LC_RTL ? "סיכוי מרבי למשקעים " : "Peak precipitation chance ")
+         + String(static_cast<int>(std::lround(h[o.peak].pop * 100))) + "%";
+}
+
+static void dashboardOutlook(const owm_hourly_t *h)
+{
+  display.setFont(&FONT_6pt8b);
+  const String span = String(HOURLY_GRAPH_MAX);
+  drawString(367, 209, LC_RTL ? span + " השעות הבאות" : "Next " + span + " hours", LEFT);
+  display.fillRect(467, 203, 19, 3, DM_TEXT(ACCENT_COLOR));
+  drawString(493, 209, LC_RTL ? TXT_TEMPERATURE : "Temp", LEFT);
+  if (GRAPH_DEWPOINT)
+  {
+#if defined(GREYS_75) || defined(DISP_3C_B)
+    for (int x = 566; x < 589; x += 9) display.fillRect(x, 204, 5, 2, DM_FG);
+#else
+    display.fillRect(566, 204, 20, 2, DM_TEXT(COLOR_DEWPOINT));
+#endif
+    drawString(594, 209, TXT_DEWPOINT, LEFT);
+  }
+#if defined(GREYS_75)
+  display.fillRect(670, 200, 11, 9, greys() ? G_LG : DM_FG);
+#else
+  for (int y = 200; y <= 208; y += 2)
+    for (int x = 670; x <= 680; x += 2) display.drawPixel(x, y, DM_GFX(COLOR_PRECIP));
+#endif
+#ifdef UNITS_HOURLY_PRECIP_POP
+  drawString(688, 209, LC_RTL ? "משקעים %" : "Precip %", LEFT);
+#else
+  drawString(688, 209, LC_RTL ? "משקעים" : "Precip", LEFT);
+#endif
+  display.setFont(&FONT_8pt8b);
+  const String summary = outlookText(h);
+  if (summary.isEmpty()) return;
+  if (getStringWidth(summary) > 455) display.setFont(&FONT_7pt8b);
+#if defined(GREYS_75)
+  if (greys()) display.fillRoundRect(325, 460, 465, 20, 4, G75_LGW4);
+#endif
+  drawString(558, 475, fitted75(summary, 455), CENTER, DM_TEXT(COLOR_PRECIP));
+}
+
 void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
                       tm timeInfo)
 {
@@ -4237,7 +4536,11 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
     }
   }
 
-  if (GRAPH_DEWPOINT)
+  if (dashboard800())
+  {
+    dashboardOutlook(hourly);
+  }
+  else if (GRAPH_DEWPOINT)
   {
     // Legend -- only when there are two curves to tell apart; the default
     // graph keeps its unlabelled look. It sits in the gap between the daily
@@ -4423,7 +4726,11 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
       // blue as the precipitation bars, so it gets a one-pixel halo in the
       // background colour on each side; without it a 2 px blue stroke
       // through 50 % blue dither reads as slightly denser dither, not a line.
-      if (!std::isnan(d0) && !std::isnan(d1))
+      if (!std::isnan(d0) && !std::isnan(d1)
+#ifdef DISP_3C_B
+          && (!dashboard800() || x0_t % 12 < 7)
+#endif
+         )
       {
         const int y0_d = static_cast<int>(std::lround(d0));
         const int y1_d = static_cast<int>(std::lround(d1));
@@ -4534,6 +4841,11 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
       char timeBuffer[32] = {};
       time_t ts = hourly[i].dt;
       tm *timeInfo = localtime(&ts);
+      if (dashboard800() && timeInfo->tm_hour == 0)
+      {
+        for (int y = yPos0 + 48; y < yPos1; y += 8)
+          display.drawFastVLine(xTick, y, 4, DM_FG);
+      }
       _strftime(timeBuffer, sizeof(timeBuffer), HOUR_FORMAT, timeInfo);
       drawString(xTick, yPos1 + 1 + 12 + 4 + 3, timeBuffer, CENTER, G75_SUB_INK);
     }
@@ -4581,7 +4893,7 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
     }
     if (iMin >= 0 && iMax >= 0 && iMin != iMax && (maxVal - minVal) >= 1.0f)
     {
-      display.setFont(&FONT_5pt8b);
+      display.setFont(&FONT_7pt8b);
       auto drawPeak = [&](int idx, float val, bool preferAbove) {
         const int px = x_t[idx], py = y_t[idx];
         display.fillCircle(px, py, 4, GxEPD_WHITE);
@@ -4608,6 +4920,12 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
         int ly = preferAbove ? (py - 7) : (py + 13);
         if (preferAbove && ly < yPos0 + 9) ly = py + 13;
         if (!preferAbove && ly > yPos1 - 4) ly = py - 7;
+        if (ly > py) ly = py + 19;
+        if (idx == iMax && px > xPos1 - 26) ly = py + 34;
+        if (ly > yPos1 - 4) ly = py - 8;
+        if (ly < yPos0 + 14) ly = py + 19;
+        const int half = getStringWidth(lbl) / 2 + 3;
+        display.fillRoundRect(lx - half, ly - 12, 2 * half + 1, 15, 3, GxEPD_WHITE);
         drawString(lx, ly, lbl, CENTER, GxEPD_BLACK);
       };
       drawPeak(iMax, maxVal, true);
@@ -4628,39 +4946,6 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
  */
 // a rule or a quiet word: grey on a grey page, black on dark/mono
 static inline uint16_t pageInk75(uint16_t tone) {return greys() ? tone : DM_FG;}
-
-static String fitted75(const String &text, int maxW)
-{
-  if (text.isEmpty() || getStringWidth(text) <= maxW)
-  {
-    return text;
-  }
-  String s = text;
-  while (s.length() > 1 && getStringWidth(s + "..") > maxW)
-  {
-    int k = static_cast<int>(s.length()) - 1;
-    while (k > 0 && (static_cast<uint8_t>(s.charAt(k)) & 0xC0) == 0x80)
-    {
-      --k;
-    }
-    s.remove(k);
-  }
-  s.trim();
-  return s + "..";
-}
-
-static String deg75(float kelvin)
-{
-  if (std::isnan(kelvin))
-  {
-    return "--";
-  }
-  String s = String(static_cast<int>(std::lround(kelvin_to_graph_units(kelvin))));
-#if defined(UNITS_TEMP_CELSIUS) || defined(UNITS_TEMP_FAHRENHEIT)
-  s += "\260";
-#endif
-  return s;
-}
 
 /* When weather.gov's detailedForecast would overflow `maxLines` at the
  * current font, prefer ending cleanly at the last complete sentence that
@@ -4989,10 +5274,60 @@ void drawTestCardE6()
 /* This function is responsible for drawing the status bar along the bottom of
  * the display.
  */
+static void dashboardStatus(const String &status, const String &refresh,
+                            int rssi, uint32_t voltage, int days, bool stale)
+{
+  display.setFont(&FONT_8pt8b);
+  int edge = LC_RTL ? 8 : 792;
+#if BATTERY_MONITORING
+  if (voltage != UINT32_MAX)
+  {
+    const int pct = calcBatPercent(voltage, MIN_BATTERY_VOLTAGE, MAX_BATTERY_VOLTAGE);
+    const String level = String(pct) + "%";
+    String left;
+    if (days >= 0) left = LC_RTL ? String(days) + " ימים" : "~" + String(days) + "d";
+    const int gap = left.isEmpty() ? 0 : getStringWidth(left) + 9;
+    const int width = 42 + getStringWidth(level) + gap;
+    const int x = LC_RTL ? edge : edge - width;
+    const int bx = LC_RTL ? x + width - 28 : x + 6;
+    const uint16_t ink = (voltage < WARN_BATTERY_VOLTAGE) ? DM_TEXT(ACCENT_COLOR) : DM_FG;
+    display.drawRoundRect(x, 4, width, 25, 6, ink);
+    display.drawRect(bx, 11, 20, 11, ink);
+    display.fillRect(bx + 20, 14, 2, 5, ink);
+    if (pct > 0) display.fillRect(bx + 2, 13, (pct * 16 + 50) / 100, 7, ink);
+    drawString(LC_RTL ? bx - 7 : bx + 29, 22, level, LC_RTL ? RIGHT : LEFT, ink);
+    if (!left.isEmpty())
+      drawString(LC_RTL ? x + 6 : x + width - 6, 22, left, LC_RTL ? LEFT : RIGHT, ink);
+    edge += LC_RTL ? width + 11 : -width - 11;
+  }
+#endif
+  String label = stale ? (LC_RTL ? "ישן " : "Old ") : (LC_RTL ? "עודכן " : "Updated ");
+  // Keep the full configured stamp for cached weather, including its date.
+  const time_t when = pageTime();
+  tm local = {};
+  localtime_r(&when, &local);
+  char timeText[32] = {};
+  _strftime(timeText, sizeof(timeText), TIME_FORMAT, &local);
+  String stamp = stale ? refresh : String(timeText);
+  stamp.trim();
+  const bool warn = stale || !status.isEmpty() || (rssi < -80);
+  if (warn) label = "! " + label;
+  const int available = LC_RTL ? 290 - edge : edge - 510;
+  if (getStringWidth(label + stamp) > available) display.setFont(&FONT_7pt8b);
+  if (getStringWidth(label + stamp) > available && !stale) label = warn ? "! " : "";
+  drawString(edge, 22, fitted75(label + stamp, available), LC_RTL ? LEFT : RIGHT,
+             warn ? DM_TEXT(ACCENT_COLOR) : DM_FG);
+}
+
 void drawStatusBar(const String &statusStr, const String &refreshTimeStr,
                    int rssi, uint32_t batVoltage, int batDaysLeft,
                    bool stale)
 {
+  if (dashboard800())
+  {
+    dashboardStatus(statusStr, refreshTimeStr, rssi, batVoltage, batDaysLeft, stale);
+    return;
+  }
   String dataStr;
   uint16_t dataColor = DM_FG;
   display.setFont(&FONT_6pt8b);

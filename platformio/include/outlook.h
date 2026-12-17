@@ -12,11 +12,12 @@ struct Outlook
 };
 
 template <typename Hour>
-Outlook summarizeHours(const Hour *hours, int n)
+Outlook summarizeHours(const Hour *hours, int n, int available = 0)
 {
   Outlook o;
   bool closed = false;
-  for (int i = 0; i < n; ++i)
+  // Only extend past the graph to finish a window that started on it.
+  for (int i = 0; i < n || (i < available && o.first >= 0 && !closed); ++i)
   {
     const auto &h = hours[i];
     if (i && h.dt != hours[i - 1].dt + 3600)
@@ -30,8 +31,8 @@ Outlook summarizeHours(const Hour *hours, int n)
       if (o.first >= 0) closed = true;
       continue;
     }
-    if (o.peak < 0 || h.pop > hours[o.peak].pop) o.peak = i;
-    if (h.wind_gust >= 13.41f && (o.gust < 0 || h.wind_gust > hours[o.gust].wind_gust))
+    if (i < n && (o.peak < 0 || h.pop > hours[o.peak].pop)) o.peak = i;
+    if (i < n && h.wind_gust >= 13.41f && (o.gust < 0 || h.wind_gust > hours[o.gust].wind_gust))
       o.gust = i;
     if (i > 0 && i <= 12 && std::fabs(h.temp - hours[0].temp) >= 6.0f &&
         (o.change < 0 || std::fabs(h.temp - hours[0].temp) >
