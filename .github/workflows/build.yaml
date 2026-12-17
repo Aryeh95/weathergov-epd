@@ -61,10 +61,16 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
+        flags: ['']
         env: [dfrobot_firebeetle2_esp32e, seeed_reterminal_e1002, seeed_reterminal_e1001, firebeetle32,
               seeed_xiao_ee02_709, seeed_xiao_ee02_709_testcard, seeed_xiao_ee05, seeed_xiao_ee05_classic,
               seeed_reterminal_e1002_426c, seeed_reterminal_e1002_426c_he,
               seeed_xiao_ee04, seeed_xiao_ee04_grey, seeed_reterminal_e1001_grey]
+        include:
+          - env: dfrobot_firebeetle2_esp32e
+            flags: '-D DISP_3C_B'
+          - env: seeed_reterminal_e1002
+            flags: '-D LOCALE=he_IL'
 
     steps:
       - uses: actions/checkout@v7
@@ -81,4 +87,6 @@ jobs:
         run: pip install --upgrade platformio
 
       - name: Build PlatformIO Project
+        env:
+          PLATFORMIO_BUILD_FLAGS: ${{ matrix.flags }}
         run: pio run -d platformio -e ${{ matrix.env }}
