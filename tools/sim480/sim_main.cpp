@@ -185,9 +185,9 @@ static void loadWeather(time_t now, bool imsCurrent)
   }
   if (imsCurrent)
   {
-    parse("ims_now_he.json", [](WiFiClient &c) { return deserializeIMSCurrent(c, 7, hourly[0], current); });
+    imsCurrent = parse("ims_now_he.json", [](WiFiClient &c) { return deserializeIMSCurrent(c, 7, hourly[0], current); });
   }
-  else
+  if (!imsCurrent)
   {
     // CURRENT_SOURCE "nws" with a stale now_analysis: the forecast's hour
     fillCurrentFromFallback(hourly[0], current);
@@ -262,7 +262,10 @@ static void drawPage(const char *out, const String &status, bool stale)
 #if defined(GREYS_75)
     ALERT_75 = !alerts.empty();    // as main.cpp sets it
 #endif
-    drawCurrentConditions(current, daily[0], air, pollen, NAN, NAN);
+    float temp = NAN, humidity = NAN;
+    if (const char *in = getenv("SIM480_INDOOR"))
+      sscanf(in, "%f,%f", &temp, &humidity);
+    drawCurrentConditions(current, daily[0], air, pollen, temp, humidity);
     drawOutlookGraph(hourly, daily, timeInfo);
     drawForecast(daily, timeInfo);
     drawLocationDate(CITY_STRING, dateStr);
@@ -733,6 +736,16 @@ int main(int argc, char **argv)
     if (FONT_FAMILY_ENCODING[i] == LOCALE_FONT_ENCODING) { FONT_FAMILY_INDEX = FONT_SMALL_FAMILY_INDEX = i; break; }
   }
   printf("font %s\n", FONT_FAMILY_NAMES[FONT_FAMILY_INDEX]);
+  const bool dashboard = getenv("SIM480_HE_DASHBOARD") != nullptr;
+  if (dashboard)
+  {
+    WIDGET_ROWS = 6;
+    POS_MOON_PHASE = 8;
+    POS_VISIBILITY = 9;
+    POS_INTEMP = 10;
+    POS_INHUMIDITY = 11;
+    GRAPH_DEWPOINT = true;
+  }
   // as settings.cpp does for a Hebrew build: heat stress in the dew point's slot
   if (LC_PREFER_HEAT_STRESS) { POS_HEAT_STRESS = POS_DEWPOINT; POS_DEWPOINT = -1; }
 
@@ -782,11 +795,9 @@ int main(int argc, char **argv)
   strcpy(DATE_FORMAT, "%A, %e ב%B, %K, %Q");
   loadWeather(local(2026, 10, 9, 16, 30), false);
   // the visibility widget in the pressure's slot, to see its unit
-  POS_VISIBILITY = POS_PRESSURE;
-  POS_PRESSURE = -1;
+  if (!dashboard) { POS_VISIBILITY = POS_PRESSURE; POS_PRESSURE = -1; }
   drawPage((outDir + "/sim_netanya_friday.ppm").c_str(), "", false);
-  POS_PRESSURE = POS_VISIBILITY;
-  POS_VISIBILITY = -1;
+  if (!dashboard) { POS_PRESSURE = POS_VISIBILITY; POS_VISIBILITY = -1; }
 
   // 5. Shabbat noon: when it ends
   loadWeather(local(2026, 10, 10, 12, 0), false);

@@ -16,7 +16,7 @@
   "widget_rows": 6,
   "dark_mode": false,
   "font": "Bitter",
-  "font_small": "Bitter",
+  "font_small": "FreeSans",
   "graph_dewpoint": true,
   "widget_positions": {
     "sunrise": 0, "sunset": 1, "humidity": 2, "dewpoint": 3, "wind": 4,
