@@ -66,6 +66,8 @@ def main():
     for a in sys.argv[1:]:
         if a.startswith("--weather="):
             env["SIM709_WEATHER"] = os.path.abspath(a.split("=", 1)[1])
+        elif a == "--portrait":
+            env["SIM709_PORTRAIT"] = "1"
     subprocess.check_call([exe, out], env=env)
     for name in sorted(os.listdir(out)):
         if not name.endswith(".ppm"):
@@ -86,9 +88,9 @@ def main():
         a = black_gain(a, im)
         tagfile = os.path.join(out, name[:-4] + ".tag")
         if os.path.exists(tagfile):
-            tags = np.fromfile(tagfile, dtype=np.uint32).reshape(1200, 1600)
-            if tags.shape == a.shape[:2]:
-                apply_measured(a, tags)
+            tags = np.fromfile(tagfile, dtype=np.uint32)
+            if tags.size == h * w:
+                apply_measured(a, tags.reshape(h, w))
             os.remove(tagfile)
         a = a[:h // 2 * 2, :w // 2 * 2].reshape(h // 2, 2, w // 2, 2, 3).mean(axis=(1, 3))
         a = np.where(a <= 0.0031308, 12.92 * a, 1.055 * a ** (1 / 2.4) - 0.055)

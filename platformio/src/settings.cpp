@@ -617,7 +617,15 @@ bool loadSettings()
     GRAPH_LAYOUT = (String(doc["graph_layout"] | "") == "stacked") ? 1 : 0;
   }
   GRAPH_STRIP = doc["graph_strip"] | GRAPH_STRIP;
+  if (!doc["graph_curve"].isNull())
+  {
+    const String gc = String(doc["graph_curve"] | "");
+    if (gc == "feels")     GRAPH_CURVE = 1;
+    else if (gc == "none") GRAPH_CURVE = 2;
+    else                   GRAPH_CURVE = 0;
+  }
   FAST_REFRESH = doc["fast_refresh"] | FAST_REFRESH;
+  PORTRAIT_709 = doc["portrait"] | PORTRAIT_709;
   JsonArrayConst graphs = doc["graph_slots"];
   if (!graphs.isNull())
   {

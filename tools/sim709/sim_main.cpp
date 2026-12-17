@@ -359,9 +359,15 @@ static const uint8_t INK_RGB[8][3] = {
 static std::vector<uint32_t> g_tags(1600 * 1200, 0);
 void hostTag(int x, int y, uint32_t tag)
 {
-  if (x >= 0 && y >= 0 && x < 1600 && y < 1200)
+  const int w = display.width(), h = display.height();
+  if (x >= 0 && y >= 0 && x < w && y < h)
   {
-    g_tags[y * 1600 + x] = tag;
+    const size_t need = static_cast<size_t>(w) * static_cast<size_t>(h);
+    if (g_tags.size() != need)
+    {
+      g_tags.assign(need, 0u);
+    }
+    g_tags[static_cast<size_t>(y) * w + x] = tag;
   }
 }
 
@@ -390,12 +396,13 @@ static void save(const char *path)
   const int w = display.width(), h = display.height();
   fprintf(f, "P6\n%d %d\n255\n", w, h);
   const uint8_t *frame = display.frame();
+  const uint8_t rot = display.rotation();
   for (int y = 0; y < h; ++y)
   {
     for (int x = 0; x < w; ++x)
     {
       int nx, ny;
-      switch (EPD709_ROTATION)
+      switch (rot)
       {
       case 1:  nx = Epd709::WIDTH - 1 - y; ny = x;                      break;
       case 2:  nx = Epd709::WIDTH - 1 - x; ny = Epd709::HEIGHT - 1 - y; break;
@@ -490,6 +497,10 @@ int main(int argc, char **argv)
   FORECAST_DAYS = 7;
   LAT = "40.0";
   LON = "-75.0";
+  if (const char *p = getenv("SIM709_PORTRAIT"))
+  {
+    PORTRAIT_709 = (strcmp(p, "0") != 0 && strcmp(p, "false") != 0 && p[0] != '\0');
+  }
 
   if (const char *file = getenv("SIM709_WEATHER"))
   { // the weather sim480 parsed from saved replies, drawn as the README's
@@ -524,23 +535,11 @@ int main(int argc, char **argv)
     }
     HOURLY_GRAPH_MAX = getenv("SIM709_HOURS") ? atoi(getenv("SIM709_HOURS")) : 24;
     weather((out + "/sim_weather.ppm").c_str(), false, 0);
-    // and with the stacked hourly graphs (portal: Hourly graph -> Stacked):
-    // temperature and dew point, wind and gusts, rain amount and chance over
-    // the cloud cover, with no weather strip above them
-    const int keepLayout = GRAPH_LAYOUT;
-    const bool keepStrip = GRAPH_STRIP;
-    String keepSlots[4];
-    for (int i = 0; i < 4; ++i) keepSlots[i] = GRAPH_SLOTS[i];
-    GRAPH_LAYOUT = 1;
-    GRAPH_STRIP = false;
-    GRAPH_SLOTS[0] = "temp_dew";
-    GRAPH_SLOTS[1] = "wind";
-    GRAPH_SLOTS[2] = "rain_clouds";
-    GRAPH_SLOTS[3] = "";
-    weather((out + "/sim_weather_stacked.ppm").c_str(), false, 0);
-    GRAPH_LAYOUT = keepLayout;
-    GRAPH_STRIP = keepStrip;
-    for (int i = 0; i < 4; ++i) GRAPH_SLOTS[i] = keepSlots[i];
+    // and in dark mode
+    const bool keepDark = DARK_MODE;
+    DARK_MODE = true;
+    weather((out + "/sim_weather_dark.ppm").c_str(), false, 0);
+    DARK_MODE = keepDark;
     return 0;
   }
 

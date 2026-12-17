@@ -68,7 +68,7 @@ def main():
     subprocess.check_call([sys.executable, os.path.join(HERE, "sim709", "build.py"),
                            os.path.join(out, "709"), "--balance", "--weather=" + weather])
     for src, dst in (("sim_weather_blended", "preview-gdeb0709e01"),
-                     ("sim_weather_stacked_blended", "preview-gdeb0709e01-stacked")):
+                     ("sim_weather_dark_blended", "preview-gdeb0709e01-dark")):
         shutil.copyfile(os.path.join(out, "709", src + ".png"),
                         os.path.join(SHOWCASE, dst + ".png"))
         print("showcase/%s.png" % dst)

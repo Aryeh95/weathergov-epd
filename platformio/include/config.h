@@ -731,8 +731,17 @@ extern String GRAPH_SLOTS[4];
 // The strip of named weather above the hourly graph(s) (config.json
 // "graph_strip").
 extern bool GRAPH_STRIP;
+// Secondary curve on the 7.09in 24-hour outlook graph (config.json
+// "graph_curve"): 0 = dew point, 1 = feels like, 2 = temperature only.
+extern int GRAPH_CURVE;
 // The weather page in 15-20 s instead of 30-49 (config.json "fast_refresh").
 extern bool FAST_REFRESH;
+// Portrait (1200x1600) vertical layout on the 7.09in panel (config.json
+// "portrait"; false keeps the default 1600x1200 landscape layout).
+#ifndef PORTRAIT_709_DEFAULT
+#define PORTRAIT_709_DEFAULT false
+#endif
+extern bool PORTRAIT_709;
 #endif
 #if defined(DISP_7C_E6)
 // The weather page in about 18 s instead of 28 (37 instead of 46 below
