@@ -4833,7 +4833,7 @@ void drawPage426(int page, const owm_current_t &current,
                  const pollen_info_t &pollen, float inTemp,
                  float inHumidity, const String &city,
                  const String &date, const String &refreshTime,
-                 uint32_t batVoltage)
+                 uint32_t batVoltage, bool stale, const String &status)
 {
   (void)current;
   (void)hourly;
@@ -4844,7 +4844,11 @@ void drawPage426(int page, const owm_current_t &current,
   (void)inHumidity;
   (void)batVoltage;
   fillDisplayBackground();
-  tabs75(city, date, refreshTime, page);
+  tabs75(city, date, (stale || !status.isEmpty() ? String("! ") : String()) + refreshTime, page);
+  if (stale)
+  {
+    display.drawRoundRect(DISP_WIDTH - 227, 25, 222, 22, 3, DM_FG);
+  }
   forecastPage75();
 }
 #endif

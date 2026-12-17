@@ -2434,10 +2434,10 @@ void drawPage426(int page, const owm_current_t &current,
                  const pollen_info_t &pollen, float inTemp,
                  float inHumidity, const String &city,
                  const String &date, const String &refreshTime,
-                 uint32_t batVoltage)
+                 uint32_t batVoltage, bool stale, const String &status)
 {
   drawHeader(city, date, page);
-  drawStatus("", refreshTime, batVoltage, false);
+  drawStatus(status, refreshTime, batVoltage, stale);
   (void)current;
   (void)air;
   (void)pollen;

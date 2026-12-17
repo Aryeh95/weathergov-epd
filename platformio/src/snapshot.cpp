@@ -26,7 +26,7 @@ const char *const PATH = "/last.bin";
 const char *const PATH_TMP = "/last.tmp";
 const char *const PATH_OLD = "/last.old"; // the previous file, while the new one takes its place
 const uint32_t MAGIC = 0x31584557; // "WEX1"
-const uint16_t VERSION = 4;    // 3: Israeli AQI + IMS heat stress (2026-11-17)
+const uint16_t VERSION = 5;    // alert availability and partial failures
                                // 4: the forecast in words (2026-11-23)
 const size_t   MAX_TEXT = 600;     // longest string kept (a period's words)
 const size_t   MAX_BYTES = 32768;  // a file larger than this is not ours
@@ -280,6 +280,8 @@ void io(Archive &a, snapshot_meta_t &m)
   a.pod(m.inTemp);
   a.pod(m.inHumidity);
   a.pod(m.pollen);
+  a.str(m.status);
+  a.pod(m.alertsUnavailable);
   a.str(m.refreshTime);
   a.str(m.date);
 }

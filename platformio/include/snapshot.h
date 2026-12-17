@@ -37,6 +37,8 @@ typedef struct snapshot_meta
   float         inTemp;      // indoor readings, Celsius and %; NAN = none
   float         inHumidity;
   pollen_info_t pollen;
+  String        status;      // all non-fatal fetch errors in priority order
+  bool          alertsUnavailable = false;
   String        refreshTime; // the status bar's time, as it was written
   String        date;        // the date under the city, as it was written
 } snapshot_meta_t;

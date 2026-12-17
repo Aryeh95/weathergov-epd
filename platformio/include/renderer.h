@@ -20,10 +20,14 @@
 
 #include <vector>
 #include <Arduino.h>
+
 #include <time.h>
 #include "api_response.h"
 #include "config.h"
 #include "rtl.h" // shapeText
+
+// A failed alert check is distinct from an empty or unsupported feed.
+inline bool ALERT_FAILURE = false;
 
 #ifdef DISP_BW_V2
   #define DISP_WIDTH  800
@@ -183,7 +187,8 @@
                    const pollen_info_t &pollen, float inTemp,
                    float inHumidity, const String &city,
                    const String &date, const String &refreshTime,
-                   uint32_t batVoltage);
+                   uint32_t batVoltage, bool stale = false,
+                   const String &status = "");
 #endif
 #ifdef DISP_7C_709
   // Landscape, as the layout sees it; the panel itself counts 1200x1600.
@@ -244,7 +249,8 @@
                    const pollen_info_t &pollen, float inTemp,
                    float inHumidity, const String &city,
                    const String &date, const String &refreshTime,
-                   uint32_t batVoltage);
+                   uint32_t batVoltage, bool stale = false,
+                   const String &status = "");
 #endif
 
 typedef enum alignment

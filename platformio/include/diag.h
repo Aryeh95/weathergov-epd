@@ -30,7 +30,7 @@
  * wake that went wrong, which stays until another one does.
  */
 
-#define DIAG_VERSION 1
+#define DIAG_VERSION 2
 
 // how the wake ended
 #define DIAG_OK          0 // weather fetched and drawn
@@ -58,7 +58,7 @@ typedef struct wake_diag
   uint16_t batteryMv;
   int8_t   rssi;       // 0 = not connected
   uint8_t  cause;      // esp_sleep_wakeup_cause_t
-  char     note[72];   // what went wrong or was missing, in words
+  char     note[192];   // what went wrong or was missing, in words
 } wake_diag_t;
 
 extern wake_diag_t wakeDiag; // the wake in progress

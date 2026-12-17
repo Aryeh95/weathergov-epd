@@ -36,6 +36,7 @@
 #include "build_rev.h"
 #include "history.h"
 #include "settings.h"
+#include <algorithm>
 #include "snapshot.h"
 #include "wake_schedule.h"
 #include "sun.h"
@@ -311,7 +312,7 @@ static bool holdLastScreen()
 #endif
   Preferences store;
   store.begin(NVS_NAMESPACE, false);
-  const bool good = store.getBool("goodScreen", false);
+  const bool good = store.getBool("goodScreen", false) && store.getLong64("screenTime", 0) > 0;
   const int age = store.getInt("outageMin", 0);
   const bool hold = good && byTimer && age < OUTAGE_GRACE;
   if (good && !hold)
@@ -328,14 +329,60 @@ static bool holdLastScreen()
   return hold;
 } // end holdLastScreen
 
+// Only allow page turns and outage redraws from the most recent update.
+// Record the intended timestamp before drawing, so interrupted file swaps
+// cannot roll the screen back to an older, still-valid snapshot.
+static bool loadDisplayedWeather(snapshot_meta_t &meta)
+{
+  Preferences p;
+  p.begin(NVS_NAMESPACE, true);
+  const int64_t expected = p.getLong64("screenTime", 0);
+  const bool good = p.getBool("goodScreen", false);
+  p.end();
+  if (!good || expected <= 0) return false;
+  if (!snapshotLoad(current, hourly, daily, alerts, air_quality, meta) ||
+      meta.when != expected)
+  {
+    alerts.clear();
+    snapshotForget();
+    p.begin(NVS_NAMESPACE, false);
+    p.remove("screenTime");
+    p.end();
+    return false;
+  }
+  HOURLY_GRAPH_MAX = std::min(HOURLY_GRAPH_MAX,
+                              std::max(8, static_cast<int>(meta.graphHours)));
+  return true;
+}
+
+static void appendNote(String &notes, const String &note)
+{
+  if (note.isEmpty()) return;
+  if (!notes.isEmpty()) notes += "; ";
+  notes += note;
+}
+
 /* The weather page. `stale` marks the time in the status bar as old. */
 static void drawWeatherPage(const tm &timeInfo, const String &dateStr,
                             const String &refreshTimeStr,
                             const String &statusStr, int rssi,
                             uint32_t batteryVoltage,
                             const pollen_info_t &pollen, float inTemp,
-                            float inHumidity, bool stale)
+                            float inHumidity, bool stale, bool alertFailure)
 {
+  const time_t now = time(nullptr);
+  alerts.erase(std::remove_if(alerts.begin(), alerts.end(),
+      [now](const owm_alerts_t &a) { return a.end > 0 && a.end <= now; }), alerts.end());
+  int64_t expiry = 0;
+  for (const auto &a : alerts)
+  {
+    if (a.end > 0 && (!expiry || a.end < expiry)) expiry = a.end;
+  }
+  Preferences state;
+  state.begin(NVS_NAMESPACE, false);
+  if (state.getLong64("alertUntil", 0) != expiry) state.putLong64("alertUntil", expiry);
+  state.end();
+  ALERT_FAILURE = alertFailure;
 #ifdef DISP_7C_709
   layout709Begin(alerts, hourly);
 #endif
@@ -400,7 +447,9 @@ static bool markStale(const String &reason, int rssi, uint32_t batteryVoltage)
 {
   Preferences store;
   store.begin(NVS_NAMESPACE, false);
-  const bool marked = store.getBool("staleShown", false);
+  const int64_t expires = store.getLong64("alertUntil", 0);
+  const bool marked = store.getBool("staleShown", false)
+                      && !(expires > 0 && time(nullptr) >= expires);
   store.end();
   if (marked)
   {
@@ -408,7 +457,7 @@ static bool markStale(const String &reason, int rssi, uint32_t batteryVoltage)
   }
 
   snapshot_meta_t meta;
-  if (!snapshotLoad(current, hourly, daily, alerts, air_quality, meta))
+  if (!loadDisplayedWeather(meta))
   { // nothing was drawn, so a later wake of this outage may try again
     Serial.println("[outage] no saved weather to draw again");
     return false;
@@ -426,8 +475,6 @@ static bool markStale(const String &reason, int rssi, uint32_t batteryVoltage)
   localtime_r(&when, &timeInfo);
   setSunTimes(current.sunrise, current.sunset);
   setPageTime(when);
-  HOURLY_GRAPH_MAX = std::min(HOURLY_GRAPH_MAX,
-                              std::max(8, static_cast<int>(meta.graphHours)));
   // The trends and the battery estimate come from the history. Nothing
   // new is known about the weather, so only the battery gets a sample --
   // and nothing at all if the clock is not set, as a record dated 1970
@@ -451,7 +498,7 @@ static bool markStale(const String &reason, int rssi, uint32_t batteryVoltage)
   const unsigned long drawStart = millis();
   drawWeatherPage(timeInfo, meta.date, meta.refreshTime, reason, rssi,
                   batteryVoltage, meta.pollen, meta.inTemp, meta.inHumidity,
-                  true);
+                  true, meta.alertsUnavailable);
   wakeDiag.drawMs = millis() - drawStart;
   return true;
 } // end markStale
@@ -555,7 +602,7 @@ static void turnPage(bool next, unsigned long startTime,
                      uint32_t batteryVoltage)
 {
   snapshot_meta_t meta;
-  if (!snapshotLoad(current, hourly, daily, alerts, air_quality, meta))
+  if (!loadDisplayedWeather(meta))
   {
     Serial.println("[page] no saved weather to draw; updating instead");
     return;
@@ -574,12 +621,11 @@ static void turnPage(bool next, unsigned long startTime,
   const uint32_t cpuMhz = getCpuFrequencyMhz();
   setCpuFrequencyMhz(240);
   const unsigned long drawStart = millis();
+  Preferences store;
+  store.begin(NVS_NAMESPACE, true);
+  const bool stale = store.getBool("staleShown", false);
   if (page == 0)
   {
-    // as the last update drew it, marked as old if it was
-    Preferences store;
-    store.begin(NVS_NAMESPACE, true);
-    const bool stale = store.getBool("staleShown", false);
 #if BATTERY_MONITORING
     historyLoad(when, batteryVoltage, store);
 #else
@@ -588,12 +634,13 @@ static void turnPage(bool next, unsigned long startTime,
     store.end();
     tm timeInfo = {};
     localtime_r(&when, &timeInfo);
-    drawWeatherPage(timeInfo, meta.date, meta.refreshTime, "", s_lastRssi,
+    drawWeatherPage(timeInfo, meta.date, meta.refreshTime, meta.status, s_lastRssi,
                     batteryVoltage, meta.pollen, meta.inTemp,
-                    meta.inHumidity, stale);
+                    meta.inHumidity, stale, meta.alertsUnavailable);
   }
   else
   {
+    store.end();
 #if !defined(GREYS_75)
     // black and white, for the panel's quicker refresh (the 7.5in's
     // forecast page stays in greys: its words are smoothed)
@@ -604,7 +651,7 @@ static void turnPage(bool next, unsigned long startTime,
     {
       drawPage426(page, current, hourly, daily, air_quality, meta.pollen,
                   meta.inTemp, meta.inHumidity, CITY_STRING, meta.date,
-                  meta.refreshTime, batteryVoltage);
+                  meta.refreshTime, batteryVoltage, stale, meta.status);
     } while (display.nextPage());
     powerOffDisplay();
 #if !defined(GREYS_75)
@@ -776,7 +823,7 @@ void setup()
         "airnowStamp", "airnowAqi", "omStamp", "omHum", "omDew", "omPres",
         "omVis", "dayStamp", "dayHi", "dayLo", "nwsLat", "nwsLon", "nwsFc",
         "nwsFcH", "wxhist", "ilaqStamp", "ilaqValid", "ilaqIdx",
-        "goodScreen", "outageMin", "staleShown"};
+        "goodScreen", "outageMin", "staleShown", "alertUntil", "screenTime"};
       for (const char *key : CACHES)
       {
         if (prefs.isKey(key))
@@ -1211,21 +1258,23 @@ void setup()
   // The forecast provider (config.json api.forecast_source): weather.gov,
   // Open-Meteo, or the Israel Meteorological Service.
   const bool useIMS = (FORECAST_SOURCE == "ims");
+  bool alertsUnavailable = false;
   const bool useOM  = (FORECAST_SOURCE == "open-meteo");
   const char *providerName = useIMS ? "ims.gov.il" : useOM ? "Open-Meteo" : "weather.gov";
 #if DISPLAY_ALERTS
   // Alerts first: the reply is small and arrives over HTTP/1.1 keep-alive,
   // so the forecast requests that follow reuse its TLS session instead of
-  // paying their own ~1.2 s handshake. Non-fatal: if this fails, the display
-  // simply shows no alerts. (Open-Meteo has no alert feed: none shown.)
+  // paying their own ~1.2 s handshake. A failed check is distinct from
+  // an empty feed. Open-Meteo has no feed, so skip the check.
   if (!useOM)
   {
     rxStatus = useIMS ? getIMSAlerts(client, alerts)
                       : getNWSAlerts(client, alerts);
     if (rxStatus != HTTP_CODE_OK)
     {
-      statusStr = useIMS ? "ims.gov.il Warnings API" : "weather.gov Alerts API";
-      tmpStr = String(rxStatus, DEC) + ": " + getHttpResponsePhrase(rxStatus);
+      alerts.clear();
+      alertsUnavailable = true;
+      appendNote(statusStr, String("Alerts unavailable ") + String(rxStatus));
     }
   }
 #endif
@@ -1239,6 +1288,7 @@ void setup()
   if (rxStatus != HTTP_CODE_OK)
   {
     killWiFi();
+    appendNote(quietNote, statusStr);
     statusStr = String(providerName) + " API (" + failedStep + ")";
     tmpStr = String(rxStatus, DEC) + ": " + getHttpResponsePhrase(rxStatus);
     Serial.println(statusStr + " - " + tmpStr);
@@ -1246,12 +1296,15 @@ void setup()
     if (holdLastScreen())
     {
       // (the saved weather replaces what little was fetched)
-      const String what = statusStr + ": " + tmpStr;
+      String what = statusStr + ": " + tmpStr;
+      appendNote(what, quietNote);
       diagOutcome(markStale(statusStr, wifiRSSI, batteryVoltage)
                     ? DIAG_STALE : DIAG_HELD, rxStatus, what);
       beginDeepSleep(startTime, &timeInfo);
     }
-    diagOutcome(DIAG_WEATHER, rxStatus, statusStr + ": " + tmpStr);
+    String details = statusStr + ": " + tmpStr;
+    appendNote(details, quietNote);
+    diagOutcome(DIAG_WEATHER, rxStatus, details);
 
     // Avoid repeatedly redrawing the e-paper screen during prolonged API outages
     String errDescriptor = statusStr + "|" + tmpStr;
@@ -1295,8 +1348,7 @@ void setup()
   {
     uvi = NAN;
     air_quality.valid = false;
-    statusStr = "Open-Meteo Air Quality API";
-    tmpStr = String(rxStatus, DEC) + ": " + getHttpResponsePhrase(rxStatus);
+    appendNote(statusStr, String("Air quality ") + String(rxStatus));
   }
   if (std::isnan(current.uvi))
   {
@@ -1589,7 +1641,7 @@ void setup()
     //       displayed.
     if (std::isnan(inTemp) || std::isnan(inHumidity))
     {
-      statusStr = SENSOR_NAME " " + String(TXT_READ_FAILED);
+      appendNote(statusStr, SENSOR_NAME " " + String(TXT_READ_FAILED));
       Serial.println(statusStr);
     }
     else
@@ -1603,7 +1655,7 @@ void setup()
     // none fitted, which is how the board comes
     Serial.println(TXT_NOT_FOUND);
 #else
-    statusStr = SENSOR_NAME " " + String(TXT_NOT_FOUND); // check wiring
+    appendNote(statusStr, SENSOR_NAME " " + String(TXT_NOT_FOUND)); // check wiring
     Serial.println(statusStr);
 #endif
   }
@@ -1671,14 +1723,20 @@ void setup()
 #if defined(PAGE_TURNING)
   s_lastRssi = static_cast<int16_t>(wifiRSSI);
 #endif
+  const int64_t screenTime = mktime(&timeInfo);
+  prefs.begin(NVS_NAMESPACE, false);
+  const bool recorded = prefs.putLong64("screenTime", screenTime) != 0;
+  prefs.end();
   drawWeatherPage(timeInfo, dateStr, refreshTimeStr, statusStr, wifiRSSI,
-                  batteryVoltage, pollen, inTemp, inHumidity, false);
+                  batteryVoltage, pollen, inTemp, inHumidity, false, alertsUnavailable);
   wakeDiag.drawMs = millis() - phaseStart;
 
   // Kept for the day the network is not there: see markStale().
   {
     snapshot_meta_t meta;
-    meta.when = static_cast<int64_t>(mktime(&timeInfo));
+    meta.when = screenTime;
+    meta.alertsUnavailable = alertsUnavailable;
+    meta.status = statusStr;
     meta.graphHours = HOURLY_GRAPH_MAX;
     meta.inTemp = inTemp;
     meta.inHumidity = inHumidity;
@@ -1686,8 +1744,16 @@ void setup()
     meta.refreshTime = refreshTimeStr;
     meta.date = dateStr;
     const unsigned long saveStart = millis();
-    const bool saved = snapshotSave(current, hourly, daily, alerts,
+    const bool saved = recorded && snapshotSave(current, hourly, daily, alerts,
                                     air_quality, meta);
+    if (!saved)
+    {
+      snapshotForget();
+      prefs.begin(NVS_NAMESPACE, false);
+      prefs.remove("screenTime");
+      prefs.end();
+      appendNote(quietNote, "Snapshot save failed");
+    }
     Serial.println(String("[snapshot] ") + (saved ? "saved" : "NOT saved")
                    + " in " + String(millis() - saveStart) + " ms");
   }
@@ -1704,8 +1770,8 @@ void setup()
   prefs.end();
   // anything that was missing (a reading that could not be fetched) rides
   // along as the note of a wake that otherwise went well
-  diagOutcome(DIAG_OK, 0, statusStr.isEmpty() ? quietNote
-                                             : statusStr + ": " + tmpStr);
+  appendNote(statusStr, quietNote);
+  diagOutcome(DIAG_OK, 0, statusStr);
 
   // DEEP SLEEP
   beginDeepSleep(startTime, &timeInfo);
