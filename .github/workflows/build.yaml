@@ -16,6 +16,10 @@ jobs:
       CXXFLAGS: -std=gnu++17 -fsanitize=address,undefined -fno-sanitize-recover=all
     steps:
       - uses: actions/checkout@v7
+      - name: Weather policy
+        run: |
+          g++ $CXXFLAGS -Iplatformio/include tools/weather_test/weather_test.cpp -o weather_test
+          ./weather_test
       - name: Date formatter
         working-directory: tools/strftime_test
         run: |

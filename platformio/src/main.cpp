@@ -37,6 +37,7 @@
 #include "history.h"
 #include "settings.h"
 #include "snapshot.h"
+#include "wake_schedule.h"
 #include "sun.h"
 
 #if defined(SENSOR_BME280)
@@ -490,52 +491,9 @@ void beginDeepSleep(unsigned long startTime, tm *timeInfo)
     Serial.println(TXT_REFERENCING_OLDER_TIME_NOTICE);
   }
 
-  // To simplify sleep time calculations, the current time stored by timeInfo
-  // will be converted to time relative to the WAKE_TIME. This way if a
-  // SLEEP_DURATION is not a multiple of 60 minutes it can be more trivially,
-  // aligned and it can easily be deterimined whether we must sleep for
-  // additional time due to bedtime.
-  // i.e. when curHour == 0, then timeInfo->tm_hour == WAKE_TIME
-  int bedtimeHour = INT_MAX;
-  if (BED_TIME != WAKE_TIME)
-  {
-    bedtimeHour = (BED_TIME - WAKE_TIME + 24) % 24;
-  }
-
-  // time is relative to wake time
-  int curHour = (timeInfo->tm_hour - WAKE_TIME + 24) % 24;
-  const int curMinute = curHour * 60 + timeInfo->tm_min;
-  const int curSecond = curHour * 3600
-                      + timeInfo->tm_min * 60
-                      + timeInfo->tm_sec;
-  const int desiredSleepSeconds = SLEEP_DURATION * 60;
-  const int offsetMinutes = curMinute % SLEEP_DURATION;
-  const int offsetSeconds = curSecond % desiredSleepSeconds;
-
-  // align wake time to nearest multiple of SLEEP_DURATION
-  int sleepMinutes = SLEEP_DURATION - offsetMinutes;
-  if (desiredSleepSeconds - offsetSeconds < 120
-   || offsetSeconds / (float)desiredSleepSeconds > 0.95f)
-  { // if we have a sleep time less than 2 minutes OR less 5% SLEEP_DURATION,
-    // skip to next alignment
-    sleepMinutes += SLEEP_DURATION;
-  }
-
-  // estimated wake time, if this falls in a sleep period then sleepDuration
-  // must be adjusted
-  const int predictedWakeMinute = curMinute + sleepMinutes;
-
-  uint64_t sleepDuration;
-  if (BED_TIME == WAKE_TIME || predictedWakeMinute <= bedtimeHour * 60)
-  {
-    sleepDuration = sleepMinutes * 60 - timeInfo->tm_sec;
-  }
-  else
-  {
-    const int hoursUntilWake = 24 - curHour;
-    sleepDuration = hoursUntilWake * 3600ULL
-                    - (timeInfo->tm_min * 60ULL + timeInfo->tm_sec);
-  }
+  tm local = *timeInfo;
+  uint64_t sleepDuration = nextWeatherWake(mktime(&local), SLEEP_DURATION,
+                                          WAKE_TIME, BED_TIME);
 
   // add extra delay to compensate for esp32's with fast RTCs.
   sleepDuration += 3ULL;
