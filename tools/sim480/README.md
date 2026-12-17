@@ -8,6 +8,12 @@ panel's measured ink colours (or the black-and-white and three-colour
 Service configuration, where the right-to-left text and the IMS feeds had
 no panel to be tried on.
 
+To reproduce the six-row Hebrew E1002 preview, set `SIM480_HE_DASHBOARD=1`
+and `SIM480_INDOOR=21.5,46` in the environment, then run
+`python tools/sim480/build.py out --balance --panel=e6` from the repository
+root with the bundled Netanya data. For the English New York previews use
+`python tools/showcase.py` with the simulator environment variables unset.
+
 Only the panel is replaced (an Adafruit GFX canvas of ink indices, `shim/`),
 along with the Arduino and ESP32 headers the code mentions. The Adafruit GFX
 library itself is compiled as is, so text and shapes come out exactly as on

@@ -94,7 +94,9 @@ The DIY build takes an optional BME280, BME680 or SHT40/41/45 indoor sensor. The
   </tr>
 </table>
 
-The 800×480 layout drawn in the 7.5" monochrome panel's four greys (`seeed_xiao_ee04_grey`, `seeed_reterminal_e1001_grey`). Top left: current conditions. Below them: up to 12 widgets in a two-column grid (5 or 6 rows), chosen and ordered in the portal. Along the top: a 5- to 7-day forecast in alternating rounded cards. Bottom right: a graph of the next 24 to 48 hours with temperature and dew point curves, chance-of-rain bars and sky icons. Up to two weather alerts appear at the top beside the city and date, and the status bar shows update time, WiFi and battery.
+The four-grey builds (`seeed_xiao_ee04_grey` and `seeed_reterminal_e1001_grey`) share the English and Hebrew dashboard with the 7.3" E1002 and 7.5" black/white/red panel. The header groups estimated days remaining with battery percentage. An alert strip shows active warnings and expiry times. A failed alert check is labelled separately, and cached pages keep the original update time.
+
+The portal still controls the two widget columns (five or six rows), forecast length (five to seven days) and graph length (24 to 48 hours). The New York previews use six rows, seven days and 24 hours with dew point enabled. The summary under the graph shows the first stretch of hours with at least a 50% precipitation chance and its peak probability. If the forecast ends during that stretch, the display omits the end time. Otherwise, when no stretch qualifies, look for strong gusts, a temperature change or the peak precipitation chance.
 
 - **2-bit anti-aliased type and weather icons:** Bitter text (with dark, legible small labels) and precomputed 2-bit weather, alert and error icons (`32`, `48`, `64` and `196` px) with smooth edges and evenly filled clouds across all sky states.
 - **Four-greyscale widgets and shading:** dedicated multi-tone widget icons at both 5- and 6-row sizes (including pollen, visibility, humidity, dew point, air quality, indoor pair, heat stress and barometer), a moon shaded from NASA's lunar map, contrast-coded precipitation bars, rounded alternating forecast cards, rounded nighttime shading behind the graph, and 4-level anti-aliased temperature and dew point curves with high/low peak callouts.
@@ -106,13 +108,13 @@ A refresh takes about 4 seconds. The greys were measured on the panel: black, da
 
 <img src="showcase/preview-75-bw.png" width="80%" />
 
-The same 800×480 layout in 1-bit line art. Used on the DIY FireBeetle 2 ESP32-E build (`dfrobot_firebeetle2_esp32e`, where 4 MB flash and no PSRAM rule out the four-grey build), and available as an optional 1-bit build on the reTerminal E1001 (`seeed_reterminal_e1001`), the TRMNL kit (`seeed_xiao_ee04`), and the EE05 (`seeed_xiao_ee05_classic`).
+The classic 800×480 layout in 1-bit line art. Used on the DIY FireBeetle 2 ESP32-E build (`dfrobot_firebeetle2_esp32e`, where 4 MB flash and no PSRAM rule out the four-grey build), and available as an optional 1-bit build on the reTerminal E1001 (`seeed_reterminal_e1001`), the TRMNL kit (`seeed_xiao_ee04`), and the EE05 (`seeed_xiao_ee05_classic`).
 
 ### 7.5" three-colour (black/white/red)
 
 <img src="showcase/preview-75-3c.png" width="80%" />
 
-The same layout with one accent colour, red by default (`ACCENT_COLOR` in config.h): the city name, the temperature line and its scale, and alerts. A full refresh takes about 12 seconds.
+For the FireBeetle 2 ESP32-E with a 7.5" (B) panel, set `PLATFORMIO_BUILD_FLAGS="-D DISP_3C_B"` when building `dfrobot_firebeetle2_esp32e`. The default FireBeetle build still targets the monochrome panel. The three-colour dashboard uses red for temperature and warnings, a dashed black dew point curve and patterned precipitation bars. A full refresh takes about 12 seconds.
 
 ### 7.3" full colour (reTerminal E1002)
 
@@ -120,7 +122,11 @@ The same layout with one accent colour, red by default (`ACCENT_COLOR` in config
 
 On the seven-colour and Spectra 6 panels the same layout uses full-colour weather and widget icons. The icons are drawn from the [InkyPi](https://github.com/fatihak/InkyPi) set and reduced to the panel's inks. Highs are red and lows blue, the dew point is a blue curve, and UV, air quality and pollen sit on colour-coded chips. A full refresh takes about 28 seconds. Its white reflects about 40 % as much light as paper, against about 70 % for a black-and-white panel, so next to one it looks greyer than the preview. A dark mode (white on black) is also available.
 
+For Hebrew, build `seeed_reterminal_e1002` with `PLATFORMIO_BUILD_FLAGS="-D LOCALE=he_IL"`. [See the Netanya afternoon simulation](showcase/preview-e1002-he.png).
+
 ### 7.09" high-resolution colour (XIAO EE02)
+
+The 3C editorial design is the default landscape layout on `seeed_xiao_ee02_709`. The outlook above the hourly graph uses the same weather data as the graph.
 
 <table>
   <tr>
@@ -135,7 +141,7 @@ On the seven-colour and Spectra 6 panels the same layout uses full-colour weathe
 
 Good Display's GDEB0709E01 has four times the dots of the 7.3" panels (1600×1200, 282 ppi), so it has a layout of its own:
 
-- **Top sky band:** adapts across 14 day and night weather moods behind the hero conditions, the sun's path through the day with sunrise and sunset (or tomorrow's arc and countdown at night), the moon at its true phase from NASA's LRO lunar map, city/date, and inlaid weather alerts (two cards plus a `+N more` pill when more are active).
+- **Top sky band:** adapts across 14 day and night weather moods behind the hero conditions, the sun's path through the day with sunrise and sunset (or tomorrow's arc and countdown at night), the moon at its true phase from NASA's LRO lunar map, city/date, and inlaid weather alerts (up to three cards, with overflow summarised when space runs out).
 - **Bottom-left:** the next 24 to 48 hours as an 8-column editorial matrix — native `54 px` weather icons, a dynamically scaled temperature graph with a neutral silver ribbon between temperature and dew point or feels-like (`graph_curve`), cloud-cover ceiling bars, rain probability capsules and precipitation amounts, and wind direction, speed, and gusts (red at `30 mph+`) — above a 4×2 readings grid chosen in the portal (`panel_slots`).
 - **Bottom-right:** the 7-day breakdown with native `78 px` icons, aligned lows and highs, continuous four-ink thermal range bars, precipitation chance/totals, and a right-aligned status footer.
 
