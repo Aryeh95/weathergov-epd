@@ -4,6 +4,7 @@
 #include "../sim480/shim/win_time.h"
 #endif
 #include "wake_schedule.h"
+#include "outlook.h"
 
 static time_t at(int month, int day, int hour, int minute = 0, int sec = 0)
 {
@@ -27,6 +28,27 @@ int main()
   setenv("TZ", "EST5EDT,M3.2.0,M11.1.0", 1);
   tzset();
 #endif
+  struct Hour
+  {
+    int dt;
+    float pop, temp, wind_gust;
+    struct { int id; } weather;
+  };
+  Hour h[] = {{3600, 0, 280, 1, {800}}, {7200, .5f, 283, 16, {500}},
+              {10800, .7f, 287, 3, {600}}, {14400, .2f, 285, 1, {800}},
+              {18000, .9f, 280, 1, {501}}};
+  auto o = summarizeHours(h, 5);
+  assert(o.first == 1 && o.end == 3 && o.peak == 4 && o.mixed);
+  assert(o.gust == 1 && o.change == 2);
+  assert(summarizeHours(h, 1).first == -1);
+  assert(summarizeHours(h, 3).end == -1);
+  h[2].pop = NAN;
+  o = summarizeHours(h, 5);
+  assert(!o.complete && o.end == -1 && !o.snow);
+  h[2].pop = 0;
+  h[2].dt += 3600;
+  assert(summarizeHours(h, 5).end == -1);
+
   assert(nextWeatherWake(at(1, 5, 5, 0, 20), 2, 5, 0) == 100);
   assert(nextWeatherWake(at(1, 5, 5, 1, 50), 2, 5, 0) == 130);
   assert(nextWeatherWake(at(1, 5, 23, 45), 15, 5, 0) == 900);
