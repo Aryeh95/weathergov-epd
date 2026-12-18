@@ -36,6 +36,9 @@
 #include "sun.h"
 #include "smooth.h"
 #include "outlook.h"
+#if defined(GREYS_75) || defined(DISP_3C_B)
+#include "current_icon.h"
+#endif
 
 // Keep other panel geometries and untranslated locales on their own layout.
 static bool dashboard800()
@@ -2789,6 +2792,50 @@ static bool dashboardRibbon()
   return DISPLAY_ALERTS && (ALERT_FAILURE || dashboardCount > 0);
 }
 
+#if defined(GREYS_75) || defined(DISP_3C_B)
+static void dashboardIcon(const owm_current_t &current, const owm_daily_t &)
+{
+  const bool day = isDaytimeAt(pageTime(), current.weather.icon.endsWith("d"));
+  const auto icon = CurrentArt::selectIcon(current.weather.id, day, isCloudy(current.clouds),
+                                          isWindy(current.wind_speed, current.wind_gust));
+  const int h = dashboardRibbon() ? 99 : CurrentArt::Height;
+  const int w = (CurrentArt::Width * h + CurrentArt::Height / 2) / CurrentArt::Height;
+  const int left = 97 - w / 2, top = 164 - h;
+  // Scale row boundaries directly from flash, without a decompression buffer.
+  for (int y = 0; y < h; ++y)
+  {
+    const int sy = (2 * y + 1) * CurrentArt::Height / (2 * h);
+    const auto offset = CurrentArt::rows[icon * CurrentArt::Height + sy];
+    const uint8_t *run = CurrentArt::runs + offset;
+    int sx = 0, x = 0;
+    while (sx < CurrentArt::Width)
+    {
+      const uint8_t code = *run++;
+      sx += (code & 63) + 1;
+      const int end = (sx * w + CurrentArt::Width / 2) / CurrentArt::Width;
+      const int tone = code >> 6;
+      if (tone != 3)
+      {
+        for (int col = x; col < end; ++col)
+        {
+#if defined(GREYS_75)
+          if (greys())
+          {
+            display.drawPixel(left + col, top + y, tone == 0 ? DM_FG : tone == 1 ? G_DG : G_LG);
+            continue;
+          }
+#endif
+          // One black dot in four gives the rear cloud a lighter silhouette
+          // on the red panel and in monochrome dark mode.
+          if (tone < 2 || ((col | y) & 1) == 0)
+            display.drawPixel(left + col, top + y, DM_FG);
+        }
+      }
+      x = end;
+    }
+  }
+}
+#else
 // Centre the actual ink. The source art has very different margins for
 // a lone cloud, sun, moon or rain with drops. Resample the
 // actual panel artwork in place, without allocating another framebuffer.
@@ -2800,9 +2847,6 @@ static void dashboardIcon(const owm_current_t &current, const owm_daily_t &today
   const uint8_t *color = getColorIcon168(current);
   if (color) size = 168;
 #endif
-#if defined(GREYS_75)
-  const uint8_t *twin = greys() ? icon2Twin(bmp, 196) : nullptr;
-#endif
   auto pixel = [&](int x, int y) -> int {
 #ifdef MULTICOLOR_DISPLAY
     if (color)
@@ -2811,9 +2855,6 @@ static void dashboardIcon(const owm_current_t &current, const owm_daily_t &today
       const uint8_t b = pgm_read_byte(&color[n / 2]);
       return (n & 1) ? b & 15 : b >> 4;
     }
-#endif
-#if defined(GREYS_75)
-    if (twin) return icon2At(twin, y * size + x);
 #endif
     return !(pgm_read_byte(&bmp[y * 25 + x / 8]) & (0x80 >> (x & 7)));
   };
@@ -2857,12 +2898,11 @@ static void dashboardIcon(const owm_current_t &current, const owm_daily_t &today
 #ifdef MULTICOLOR_DISPLAY
       if (color) ink = CI_PALETTE[v];
 #endif
-#if defined(GREYS_75)
-      if (twin) ink = v == 2 ? DM_FG : v == 1 ? G_LG : G75_LGW;
-#endif
       display.drawPixel(x0 + x, y0 + y, ink);
     }
 }
+
+#endif
 
 static String conditionLabel(const owm_current_t &current)
 {

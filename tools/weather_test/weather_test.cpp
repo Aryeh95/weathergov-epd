@@ -5,6 +5,37 @@
 #endif
 #include "wake_schedule.h"
 #include "outlook.h"
+#include "current_icon.h"
+
+static void checkCurrentIcons()
+{
+  using namespace CurrentArt;
+  assert(selectIcon(803, false, true, false) == MostlyCloudyNight);
+  assert(selectIcon(802, true, false, false) == PartlyCloudyDay);
+  assert(selectIcon(511, false, false, false) == FreezingRainNight);
+  assert(selectIcon(601, true, true, true) == BlowingSnow);
+  assert(selectIcon(502, true, false, false) == HeavyRainDay);
+  assert(selectIcon(0, false, false, false) == Unavailable);
+
+  // Every row must decode exactly to the canvas width without reading
+  // past the compressed data. Exercise every variant, including fallback.
+  bool seen[Unavailable + 1] = {};
+  for (int id = 0; id < 900; ++id)
+    for (int flags = 0; flags < 8; ++flags)
+      seen[selectIcon(id, flags & 1, flags & 2, flags & 4)] = true;
+  for (bool reachable : seen) assert(reachable);
+  static_assert(sizeof(rows) / sizeof(rows[0]) == (Unavailable + 1) * Height);
+  for (auto offset : rows)
+  {
+    int x = 0;
+    while (x < Width)
+    {
+      assert(offset < sizeof(runs));
+      x += (runs[offset++] & 63) + 1;
+    }
+    assert(x == Width);
+  }
+}
 
 static time_t at(int month, int day, int hour, int minute = 0, int sec = 0)
 {
@@ -21,6 +52,7 @@ static time_t at(int month, int day, int hour, int minute = 0, int sec = 0)
 
 int main()
 {
+  checkCurrentIcons();
 #ifdef _WIN32
   _putenv_s("TZ", "EST5EDT");
   _tzset();

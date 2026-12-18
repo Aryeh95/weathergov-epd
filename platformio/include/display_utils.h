@@ -96,6 +96,8 @@ uint16_t getCurrentConditionsColor196(const owm_current_t &current);
 const char *getMoonPhaseDesc(int phase);
 const uint8_t *getMoonPhaseDithered(int phase, int size);
 void setSunTimes(int64_t sunrise, int64_t sunset);
+bool isCloudy(int clouds);
+bool isWindy(float wind_speed, float wind_gust);
 bool isDaytimeAt(int64_t t, bool fallback);
 // The moment the page being drawn belongs to: now, unless the page is the
 // last weather drawn again during an outage, which keeps its own time --
