@@ -8,4 +8,7 @@
 #define GxEPD_GREEN  0x07E0
 #define GxEPD_BLUE   0x001F
 #define GxEPD_ORANGE 0xFD20
+// GxEPD2's light grey: the E1002's pale slate ink (LUT slot 7) when the
+// panel's faster waveform is built, which the simulator never does
+#define GxEPD_LIGHTGREY 0xC618
 #endif
