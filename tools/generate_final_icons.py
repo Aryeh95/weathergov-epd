@@ -147,10 +147,8 @@ def main():
             dark_path = path
             if name in ("intemp", "inhumidity", "pollen"):
                 dark_path = os.path.join(icon_dir, name + "_dark.png")
-            sat = None if name in legacy.SOFT_WIDGET_ICONS else legacy.SATURATION
             for wsize in (48, 40):
-                data = legacy.pack(legacy.quantize(path, wsize, dither=True,
-                                                   saturation=sat))
+                data = legacy.pack(legacy.quantize_widget_e6(path, wsize, name))
                 total += len(data)
                 legacy.emit(f, "ci_w_%s_%d" % (name, wsize), data)
                 data = legacy.pack(pfd.quantize_on_black(dark_path, wsize,

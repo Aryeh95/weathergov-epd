@@ -174,6 +174,7 @@ void prepareDashboardAlerts(std::vector<owm_alerts_t> &alerts);
 
 #ifdef DISP_7C_E6
   void drawTestCardE6();
+  void drawTestCardE6Extra();
   // The weather page's refresh: with `wanted` (FAST_REFRESH), the fast
   // waveform on nine wakes in ten and stock on the tenth, and on the first
   // wake after a power loss, to keep the panel clean.

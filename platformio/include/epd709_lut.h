@@ -25,6 +25,8 @@ struct BuildInfo
   uint16_t stockFrames;
   uint16_t fastFrames;
   float maxAbsQ;
+  bool extraColors; // true when E6 slots 4 (orange) & 7 (pale slate) are live
+  uint8_t extraErr; // 0 if ok or skipped, else diagnostic code
 };
 
 /* Map a panel temperature sensor reading (0x40, in deg C) to the stock OTP
@@ -77,13 +79,23 @@ bool buildFast709(const uint8_t in[TABLE_LEN], uint8_t out[TABLE_LEN],
  * and on any lint failure. */
 bool buildFastE6(const uint8_t in[TABLE_LEN], uint8_t out[TABLE_LEN],
                  uint8_t pwrOut[6], uint8_t *vcomOut,
-                 BuildInfo *info = nullptr);
+                 BuildInfo *info = nullptr, bool withExtraColors = true);
+
+/* Stock full-shake E1002 waveform plus the two extra native colour slots
+ * (slot 4 = orange, slot 7 = pale slate/sky-blue). Keeps LUTC (including the
+ * stock row-1 VCOM shake) and slots 0, 1, 2, 3, 5, 6 in exact frame lockstep,
+ * appending 6 frames (+0.12 s) at the tail for the extra colours. */
+bool buildStockE6Extra(const uint8_t in[TABLE_LEN], uint8_t out[TABLE_LEN],
+                       uint8_t pwrOut[6], uint8_t *vcomOut,
+                       BuildInfo *info = nullptr);
 
 /* Safety gate: rejects hang patterns (8 consecutive 0x00 bytes or all-zero
- * header), LUTC VCOM swing bits, unequal active block lengths, or any active
- * slot exceeding |q_sf| <= 1.0 S-frame at nominal rails. */
+ * header), LUTC VCOM swing bits (unless matching stockLutcRef verbatim),
+ * unequal active block lengths, or any active slot exceeding |q_sf| <= 1.0
+ * S-frame at nominal rails. */
 bool lintCustom(const uint8_t lut[TABLE_LEN], const uint8_t pwr[6],
-                float *maxAbsQOut = nullptr);
+                float *maxAbsQOut = nullptr,
+                const uint8_t *stockLutcRef = nullptr);
 
 } // namespace Epd709Lut
 
