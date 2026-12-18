@@ -16,7 +16,8 @@ root with the bundled Netanya data.
 For the US replay, set `SIM480_NO_ALERTS=1` to test the expanded current
 conditions alongside the normal warning layout. This clears the parsed alerts
 in the simulator only. Unset the variable to restore the fixture's alerts.
- For the English New York previews use
+
+For the English New York previews use
 `python tools/showcase.py` with the simulator environment variables unset.
 
 Only the panel is replaced (an Adafruit GFX canvas of ink indices, `shim/`),
