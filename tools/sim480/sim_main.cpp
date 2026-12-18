@@ -259,6 +259,9 @@ static void drawPage(const char *out, const String &status, bool stale)
 #if defined(DISP_4G_426)
     ALERT_426 = !alerts.empty();   // as main.cpp sets it
 #endif
+#if defined(GREYS_75) || defined(DISP_7C_E6) || defined(DISP_3C_B)
+    prepareDashboardAlerts(alerts);
+#endif
 #if defined(GREYS_75)
     ALERT_75 = !alerts.empty();    // as main.cpp sets it
 #endif
@@ -442,6 +445,7 @@ static int mainUS(const std::string &outDir)
   }
   alerts.clear();
   parse("nws_alerts.json", [](WiFiClient &c) { return deserializeNWSAlerts(c, alerts); });
+  if (getenv("SIM480_NO_ALERTS")) alerts.clear();
 
   float inTemp = NAN, inHum = NAN;
   if (const char *in = getenv("SIM480_INDOOR"))
@@ -553,6 +557,9 @@ static int mainUS(const std::string &outDir)
 #if defined(DISP_4G_426)
     ALERT_426 = !alerts.empty();   // as main.cpp sets it
 #endif
+#if defined(GREYS_75) || defined(DISP_7C_E6) || defined(DISP_3C_B)
+    prepareDashboardAlerts(alerts);
+#endif
 #if defined(GREYS_75)
     ALERT_75 = !alerts.empty();    // as main.cpp sets it
 #endif
@@ -575,6 +582,9 @@ static int mainUS(const std::string &outDir)
   {
 #if defined(DISP_4G_426)
     ALERT_426 = !alerts.empty();   // as main.cpp sets it
+#endif
+#if defined(GREYS_75) || defined(DISP_7C_E6) || defined(DISP_3C_B)
+    prepareDashboardAlerts(alerts);
 #endif
 #if defined(GREYS_75)
     ALERT_75 = !alerts.empty();    // as main.cpp sets it

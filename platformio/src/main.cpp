@@ -383,6 +383,9 @@ static void drawWeatherPage(const tm &timeInfo, const String &dateStr,
   if (state.getLong64("alertUntil", 0) != expiry) state.putLong64("alertUntil", expiry);
   state.end();
   ALERT_FAILURE = alertFailure;
+#if defined(GREYS_75) || defined(DISP_7C_E6) || defined(DISP_3C_B)
+  prepareDashboardAlerts(alerts);
+#endif
 #ifdef DISP_7C_709
   layout709Begin(alerts, hourly);
 #endif

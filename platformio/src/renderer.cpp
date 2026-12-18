@@ -2781,47 +2781,86 @@ static String deg75(float kelvin)
   return s;
 }
 
-// Draw into the compact 196 x 135 current-conditions cell. Resample the
+// Use the same visible alerts for layout and painting on every display pass.
+static int dashboardOrder[OWM_NUM_ALERTS];
+static int dashboardCount = 0;
+static bool dashboardRibbon()
+{
+  return DISPLAY_ALERTS && (ALERT_FAILURE || dashboardCount > 0);
+}
+
+// Centre the actual ink. The source art has very different margins for
+// a lone cloud, sun, moon or rain with drops. Resample the
 // actual panel artwork in place, without allocating another framebuffer.
 static void dashboardIcon(const owm_current_t &current, const owm_daily_t &today)
 {
   const uint8_t *bmp = getCurrentConditionsBitmap196(current, today);
+  int size = 196;
 #ifdef MULTICOLOR_DISPLAY
   const uint8_t *color = getColorIcon168(current);
-  if (color)
-  {
-    for (int y = 0; y < 112; ++y)
-      for (int x = 0; x < 112; ++x)
-      {
-        // Vary the sample point to break up aliasing of the ink pattern.
-        const int sy = (y * 168 + (x * 53 + y * 19) % 112) / 112;
-        const int sx = (x * 168 + (x * 17 + y * 71) % 112) / 112;
-        const int n = sy * 168 + sx;
-        const uint8_t b = pgm_read_byte(&color[n / 2]);
-        const int v = (n & 1) ? b & 15 : b >> 4;
-        if (v) display.drawPixel(41 + x, 60 + y, CI_PALETTE[v]);
-      }
-    return;
-  }
+  if (color) size = 168;
 #endif
 #if defined(GREYS_75)
   const uint8_t *twin = greys() ? icon2Twin(bmp, 196) : nullptr;
 #endif
-  for (int y = 0; y < 142; ++y)
-    for (int x = 0; x < 142; ++x)
+  auto pixel = [&](int x, int y) -> int {
+#ifdef MULTICOLOR_DISPLAY
+    if (color)
     {
-      const int i = x * 196 / 142, j = y * 196 / 142;
+      const int n = y * size + x;
+      const uint8_t b = pgm_read_byte(&color[n / 2]);
+      return (n & 1) ? b & 15 : b >> 4;
+    }
+#endif
 #if defined(GREYS_75)
-      if (twin)
+    if (twin) return icon2At(twin, y * size + x);
+#endif
+    return !(pgm_read_byte(&bmp[y * 25 + x / 8]) & (0x80 >> (x & 7)));
+  };
+  int left = size, top = size, right = -1, bottom = -1;
+  for (int y = 0; y < size; ++y)
+    for (int x = 0; x < size; ++x)
+      if (pixel(x, y))
       {
-        const int v = icon2At(twin, j * 196 + i);
-        if (v) display.drawPixel(26 + x, 62 + y,
-                 v == 2 ? DM_FG : v == 1 ? G_LG : G75_LGW);
-        continue;
+        left = std::min(left, x);
+        right = std::max(right, x);
+        top = std::min(top, y);
+        bottom = y;
+      }
+  if (right < left) return;
+  const int w = right - left + 1, h = bottom - top + 1;
+  const int start = dashboardRibbon() ? 65 : 44;
+  const int height = 164 - start;
+  const float scale = std::min(164.f / w, float(height) / h);
+  const int dw = std::max(1, int(w * scale + .5f));
+  const int dh = std::max(1, int(h * scale + .5f));
+  const int x0 = 97 - dw / 2, y0 = start + (height - dh) / 2;
+  for (int y = 0; y < dh; ++y)
+    for (int x = 0; x < dw; ++x)
+    {
+      int sx = (2 * x + 1) * w / (2 * dw), sy = (2 * y + 1) * h / (2 * dh);
+#ifdef MULTICOLOR_DISPLAY
+      if (color)
+      { // Fixed per-pixel sampling avoids bands in the dithered artwork.
+        // Keep the pattern identical on every display pass.
+        uint32_t seed = uint32_t(y * dw + x + 1) * 0x9e3779b9u;
+        seed ^= seed >> 16;
+        seed *= 0x85ebca6bu;
+        seed ^= seed >> 13;
+        sx = (x * w + int((seed & 65535) % dw)) / dw;
+        sy = (y * h + int((seed >> 16) % dh)) / dh;
       }
 #endif
-      if (!(pgm_read_byte(&bmp[j * 25 + i / 8]) & (0x80 >> (i & 7))))
-        display.drawPixel(26 + x, 62 + y, DM_FG);
+      const int v = pixel(left + sx, top + sy);
+      if (!v) continue;
+      uint16_t ink = DM_FG;
+#ifdef MULTICOLOR_DISPLAY
+      if (color) ink = CI_PALETTE[v];
+#endif
+#if defined(GREYS_75)
+      if (twin) ink = v == 2 ? DM_FG : v == 1 ? G_LG : G75_LGW;
+#endif
+      display.drawPixel(x0 + x, y0 + y, ink);
     }
 }
 
@@ -2842,6 +2881,56 @@ static String conditionLabel(const owm_current_t &current)
   if (id == 803) return "Mostly cloudy";
   if (id == 804) return "Overcast";
   return "";
+}
+
+// On a quiet day use the extra height for the temperature too. Read
+// directly from the chosen font, keeping the grey face's edge coverage.
+static bool drawExpandedTemperature(const String &value)
+{
+  if (value.length() > 2) return false;
+  const GFXfont *font = &FONT_48pt8b_temperature;
+#if defined(GREYS_75)
+  const GFXfont *grey = greys() ? font2For(font) : nullptr;
+  if (grey) font = grey;
+#endif
+  const auto scale = [](int n) { return (n * 11 + (n < 0 ? -5 : 5)) / 10; };
+  int width = 0, ascent = 0;
+  for (unsigned i = 0; i < value.length(); ++i)
+  {
+    if (value[i] < font->first || value[i] > font->last) return false;
+    const auto &g = font->glyph[value[i] - font->first];
+    width += scale(g.xAdvance);
+    ascent = std::max(ascent, -scale(g.yOffset));
+  }
+  if (width > 142 || ascent > 79) return false;
+  int cursor = 258 - width / 2;
+  for (unsigned i = 0; i < value.length(); ++i)
+  {
+    const auto &g = font->glyph[value[i] - font->first];
+    const uint8_t *bits = font->bitmap + g.bitmapOffset;
+    const int w = scale(g.width), h = scale(g.height);
+    for (int y = 0; y < h; ++y)
+      for (int x = 0; x < w; ++x)
+      {
+        int n = ((2 * y + 1) * g.height / (2 * h)) * g.width
+                + (2 * x + 1) * g.width / (2 * w);
+        uint16_t ink = DM_FG;
+#if defined(GREYS_75)
+        if (grey)
+        {
+          int v = (bits[n / 4] >> (6 - 2 * (n % 4))) & 3;
+          if (!v) continue;
+          ink = v == 3 ? DM_FG : v == 2 ? G_DG : G_LG;
+        }
+        else
+#endif
+        if (!(bits[n / 8] & (128 >> (n % 8)))) continue;
+        display.drawPixel(cursor + scale(g.xOffset) + x, 125 + scale(g.yOffset) + y, ink);
+      }
+    cursor += scale(g.xAdvance);
+  }
+  display.setCursor(cursor, 125);
+  return true;
 }
 
 void drawCurrentConditions(const owm_current_t &current,
@@ -2872,7 +2961,8 @@ void drawCurrentConditions(const owm_current_t &current,
                       196, getCurrentConditionsColor196(current),
                       current.weather.id);
   }
-  const int16_t tempDy = dashboard800() ? 3 : (alertRibbon75() ? 10 : 0);
+  const bool expanded = dashboard800() && !dashboardRibbon();
+  const int16_t tempDy = dashboard800() ? (expanded ? -10 : 3) : (alertRibbon75() ? 10 : 0);
 
   // current temp
 #ifdef UNITS_TEMP_KELVIN
@@ -2893,7 +2983,8 @@ void drawCurrentConditions(const owm_current_t &current,
   // temperature (0123456789.-\260)
   display.setFont(&FONT_48pt8b_temperature);
 #ifndef DISP_BW_V1
-    drawString(196 + 164 / 2 - 20, 196 / 2 + 69 / 2 + tempDy, dataStr, CENTER);
+    if (!expanded || !drawExpandedTemperature(dataStr))
+      drawString(196 + 164 / 2 - 20, 196 / 2 + 69 / 2 + tempDy, dataStr, CENTER);
 #elif defined(DISP_BW_V1)
     drawString(156 + 164 / 2 - 20, 196 / 2 + 69 / 2 + tempDy, dataStr, CENTER);
 #endif
@@ -2919,9 +3010,11 @@ void drawCurrentConditions(const owm_current_t &current,
             + '\260';
 #endif
   display.setFont(&FONT_12pt8b);
+  if (expanded && getStringWidth(dataStr) < 150)
+    display.setFont(&FONT_14pt8b);
   if (dashboard800() && getStringWidth(dataStr) > 178) display.setFont(&FONT_8pt8b);
 #ifndef DISP_BW_V1
-  drawString(196 + 164 / 2, 98 + 69 / 2 + 12 + 17 + tempDy, dataStr, CENTER,
+  drawString(196 + 164 / 2, expanded ? 156 : 98 + 69 / 2 + 12 + 17 + tempDy, dataStr, CENTER,
              G75_SUB_INK);
 #elif defined(DISP_BW_V1)
   drawString(156 + 164 / 2, 98 + 69 / 2 + 12 + 17 + tempDy, dataStr, CENTER,
@@ -2933,11 +3026,16 @@ void drawCurrentConditions(const owm_current_t &current,
   // leaves it empty: its "short forecast" is too long for this slot.
   if (dashboard800())
   {
-    display.setFont(&FONT_8pt8b);
+    display.setFont(&FONT_11pt8b);
     const String high = deg75(today.temp.max), low = deg75(today.temp.min);
     const String range = LC_RTL ? high + " / " + low : "H " + high + "   L " + low;
-    drawString(97, 186, range, CENTER);
-    drawString(276, 186, fitted75(conditionLabel(current), 170), CENTER);
+    if (getStringWidth(range) > 176) display.setFont(&FONT_9pt8b);
+    drawString(97, 187, fitted75(range, 176), CENTER);
+    const String label = conditionLabel(current);
+    display.setFont(&FONT_11pt8b);
+    if (getStringWidth(label) > 170) display.setFont(&FONT_9pt8b);
+    if (getStringWidth(label) > 170) display.setFont(&FONT_8pt8b);
+    drawString(276, 187, fitted75(label, 170), CENTER);
     display.drawFastHLine(8, 197, 296, DM_FG);
   }
   else if (!current.weather.description.isEmpty())
@@ -3765,6 +3863,22 @@ static bool drawAlertsRibbon75(std::vector<owm_alerts_t> &alerts)
    */
 // Preserve the source order within each severity. Keep a count even when
 // every title is too long for the row, and never split a UTF-8 character.
+void prepareDashboardAlerts(std::vector<owm_alerts_t> &alerts)
+{
+  dashboardCount = 0;
+  if (!dashboard800() || !DISPLAY_ALERTS || ALERT_FAILURE) return;
+  int ignored[OWM_NUM_ALERTS] = {};
+  filterAlerts(alerts, ignored, OWM_NUM_ALERTS);
+  const time_t now = pageTime();
+  for (int level = 3; level >= 1; --level)
+    for (size_t i = 0; i < alerts.size() && i < OWM_NUM_ALERTS; ++i)
+    {
+      const auto &a = alerts[i];
+      if (!ignored[i] && (!a.end || a.end > now) && alertGreySeverity(a) == level)
+        dashboardOrder[dashboardCount++] = i;
+    }
+}
+
 static void dashboardAlerts(std::vector<owm_alerts_t> &alerts)
 {
   display.setFont(&FONT_8pt8b);
@@ -3774,17 +3888,9 @@ static void dashboardAlerts(std::vector<owm_alerts_t> &alerts)
                CENTER, DM_TEXT(ACCENT_COLOR));
     return;
   }
-  int ignored[OWM_NUM_ALERTS] = {};
-  filterAlerts(alerts, ignored, OWM_NUM_ALERTS);
-  int order[OWM_NUM_ALERTS], count = 0;
+  const int count = dashboardCount;
+  const int *order = dashboardOrder;
   const time_t now = pageTime();
-  for (int level = 3; level >= 1; --level)
-    for (size_t i = 0; i < alerts.size() && i < OWM_NUM_ALERTS; ++i)
-    {
-      const auto &a = alerts[i];
-      if (!ignored[i] && (!a.end || a.end > now) && alertGreySeverity(a) == level)
-        order[count++] = i;
-    }
   if (!count)
   {
     display.drawFastHLine(8, 40, 782, DM_FG);
@@ -4325,7 +4431,12 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
     // end, so the curve keeps off the axis and the top line
     int hi = static_cast<int>(std::floor(tempMin - 0.5f));
     hi -= modulo(hi, align);
-    int lo = static_cast<int>(std::ceil(tempMax + 0.5f)) - span;
+    float margin = 0.5f;
+#if DISPLAY_HOURLY_ICONS
+    // Leave the whole 32px icon above a peak, inside the plot.
+    margin = std::max(margin, 34.f * span / (yPos1 - yPos0));
+#endif
+    int lo = static_cast<int>(std::ceil(tempMax + margin)) - span;
     lo += modulo(-lo, align);
     if (lo > hi)
     {
@@ -4789,30 +4900,13 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
       }
       if ((i % hourInterval) == 0) // skip first and last tick
       {
-        int y_b = INT_MAX;
-        // find the highest (lowest in coordinate value) temperature point that
-        // exists within the width of the icon.
-        // find closest point above the temperature line where the icon won't
-        // interect the temperature line.
-        // y = mx + b
-        int span = static_cast<int>(std::round(16 / xInterval));
-        int l_idx = std::max(i - 1 - span, 0);
-        int r_idx = std::min(i + span, HOURLY_GRAPH_MAX - 1);
-        // left intersecting slope
-        float m_l = (y_t[l_idx + 1] - y_t[l_idx]) / xInterval;
-        int x_l = xTick - 16 - x_t[l_idx];
-        int y_l = static_cast<int>(std::round(m_l * x_l + y_t[l_idx]));
-        y_b = std::min(y_l, y_b);
-        // right intersecting slope
-        float m_r = (y_t[r_idx] - y_t[r_idx - 1]) / xInterval;
-        int x_r = xTick + 16 - x_t[r_idx - 1];
-        int y_r = static_cast<int>(std::round(m_r * x_r + y_t[r_idx - 1]));
-        y_b = std::min(y_r, y_b);
-        // any peaks in between
-        for (int idx = l_idx + 1; idx < r_idx; ++idx)
-        {
-          y_b = std::min(y_t[idx], y_b);
-        }
+        // Use the actual samples under the icon. Extrapolating a steep
+        // segment past its endpoint can push the icon into the legend.
+        const int span = static_cast<int>(std::ceil(16 / xInterval));
+        int y_b = yPos1;
+        for (int j = std::max(0, i - span); j <= std::min(i + span, HOURLY_GRAPH_MAX - 1); ++j)
+          if (y_t[j] != INT_MIN) y_b = std::min(y_b, y_t[j]);
+        y_b = std::max(yPos0 + 32, y_b - 2);
 #ifdef MULTICOLOR_DISPLAY
         const uint8_t *colorIcon = getColorIcon32(hourly[i]);
         if (colorIcon)

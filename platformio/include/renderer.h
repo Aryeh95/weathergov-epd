@@ -29,6 +29,10 @@
 // A failed alert check is distinct from an empty or unsupported feed.
 inline bool ALERT_FAILURE = false;
 
+#if defined(GREYS_75) || defined(DISP_7C_E6) || defined(DISP_3C_B)
+void prepareDashboardAlerts(std::vector<owm_alerts_t> &alerts);
+#endif
+
 #ifdef DISP_BW_V2
   #define DISP_WIDTH  800
   #define DISP_HEIGHT 480
