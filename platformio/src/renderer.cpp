@@ -2798,21 +2798,34 @@ static void dashboardIcon(const owm_current_t &current, const owm_daily_t &)
   const bool day = isDaytimeAt(pageTime(), current.weather.icon.endsWith("d"));
   const auto icon = CurrentArt::selectIcon(current.weather.id, day, isCloudy(current.clouds),
                                           isWindy(current.wind_speed, current.wind_gust));
-  const int h = dashboardRibbon() ? 99 : CurrentArt::Height;
-  const int w = (CurrentArt::Width * h + CurrentArt::Height / 2) / CurrentArt::Height;
+  int width = CurrentArt::Width, height = CurrentArt::Height;
+  const uint16_t *rows = CurrentArt::rows;
+  const uint8_t *runs = CurrentArt::runs;
+  const bool compact = dashboardRibbon();
+#if defined(GREYS_75)
+  // Both grey sizes have their own anti-aliased edges. The 4 MB red
+  // board instead shares the full-size art and scales run boundaries.
+  if (compact)
+  {
+    width = CurrentArt::CompactWidth;
+    height = CurrentArt::CompactHeight;
+    rows = CurrentArt::rowsCompact;
+    runs = CurrentArt::runsCompact;
+  }
+#endif
+  const int h = compact ? 99 : height;
+  const int w = (width * h + height / 2) / height;
   const int left = 97 - w / 2, top = 164 - h;
-  // Scale row boundaries directly from flash, without a decompression buffer.
   for (int y = 0; y < h; ++y)
   {
-    const int sy = (2 * y + 1) * CurrentArt::Height / (2 * h);
-    const auto offset = CurrentArt::rows[icon * CurrentArt::Height + sy];
-    const uint8_t *run = CurrentArt::runs + offset;
+    const int sy = (2 * y + 1) * height / (2 * h);
+    const uint8_t *run = runs + rows[icon * height + sy];
     int sx = 0, x = 0;
-    while (sx < CurrentArt::Width)
+    while (sx < width)
     {
       const uint8_t code = *run++;
       sx += (code & 63) + 1;
-      const int end = (sx * w + CurrentArt::Width / 2) / CurrentArt::Width;
+      const int end = (sx * w + width / 2) / width;
       const int tone = code >> 6;
       if (tone != 3)
       {

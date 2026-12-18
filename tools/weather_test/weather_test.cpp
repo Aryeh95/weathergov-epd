@@ -5,7 +5,24 @@
 #endif
 #include "wake_schedule.h"
 #include "outlook.h"
+#define GREYS_75
 #include "current_icon.h"
+
+template <size_t N, size_t M>
+static void checkRows(const uint16_t (&offsets)[N], const uint8_t (&data)[M], int width, int height)
+{
+  assert(N == (CurrentArt::Unavailable + 1) * height);
+  for (auto offset : offsets)
+  {
+    int x = 0;
+    while (x < width)
+    {
+      assert(offset < M);
+      x += (data[offset++] & 63) + 1;
+    }
+    assert(x == width);
+  }
+}
 
 static void checkCurrentIcons()
 {
@@ -24,17 +41,8 @@ static void checkCurrentIcons()
     for (int flags = 0; flags < 8; ++flags)
       seen[selectIcon(id, flags & 1, flags & 2, flags & 4)] = true;
   for (bool reachable : seen) assert(reachable);
-  static_assert(sizeof(rows) / sizeof(rows[0]) == (Unavailable + 1) * Height);
-  for (auto offset : rows)
-  {
-    int x = 0;
-    while (x < Width)
-    {
-      assert(offset < sizeof(runs));
-      x += (runs[offset++] & 63) + 1;
-    }
-    assert(x == Width);
-  }
+  checkRows(rows, runs, Width, Height);
+  checkRows(rowsCompact, runsCompact, CompactWidth, CompactHeight);
 }
 
 static time_t at(int month, int day, int hour, int minute = 0, int sec = 0)

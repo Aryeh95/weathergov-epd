@@ -53,8 +53,16 @@ def main():
              "#include <stdint.h>", "namespace CurrentArt {", "enum Icon : uint8_t {"]
     lines.extend(f"  {name}," for name in names)
     lines.append("};")
-    width, height = WIDTH, HEIGHT
-    lines.append(f"constexpr int Width = {width}, Height = {height};")
+    encode(icons, lines, WIDTH, HEIGHT, "")
+    lines.append("#if defined(GREYS_75)")
+    encode(icons, lines, 137, 99, "compact")
+    lines.append("#endif")
+    lines.append("} // namespace CurrentArt")
+    TARGET.write_text("\n".join(lines) + "\n", encoding="ascii", newline="\n")
+
+
+def encode(icons, lines, width, height, prefix):
+    lines.append(f"constexpr int {prefix.title()}Width = {width}, {prefix.title()}Height = {height};")
     # Many variants share exactly the same cloud or precipitation rows.
     offsets, data, lookup = [], bytearray(), {}
     for icon in icons:
@@ -68,10 +76,8 @@ def main():
             offsets.append(lookup[code])
     print(width, height, "bytes", len(data) + 2 * len(offsets))
     assert len(data) < 65536
-    lines.extend(array("rows", "uint16_t", offsets, 16))
-    lines.extend(array("runs", "uint8_t", data, 24))
-    lines.append("} // namespace CurrentArt")
-    TARGET.write_text("\n".join(lines) + "\n", encoding="ascii", newline="\n")
+    lines.extend(array("rows" + prefix.title(), "uint16_t", offsets, 16))
+    lines.extend(array("runs" + prefix.title(), "uint8_t", data, 24))
 
 
 if __name__ == "__main__":
