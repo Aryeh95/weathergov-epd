@@ -39,11 +39,19 @@ print(json.dumps(result))
       console.error(e.message, e.stack.slice(0, 200));
       errors.push(e.message);
     });
+    let exits = 0;
     await page.route('**/*', (route) => {
       const req = route.request(),
         url = new URL(req.url()),
         p = url.pathname;
       if (url.hostname !== 'weather.local') return route.abort();
+      if (p === '/exit') {
+        assert.equal(req.method(), 'POST');
+        assert.equal(req.headers()['x-requested-with'], 'WeatherEPD');
+        assert.equal(req.postData(), null);
+        exits++;
+        return route.fulfill({ json: { ok: true } });
+      }
       if (req.method() === 'POST') {
         posts.push(JSON.parse(req.postData()));
         return route.fulfill({ json: { ok: true } });
@@ -58,7 +66,10 @@ print(json.dumps(result))
     for (key of ['ee04', '709', 'he', '426', 'red', 'e1002']) {
       posts = [];
       await page.goto('http://weather.local/');
-      await page.waitForSelector('#save[form]');
+      await page.waitForSelector('#exit');
+      assert(await page.isVisible('#exit'));
+      assert(await page.isHidden('#save'));
+      assert.match(await page.textContent('#countdown'), /\d+:\d\d/);
       const go = async (name) => page.locator('#nav button[value=' + name + ']').click();
       for (const width of [1350, 390]) {
         await page.setViewportSize({ width, height: width === 390 ? 844 : 910 });
@@ -92,6 +103,8 @@ print(json.dumps(result))
       await page.click('#discard');
       assert.equal(await page.inputValue('#s_graph'), '19');
       await page.fill('#s_graph', '32');
+      assert(await page.isHidden('#exit'));
+      assert(await page.isVisible('#save'));
       assert.equal(posts.length, 0);
       await page.click('#save');
       await page.waitForSelector('#status.ok');
@@ -102,9 +115,19 @@ print(json.dumps(result))
     }
     key = 'ee04';
     posts = [];
+    await page.goto('http://weather.local/');
+    await page.waitForSelector('#exit');
+    await page.evaluate(() => { deadline = Date.now() + 3000; showCountdown(); });
+    assert.match(await page.textContent('#countdown'), /0:03/);
+    await page.click('#exit');
+    await page.waitForSelector('#status.ok');
+    assert.equal(exits, 1);
+    assert.equal(posts.length, 0);
+    assert(await page.isDisabled('#exit'));
     fixtures[key].raw = '{}';
     await page.goto('http://weather.local/');
     await page.waitForSelector('#w_ssid:visible');
+    assert(await page.isHidden('#exit'));
     await page.click('#scanbtn');
     await page.locator('#scanlist button').first().click();
     assert.equal(await page.inputValue('#w_ssid'), fixtures.scan.networks[0].ssid);

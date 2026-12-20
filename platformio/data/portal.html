@@ -35,7 +35,7 @@
   .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 0.8rem; }
   button { padding: 0.6rem 1.2rem; border: 0; border-radius: 8px;
            font-size: 1rem; cursor: pointer; }
-  #save { background: #2563eb; color: #fff; width: 100%; margin: 0.4rem 0; }
+  #exit, #save { background: #2563eb; color: #fff; width: 100%; margin: 0.4rem 0; }
   #save:disabled { opacity: 0.5; }
   #locbtn { background: #0891b2; color: #fff; font-size: 0.85rem;
             padding: 0.45rem 0.9rem; margin-top: 0.6rem; }
@@ -418,7 +418,7 @@ footer .bar {
 #change.due:before {
   background: #e99415;
 }
-#save {
+#exit, #save {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -582,7 +582,7 @@ dialog button {
   footer .bar {
     min-height: 66px;
   }
-  #save {
+  #exit, #save {
     padding: 10px 13px;
     font-size: 14px;
   }
@@ -640,7 +640,7 @@ dialog button {
     --soft: #263e3b;
     --accent: #72d7c1;
   }
-  #save,
+  #exit, #save,
   .segments button[aria-pressed='true'],
   #fwbtn,
   #restorebtn,
@@ -865,13 +865,32 @@ textarea {
   footer .bar {
     gap: 2px;
   }
-  #save {
+  #exit, #save {
     padding: 10px 7px;
     font-size: 13px;
   }
   #change {
     max-width: 28%;
   }
+}
+#session {
+  margin-inline-end: auto;
+  line-height: 1.3;
+}
+#session #change { max-width: none; }
+#countdown {
+  display: block;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+#countdown.soon { color: #b85414; font-weight: 650; }
+@media (prefers-color-scheme: dark) {
+  #countdown.soon { color: #ffc477; }
+}
+@media (max-width: 420px) {
+  #session { max-width: 36%; }
+  #exit, #save, #discard { flex-shrink: 0; }
 }
 </style>
 </head>
@@ -1360,6 +1379,12 @@ const I18N_HE = {
   'Choose a firmware.bin file first.': 'בחרו קובץ firmware.bin קודם.',
   'That is not a .bin file.': 'זה אינו קובץ .bin.',
   'Install "%1" (%2 kB)?': 'להתקין את "%1" (%2 kB)?',
+  'Closes in %1': 'סגירה בעוד %1',
+  'Session may have expired': 'ייתכן שהחיבור הסתיים',
+  'Saving…': 'שומר…',
+  'Exiting…': 'יוצא…',
+  'Restarting…': 'מפעיל מחדש…',
+  'Restarting with your saved settings. You can close this page.': 'המכשיר מופעל מחדש עם ההגדרות השמורות. אפשר לסגור את הדף.',
   'Uploading...': 'מעלה...',
   'Firmware updated. Restarting...': 'הקושחה עודכנה. מפעיל מחדש...',
   'The page will stop responding while it reboots; the new firmware takes over on the next refresh.': 'הדף יפסיק להגיב בזמן ההפעלה מחדש; הקושחה החדשה פועלת מהעדכון הבא.',
@@ -1656,7 +1681,49 @@ function selectOrAppend(sel, v) {
   }
   sel.value = v;
 }
+// The device measures inactivity from portal requests, not local edits.
+// Count down locally so reading the clock never keeps the portal awake.
+let deadline = 0;
+function portalActivity() {
+  deadline = Date.now() + (info.timeout_minutes ?? 10) * 60000;
+  showCountdown();
+}
+function showCountdown() {
+  const timer = el('countdown');
+  if (!timer || !deadline || saving) return;
+  const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  const time = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+  timer.textContent = left ? t('Closes in %1').replace('%1', time) : t('Session may have expired');
+  timer.classList.toggle('soon', left <= 60);
+}
+
 let saving = false;
+function setBusy(busy, message = '') {
+  saving = busy;
+  for (const id of ['exit', 'save', 'discard', 'rawsave', 'restorebtn', 'fwbtn', 'fwfile', 'fwforce']) {
+    if (el(id)) el(id).disabled = busy;
+  }
+  if (el('countdown')) el('countdown').textContent = message;
+  if (!busy) {
+    showCountdown();
+    if (el('exit')) document.dispatchEvent(new Event('input'));
+  }
+}
+
+async function exitPortal() {
+  if (saving || el('exit').hidden) return;
+  setBusy(true, t('Exiting…'));
+  try {
+    const r = await fetch('/exit', { method: 'POST', headers: { 'X-Requested-With': 'WeatherEPD' } });
+    const result = await r.json();
+    if (!r.ok || !result.ok) throw Error(result.error || r.status);
+    setBusy(true, t('Restarting…'));
+    setStatus('ok', t('Restarting with your saved settings. You can close this page.'));
+  } catch (e) {
+    setBusy(false);
+    setStatus('err', t('Request failed:') + ' ' + e.message);
+  }
+}
 function setStatus(cls, msg) { const st = el('status'); st.className = cls; st.textContent = msg; st.scrollIntoView({block:"nearest"}); }
 
 function buildWidgetSelects() {
@@ -1880,21 +1947,22 @@ function validateWidgets() {
 
 async function save(body) {
   if (saving) return;
-  saving = true;
-  el('save').disabled = true;
+  setBusy(true, t('Saving…'));
   try {
     const r = await fetch('/config', { method: 'POST', body,
       headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'WeatherEPD' } });
     const j = await r.json();
+    portalActivity();
     if (j.ok) {
+      setBusy(true, t('Restarting…'));
       setStatus('ok', t('Saved! The display is restarting with the new settings. If you changed the WiFi network, reconnect to that network to reach it again.'));
     } else {
       setStatus('err', t('Not saved:') + ' ' + (j.error ?? t('unknown error')));
-      saving = false; el('save').disabled = false;
+      setBusy(false);
     }
   } catch (e) {
     setStatus('err', t('Request failed:') + ' ' + e.message);
-    saving = false; el('save').disabled = false;
+    setBusy(false);
   }
 }
 
@@ -1902,6 +1970,7 @@ el('form').addEventListener('submit', ev => {
   ev.preventDefault();
   const werr = validateWidgets();
   if (werr) { setStatus('err', werr); return; }
+  if (saving || el('save').hidden) return;
   collect();
   save(JSON.stringify(cfg, null, 2) + '\n');
 });
@@ -1956,6 +2025,7 @@ let scanTimer = null;
 async function pollScan() {
   try {
     const r = await fetch('/scan');
+    portalActivity();
     const j = await r.json();
     if (j.status === 'scanning') {
       scanTimer = setTimeout(pollScan, 1500);
@@ -2378,6 +2448,7 @@ let info = {};
 // Hebrew; without an answer the page comes up in English
 const infoLoaded = fetch('/info').then(r => r.json()).then(i => {
   info = i;
+  portalActivity();
   if ((i.locale ?? '').startsWith('he')) {
     LANG = 'he'; translatePage();
     el('shabbatbox').style.display = '';
@@ -2474,8 +2545,13 @@ function setupPortal() {
   function watch() {
     repaint();
     const dirty = state() !== baseline;
-    el('discard').disabled = !dirty;
-    el('save').disabled = saving || (!dirty && !!savedRaw.trim() && savedRaw.trim() !== '{}');
+    const canExit = !dirty && !!cfg.wifi?.ssid;
+    el('exit').hidden = !canExit;
+    el('exit').disabled = saving;
+    el('discard').hidden = !dirty;
+    el('discard').disabled = saving || !dirty;
+    el('save').hidden = canExit;
+    el('save').disabled = saving || canExit;
     el('change').textContent = dirty
       ? tr('Unsaved changes', 'שינויים שלא נשמרו')
       : tr('No pending changes', 'אין שינויים');
@@ -2522,7 +2598,9 @@ function setupPortal() {
     'afterbegin',
     '<header><div class="bar"><div class="brand"><svg viewBox="0 0 44 40" width="40" height="40"><circle cx="27" cy="14" r="11" fill="#ffb431"/><path d="M11 35a9 9 0 010-18 12 12 0 0123 4 7 7 0 010 14z" fill="#12685e" stroke="#fff" stroke-width="2"/></svg><b>' +
       tr('Weather Display', 'תצוגת מזג האוויר') +
-      '</b></div><bdi id="board"></bdi></div></header><main><aside><nav id="nav"></nav><select id="pagenav" aria-label="Settings section"></select></aside><article><h2 id="pageTitle"></h2></article><div id="context"></div></main><footer><div class="bar"><span id="change"></span><button id="discard">' +
+      '</b></div><bdi id="board"></bdi></div></header><main><aside><nav id="nav"></nav><select id="pagenav" aria-label="Settings section"></select></aside><article><h2 id="pageTitle"></h2></article><div id="context"></div></main><footer><div class="bar"><div id="session"><span id="change"></span><small id="countdown" role="timer"></small></div><button type="button" id="exit">' +
+      tr('Exit &amp; restart', 'יציאה והפעלה מחדש') +
+      '</button><button id="discard">' +
       tr('Discard', 'ביטול') +
       '</button></div></footer><div hidden role="status" id="notice"></div>',
   );
@@ -2531,6 +2609,9 @@ function setupPortal() {
   article.append(el('status'), form, diag, backup, fw, el('advtoggle'), el('advbox'));
   const saveBtn = el('save');
   saveBtn.setAttribute('form', 'form');
+  el('exit').onclick = exitPortal;
+  showCountdown();
+  setInterval(showCountdown, 1000);
   q('footer .bar').append(saveBtn);
   saveBtn.innerHTML = icon('save') + tr('Save &amp; restart', 'שמירה והפעלה מחדש');
   for (const [key, title] of Object.entries(names)) {
