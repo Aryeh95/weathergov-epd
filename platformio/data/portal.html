@@ -58,6 +58,822 @@
   [dir=rtl] #l_city { direction: rtl; }
   [dir=rtl] .scanitem { text-align: right !important; }
 </style>
+<style>
+body {
+  --ink: #162f35;
+  --muted: #536b71;
+  --soft: #ebf5f1;
+  --panel: #fff;
+  --edge: #dce4e1;
+  --accent: #08675c;
+  --bg: #f6f7f3;
+  --base: #fff;
+  margin: 0;
+  max-width: none;
+  padding: 0 0 100px;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    15px/1.5 'Segoe UI',
+    Arial,
+    sans-serif;
+}
+* {
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+header,
+footer {
+  background: var(--panel);
+  border-block-end: 1px solid var(--edge);
+}
+.bar,
+main {
+  width: min(1210px, 94%);
+  margin: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.bar {
+  justify-content: space-between;
+  min-height: 78px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 21px;
+  letter-spacing: -0.6px;
+}
+.brand span {
+  font-size: 12px;
+  font-weight: 600;
+  background: #fff1cd;
+  color: #815716;
+  letter-spacing: 0;
+  padding: 3px 9px;
+  border-radius: 6px;
+}
+#board {
+  width: auto;
+  max-width: 48%;
+  font-size: 14px;
+  color: var(--ink);
+  font-weight: 600;
+  padding-inline: 12px 28px;
+  background: var(--bg);
+}
+main {
+  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) minmax(260px, 30%);
+  gap: clamp(16px, 2.65vw, 38px);
+  padding-top: 36px;
+}
+aside,
+#context {
+  position: sticky;
+  top: 22px;
+}
+#device {
+  display: grid;
+  gap: 3px;
+  padding: 8px 14px 25px;
+  font-weight: 650;
+  font-size: 17px;
+}
+small {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  min-height: 43px;
+  border-radius: 9px;
+  color: var(--ink);
+  transition:
+    background 0.14s,
+    border-color 0.15s;
+}
+button {
+  font-weight: 600;
+  background: var(--soft);
+  color: var(--accent);
+  padding: 9px 15px;
+}
+button:hover {
+  filter: brightness(0.95);
+}
+button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+input,
+select,
+textarea {
+  border: 1px solid #c8d5d3;
+  background: var(--base);
+  padding: 9px 11px;
+  max-width: 100%;
+}
+input[type='checkbox'] {
+  min-height: 0;
+  accent-color: var(--accent);
+}
+textarea {
+  font:
+    13px/1.5 Consolas,
+    monospace;
+}
+:focus-visible {
+  outline: 3px solid #15978055;
+  outline-offset: 2px;
+}
+nav {
+  display: grid;
+  gap: 5px;
+}
+nav button {
+  background: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  min-height: 46px;
+  text-align: start;
+}
+nav button:hover {
+  background: var(--panel);
+}
+nav button[aria-current='page'] {
+  background: #dceee7;
+  color: #065f52;
+  font-weight: 650;
+}
+nav button:last-child {
+  margin-top: 14px;
+}
+#pagenav {
+  display: none;
+}
+h2 {
+  margin: 0 0 22px;
+  font-size: 32px;
+  line-height: 1.15;
+  letter-spacing: -1.1px;
+  font-weight: 650;
+}
+fieldset,
+#advbox {
+  border: 1px solid var(--edge) !important;
+  background: var(--panel) !important;
+  min-inline-size: 0;
+  padding: 22px 24px 25px;
+  border-radius: 16px;
+  margin: 0 0 18px;
+  box-shadow: 0 2px 3px #17333604;
+  overflow-wrap: anywhere;
+}
+legend {
+  float: inline-start;
+  width: 100%;
+  font-size: 19px;
+  letter-spacing: -0.4px;
+  font-weight: 650;
+  margin: 0 0 6px;
+  padding: 0;
+}
+legend + * {
+  clear: both;
+}
+label {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 14px 0 7px;
+}
+.row,
+.row3 {
+  gap: 2px 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.row3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.hint,
+#context small {
+  opacity: 1;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+  display: block;
+  margin: 9px 0 0;
+}
+.hint {
+  max-width: 70ch;
+}
+a,
+.toggle {
+  color: var(--accent);
+}
+.toggle {
+  background: var(--soft);
+  text-align: start;
+  font-size: 14px;
+  padding: 10px 14px;
+  white-space: normal;
+}
+.segments {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 4px;
+  display: flex;
+  gap: 4px;
+  border: 1px solid var(--edge);
+}
+.segments button {
+  flex: 1;
+  padding: 5px 4px;
+  font-size: 14px;
+  background: none;
+  color: var(--muted);
+  min-height: 34px;
+  border-radius: 7px;
+}
+.segments button[aria-pressed='true'] {
+  color: white;
+  background: var(--accent);
+  box-shadow: 0 1px 3px #1a524528;
+}
+#fontprev {
+  border: none !important;
+  background: var(--bg);
+  color: var(--ink);
+  margin-top: 19px;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 17px;
+  border-radius: 12px;
+}
+#fontprev .fp-big {
+  grid-row: span 2;
+  font-size: 44px;
+  font-weight: 500;
+}
+#fontprev .fp-small {
+  color: var(--muted);
+}
+#context {
+  margin-top: 60px;
+  padding: 20px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+}
+h3 {
+  font-size: 16px;
+  margin: 0 0 15px;
+}
+#context h3:nth-of-type(2) {
+  border-top: 1px solid var(--edge);
+  padding-top: 20px;
+  margin: 20px 0 10px;
+}
+#zoom {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  background: #263334;
+  border-radius: 11px;
+  box-shadow: 0 4px 8px #153b3720;
+  cursor: zoom-in;
+}
+img {
+  width: 100%;
+  display: block;
+}
+#zoom img {
+  border-radius: 3px;
+}
+#context small:first-of-type {
+  text-align: center;
+  font-size: 12px;
+}
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  font-size: 14px;
+  margin: 8px 0 17px;
+}
+dt {
+  color: var(--muted);
+}
+dd {
+  margin: 0;
+  justify-self: end;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#context small:last-child {
+  padding: 11px 14px;
+  background: var(--soft);
+  border-radius: 9px;
+}
+footer {
+  position: fixed;
+  bottom: 0;
+  inset-inline: 0;
+  border-top: 1px solid var(--edge);
+  z-index: 2;
+}
+footer .bar {
+  min-height: 76px;
+}
+#change {
+  margin-inline-end: auto;
+  color: var(--muted);
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#change:before {
+  content: '';
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 100%;
+  background: #78a599;
+}
+#change.due:before {
+  background: #e99415;
+}
+#save {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: auto;
+  background: var(--accent);
+  color: white;
+  padding: 11px 22px;
+}
+#discard {
+  background: none;
+  color: var(--ink);
+}
+#notice {
+  position: fixed;
+  bottom: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  background: #183d39;
+  border-radius: 12px;
+  color: white;
+  padding: 14px 22px;
+  width: max-content;
+  max-width: 95vw;
+  box-shadow: 0 6px 26px #16342d20;
+}
+#notice.bad {
+  background: #a22a21;
+}
+#conninfo {
+  background: var(--soft);
+  border: none;
+  padding: 16px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+#widgets {
+  margin-top: 10px;
+}
+#widgets > div,
+#panelslots > div {
+  padding: 10px 12px 13px;
+  background: var(--bg);
+  margin-top: 9px;
+  border-radius: 12px;
+}
+#widgets label,
+#panelslots label {
+  margin-top: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+#fwbtn,
+#restorebtn,
+#dlbtn,
+#rawsave {
+  background: var(--accent) !important;
+  color: white !important;
+}
+fieldset div:has(> input[type='file']) {
+  flex-wrap: wrap;
+}
+input[type='file'] {
+  min-width: 160px;
+}
+dialog {
+  padding: 12px;
+  background: #263334;
+  border: 0;
+  border-radius: 14px;
+  max-width: 96vw;
+  max-height: 95vh;
+}
+dialog::backdrop {
+  background: #102827c9;
+}
+dialog img {
+  max-height: 86vh;
+  object-fit: contain;
+}
+dialog button {
+  position: absolute;
+  right: 1px;
+  top: 1px;
+  font-size: 22px;
+}
+@media (max-width: 1000px) {
+  main {
+    grid-template-columns: 185px minmax(0, 1fr);
+  }
+  #context {
+    grid-column: 2;
+    margin-top: 0;
+    position: static;
+  }
+  #zoom {
+    max-width: 450px;
+    margin: auto;
+  }
+}
+@media (max-width: 720px) {
+  .bar,
+  main {
+    width: calc(100% - 32px);
+  }
+  .bar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  header .bar {
+    padding: 10px 0 14px;
+  }
+  .brand {
+    font-size: 19px;
+  }
+  .brand svg {
+    width: 32px;
+    height: 32px;
+  }
+  #board {
+    width: 100%;
+    max-width: none;
+  }
+  main {
+    display: block;
+    padding-top: 16px;
+  }
+  aside {
+    position: static;
+  }
+  #device,
+  nav {
+    display: none;
+  }
+  #pagenav {
+    display: block;
+    color: var(--accent);
+    font-weight: 650;
+    margin-bottom: 18px;
+  }
+  h2 {
+    font-size: 26px;
+    margin-bottom: 14px;
+  }
+  fieldset {
+    padding: 17px 16px 20px;
+    border-radius: 14px;
+  }
+  .row,
+  .row3 {
+    gap: 0 10px;
+  }
+  input,
+  select {
+    font-size: 16px;
+    padding-inline: 8px;
+  }
+  button {
+    padding-inline: 10px;
+  }
+  footer .bar {
+    min-height: 66px;
+  }
+  #save {
+    padding: 10px 13px;
+    font-size: 14px;
+  }
+  #save svg {
+    display: none;
+  }
+  #change {
+    max-width: 34%;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  #change:before {
+    display: none;
+  }
+  #discard {
+    font-size: 14px;
+    padding-inline: 4px;
+  }
+  #context {
+    margin-top: 18px;
+  }
+  #widgets > div,
+  #panelslots > div {
+    padding: 6px;
+  }
+  #widgets select,
+  #panelslots select {
+    font-size: 14px;
+  }
+  .fp-mid {
+    font-size: 18px;
+  }
+  .row3 {
+    grid-template-columns: 1fr 1fr;
+  }
+  #fontprev {
+    padding: 12px;
+    gap: 4px 12px;
+  }
+  label {
+    font-size: 13px;
+  }
+  #fonthint {
+    font-size: 12px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  body {
+    --panel: #182827;
+    --base: #11201f;
+    --edge: #334745;
+    --ink: #ecf3f0;
+    --muted: #afc6bf;
+    --bg: #101d1d;
+    --soft: #263e3b;
+    --accent: #72d7c1;
+  }
+  #save,
+  .segments button[aria-pressed='true'],
+  #fwbtn,
+  #restorebtn,
+  #dlbtn,
+  #rawsave {
+    color: #0d2723 !important;
+  }
+  .brand svg path {
+    stroke: #182827;
+  }
+  input,
+  select,
+  textarea {
+    border-color: #435955 !important;
+  }
+}
+
+.titlewrap {
+  position: relative;
+  border-radius: 16px;
+  background: linear-gradient(105deg, #d8ece5, #dfefef);
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 18px;
+  min-height: 82px;
+}
+.titlewrap:has(#headingart[hidden]) {
+  background: none;
+  min-height: 40px;
+}
+.titlewrap h2 {
+  margin: 0 22px;
+  color: #143f39;
+}
+.titlewrap:has(#headingart[hidden]) h2 {
+  color: var(--ink);
+  margin: 0;
+}
+#headingart {
+  position: absolute;
+  bottom: -2px;
+  inset-inline-end: 0;
+  width: min(55%, 264px);
+  z-index: -1;
+}
+.land {
+  width: 100%;
+  display: block;
+}
+[dir='rtl'] .land {
+  transform: scaleX(-1);
+}
+.switchrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  padding-top: 14px;
+  margin-top: 16px;
+  border-top: 1px solid var(--edge);
+}
+.switchrow label {
+  margin: 0;
+}
+.switchrow .segments {
+  width: 48%;
+}
+#context {
+  margin-top: 0;
+}
+#widgets select {
+  background: var(--panel);
+}
+@media (max-width: 720px) {
+  #pagenav {
+    display: none;
+  }
+  aside {
+    margin: 0 -16px 16px;
+  }
+  nav {
+    display: flex;
+    overflow: auto;
+    gap: 4px;
+    padding: 0 16px 7px;
+    scrollbar-width: thin;
+    scrollbar-color: #a2beb3 transparent;
+  }
+  nav button {
+    font-size: 14px;
+    flex: none;
+    min-height: 40px;
+    gap: 7px;
+    white-space: nowrap;
+  }
+  nav button:last-child {
+    margin-top: 0;
+  }
+  nav svg {
+    width: 17px;
+    height: 17px;
+  }
+  main {
+    padding-top: 10px;
+  }
+  .titlewrap {
+    min-height: 63px;
+    margin-bottom: 12px;
+  }
+  .titlewrap:has(#headingart[hidden]) {
+    min-height: 0;
+  }
+  .titlewrap h2 {
+    margin-inline: 16px;
+  }
+  #headingart {
+    width: min(62%, 195px);
+  }
+  .switchrow .segments {
+    width: 51%;
+  }
+  #board {
+    min-height: 40px;
+  }
+  .row:has(#s_fastbox:not([style*='display:none'])) > div:has(#s_fast) {
+    grid-column: span 2;
+  }
+  .row:has(#s_font_small) > div:has(#s_dark) {
+    grid-column: span 2;
+  }
+}
+
+.segments button {
+  transition: none;
+}
+button[aria-current] {
+  transition: none;
+}
+
+#zoom canvas,
+dialog canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  max-height: 55vh;
+}
+dialog canvas {
+  max-height: 85vh;
+}
+dialog {
+  width: min(95vw, 1200px);
+}
+#pocket {
+  display: none;
+}
+#livebox small {
+  text-align: center;
+}
+#livebox summary {
+  font-weight: 650;
+  cursor: pointer;
+  color: var(--accent);
+  padding: 8px 0;
+}
+@media (max-width: 1000px) {
+  #pocket {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg);
+    margin: 0 0 10px;
+    padding: 3px 0 6px;
+  }
+  #pocket canvas {
+    max-height: 26vh;
+  }
+  #pocket small {
+    display: none;
+  }
+  #pocket summary {
+    font-size: 14px;
+    padding: 7px 0;
+    color: var(--accent);
+    font-weight: bold;
+    cursor: pointer;
+  }
+  #context h3:nth-of-type(2) {
+    display: none;
+  }
+}
+
+#board {
+  padding: 6px 10px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+#status {
+  overflow-wrap: anywhere;
+}
+#context dl {
+  margin: 0;
+}
+#context h3:first-child {
+  margin-top: 0;
+}
+input,
+select,
+textarea {
+  scroll-margin-top: 36vh;
+}
+#notice {
+  pointer-events: none;
+}
+#form fieldset[hidden] {
+  display: none !important;
+}
+@media (max-width: 420px) {
+  footer .bar {
+    gap: 2px;
+  }
+  #save {
+    padding: 10px 7px;
+    font-size: 13px;
+  }
+  #change {
+    max-width: 28%;
+  }
+}
+</style>
 </head>
 <body>
 <h1>&#x26C5; Weather Display Setup</h1>
@@ -840,7 +1656,8 @@ function selectOrAppend(sel, v) {
   }
   sel.value = v;
 }
-function setStatus(cls, msg) { const st = el('status'); st.className = cls; st.textContent = msg; }
+let saving = false;
+function setStatus(cls, msg) { const st = el('status'); st.className = cls; st.textContent = msg; st.scrollIntoView({block:"nearest"}); }
 
 function buildWidgetSelects() {
   const box = el('widgets');
@@ -1062,6 +1879,8 @@ function validateWidgets() {
 }
 
 async function save(body) {
+  if (saving) return;
+  saving = true;
   el('save').disabled = true;
   try {
     const r = await fetch('/config', { method: 'POST', body,
@@ -1071,11 +1890,11 @@ async function save(body) {
       setStatus('ok', t('Saved! The display is restarting with the new settings. If you changed the WiFi network, reconnect to that network to reach it again.'));
     } else {
       setStatus('err', t('Not saved:') + ' ' + (j.error ?? t('unknown error')));
-      el('save').disabled = false;
+      saving = false; el('save').disabled = false;
     }
   } catch (e) {
     setStatus('err', t('Request failed:') + ' ' + e.message);
-    el('save').disabled = false;
+    saving = false; el('save').disabled = false;
   }
 }
 
@@ -1096,6 +1915,7 @@ async function detectLocation() {
     el('l_lon').value = (+lon).toFixed(4);
     if (city && !el('l_city').value) el('l_city').value = city;
     applyCoverage();
+    el('l_city').dispatchEvent(new Event('input', {bubbles:true}));
     setStatus('ok', note);
   };
   try {
@@ -1164,6 +1984,7 @@ async function pollScan() {
         }
         b.addEventListener('click', () => {
           el('w_ssid').value = n.ssid;
+        el('w_ssid').dispatchEvent(new Event('input', {bubbles:true}));
           staticForNetwork();
           if (n.open) { el('w_pass').value = ''; }
           else { el('w_pass').focus(); }
@@ -1571,7 +2392,7 @@ fetch('/config', { headers: { 'X-Requested-With': 'WeatherEPD' } })
   .then(raw => infoLoaded.then(() => {
     el('raw').value = raw;
     cfg = JSON.parse(stripComments(raw) || '{}');
-    if (!cfg || typeof cfg !== 'object') cfg = {};
+    if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) throw Error('Invalid configuration');
     // A Hebrew build shows heat stress where the dew point was unless the
     // config places the widget itself (settings.cpp does the same on the
     // device); show the picker the way the panel will come up, so that a
@@ -1590,7 +2411,347 @@ fetch('/config', { headers: { 'X-Requested-With': 'WeatherEPD' } })
     applyRegion();
     applyCoverage();
     setStatus('err', t('Failed to load current config:') + ' ' + e.message);
-  }));
+    // Keep recovery tools accessible without letting defaults overwrite a failed read.
+    el('form').inert = true;
+    el('save').disabled = true;
+    el('form').addEventListener('submit', event => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+    return false;
+  })).then(loaded => {
+    if (loaded !== false) setupPortal();
+  });
+
+function setupPortal() {
+  const q = (s) => document.querySelector(s),
+    all = (s) => Array.from(document.querySelectorAll(s));
+  const tr = (en, he) => (LANG === 'he' ? he : en);
+  const savedRaw = el('raw').value,
+    initial = JSON.stringify(cfg);
+  let baseline;
+  const glyphs = {
+    display: 'M2 4h20v14H2zM8 21h8M12 18v3',
+    widgets: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+    network: 'M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0M12 20h.1',
+    schedule: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2',
+    sources: 'M6 18a4.5 4.5 0 0 1 0-9 6.5 6.5 0 0 1 12 1 4 4 0 1 1 0 8z',
+    system: 'M3 12h4l3-8 4 16 3-8h4',
+    pin: 'M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13zM15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+    save: 'M4 12l5 5L20 6',
+    back: 'M4 10h10a6 6 0 0 1 0 12M9 5l-5 5 5 5',
+  };
+  function icon(id) {
+    return (
+      '<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="' +
+      glyphs[id] +
+      '"/></svg>'
+    );
+  }
+  const names = {
+    display: tr('Display', 'תצוגה'),
+    widgets: tr(
+      homeTiles ? 'Home tiles' : graphChoice ? 'Readings' : 'Widgets',
+      homeTiles ? 'אריחים' : 'יישומונים',
+    ),
+    schedule: tr('Time & schedule', 'זמן ותזמון'),
+    network: tr('Wi-Fi', 'רשת אלחוטית'),
+    pin: tr('Location', 'מיקום'),
+    sources: tr('Weather sources', 'מקורות נתונים'),
+    system: tr('Device tools', 'כלי המכשיר'),
+  };
+  function note(cls, text) {
+    const n = el('notice');
+    n.className = cls;
+    n.textContent = text;
+    n.hidden = false;
+    clearTimeout(n.timer);
+    n.timer = setTimeout(() => (n.hidden = true), 5000);
+  }
+  function state() {
+    return JSON.stringify(all('#form input,#form select,#raw').map((v) => [v.id, v.value]));
+  }
+  function watch() {
+    const dirty = state() !== baseline;
+    el('discard').disabled = !dirty;
+    el('save').disabled = saving || (!dirty && !!savedRaw.trim() && savedRaw.trim() !== '{}');
+    el('change').textContent = dirty
+      ? tr('Unsaved changes', 'שינויים שלא נשמרו')
+      : tr('No pending changes', 'אין שינויים');
+    el('change').classList.toggle('due', dirty);
+    if (!dirty) el('change').title = '';
+    const fmt = (h) => String(h).padStart(2, '0') + ':00';
+    el('recur').textContent = el('s_dur').value + ' ' + tr('min', 'דק׳');
+    el('town').textContent = el('l_city').value || '—';
+    el('period').textContent =
+      el('s_wake').value === el('s_bed').value
+        ? tr('All day', 'כל היום')
+        : fmt(el('s_wake').value) + ' – ' + fmt(el('s_bed').value);
+    el('window').textContent = el('s_graph').value + ' ' + tr('hours', 'שעות');
+    for (const b of all('.segments button'))
+      b.setAttribute('aria-pressed', b.parentElement.previousElementSibling.value === b.value);
+  }
+  function openSection(id) {
+    if (el('pocket')) el('pocket').hidden = !['display', 'widgets', 'pin'].includes(id);
+    all('[data-page]').forEach((e) => (e.hidden = e.dataset.page !== id || e.dataset.omit === 'true'));
+    all('#nav button').forEach((b) => b.setAttribute('aria-current', b.value === id ? 'page' : 'false'));
+    el('pageTitle').textContent = names[id];
+    el('headingart').hidden = id !== 'display';
+    el('notice').hidden = true;
+    el('pagenav').value = id;
+    q('nav [aria-current=page]').scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    window.scrollTo(0, 0);
+  }
+  const [wifi, loc, time, shabbat, sched, api, widgets, backup, fw, diag] = [
+    'w_ssid',
+    'l_city',
+    't_clock',
+    'h_show',
+    's_graph',
+    'a_ua',
+    'widgets',
+    'restorebtn',
+    'fwbtn',
+    'diag',
+  ].map((id) => el(id).closest('fieldset'));
+  const form = el('form');
+  document.title = tr('Weather Display · Setup', 'הגדרת תצוגת מזג האוויר');
+  q('h1').remove();
+  document.body.insertAdjacentHTML(
+    'afterbegin',
+    '<header><div class="bar"><div class="brand"><svg viewBox="0 0 44 40" width="40" height="40"><circle cx="27" cy="14" r="11" fill="#ffb431"/><path d="M11 35a9 9 0 010-18 12 12 0 0123 4 7 7 0 010 14z" fill="#12685e" stroke="#fff" stroke-width="2"/></svg><b>' +
+      tr('Weather Display', 'תצוגת מזג האוויר') +
+      '</b></div><bdi id="board"></bdi></div></header><main><aside><nav id="nav"></nav><select id="pagenav" aria-label="Settings section"></select></aside><article><h2 id="pageTitle"></h2></article><div id="context"></div></main><footer><div class="bar"><span id="change"></span><button id="discard">' +
+      tr('Discard', 'ביטול') +
+      '</button></div></footer><div hidden role="status" id="notice"></div>',
+  );
+  el('board').textContent = info.board || info.target || 'ESP32';
+  const article = q('article');
+  article.append(el('status'), form, diag, backup, fw, el('advtoggle'), el('advbox'));
+  const saveBtn = el('save');
+  saveBtn.setAttribute('form', 'form');
+  q('footer .bar').append(saveBtn);
+  saveBtn.innerHTML = icon('save') + tr('Save &amp; restart', 'שמירה והפעלה מחדש');
+  for (const [key, title] of Object.entries(names)) {
+    let b = document.createElement('button');
+    b.innerHTML = icon(key) + '<span>' + title + '</span>';
+    b.value = key;
+    b.onclick = () => openSection(key);
+    el('nav').append(b);
+    el('pagenav').add(new Option(title, key));
+  }
+  el('pagenav').onchange = (e) => openSection(e.target.value);
+  function group(target, title) {
+    let f = document.createElement('fieldset');
+    f.innerHTML = '<legend>' + title + '</legend>';
+    target.prepend(f);
+    return f;
+  }
+  function move(target, ids) {
+    let row = document.createElement('div');
+    row.className = 'row';
+    target.append(row);
+    for (const id of ids) row.append(el(id).parentElement);
+  }
+  const look = group(form, tr('Appearance', 'מראה')),
+    chart = group(form, tr('Forecast & graph', 'תחזית וגרף'));
+  move(chart, ['s_graph', 's_fdays', 's_dew']);
+  move(look, ['s_dark', 's_fast', 's_font', 's_font_small']);
+  look.append(el('fasthint'), el('fontprev'), el('fonthint'));
+  el('fixednote').hidden = true;
+  if (graphChoice) {
+    el('s_dew').parentElement.hidden = true;
+    chart.append(el('graphbox'));
+  }
+  if (homeTiles || (!fastE6 && !graphChoice && fixedLayout)) look.dataset.omit = 'true';
+  widgets.querySelector('legend').textContent = tr(
+    homeTiles ? 'Left to right' : graphChoice ? 'Reading order' : 'Widget positions',
+    'מיקום היישומונים',
+  );
+  if (graphChoice) {
+    chart.append(el('s_dark').parentElement);
+    look.dataset.omit = 'true';
+    el('graphbox')
+      .querySelectorAll('.hint')
+      .forEach((e) => (e.hidden = true));
+    el('graphbox').insertAdjacentHTML(
+      'beforeend',
+      '<div class="hint">Faster refresh takes about 15–20 seconds. Every tenth update uses the normal waveform to clear the panel.</div>',
+    );
+  }
+  if (!fixedLayout) {
+    el('s_font_small').previousElementSibling.textContent = tr('Small text font', 'גופן לטקסט קטן');
+    el('s_font').previousElementSibling.textContent = tr('Main font', 'גופן ראשי');
+  }
+  if (fastE6)
+    el('fasthint').textContent = tr(
+      'Faster refresh takes about 18 seconds at room temperature. Every tenth refresh runs at normal speed.',
+      'רענון מהיר נמשך כ־18 שניות בטמפרטורת החדר. כל רענון עשירי מתבצע במהירות רגילה.',
+    );
+  if (!graphChoice) {
+    const curve = el('s_dew').parentElement;
+    chart.append(curve);
+    curve.classList.add('switchrow');
+  }
+  if (!fixedLayout) {
+    widgets.insertBefore(el('s_wrows').parentElement, widgets.children[1]);
+    el('widgets').previousElementSibling.textContent = tr(
+      'Each pair matches the left and right sides of your screen. Picking a widget already in use swaps the two positions.',
+      'כל זוג מתאים לצד שמאל ולצד ימין במסך. בחירת יישומון שכבר מוצג תחליף את המיקומים.',
+    );
+    el('widgets').dir = 'ltr';
+    el('s_wrows').parentElement.classList.add('switchrow');
+  }
+  if (graphChoice) {
+    el('panelhint').textContent = 'Eight readings shown in two rows of four in landscape mode.';
+    all('#panelslots label').forEach((l, i) => (l.textContent = 'Reading ' + (i + 1)));
+  }
+  if (homeTiles) el('panelslots').className = 'row3';
+  for (const id of ['s_fdays', 's_wrows', 's_dark', 's_dew']) {
+    const sel = el(id),
+      seg = document.createElement('div');
+    seg.className = 'segments';
+    sel.after(seg);
+    sel.hidden = true;
+    for (const opt of sel.options) {
+      let b = document.createElement('button');
+      b.type = 'button';
+      b.value = opt.value;
+      b.textContent =
+        id === 's_dark'
+          ? tr(['Light', 'Dark'][opt.value], ['בהיר', 'כהה'][opt.value])
+          : id === 's_dew'
+            ? tr(['Off', 'On'][opt.value], ['כבוי', 'פעיל'][opt.value])
+            : opt.value;
+      b.onclick = () => {
+        sel.value = b.value;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      seg.append(b);
+    }
+  }
+  if (!info.color && !fastE6 && !graphChoice) el('s_dark').parentElement.hidden = true;
+  if (info.short_panel) el('s_fdays').parentElement.hidden = true;
+  if (!homeTiles) el('s_dark').previousElementSibling.textContent = tr('Theme', 'ערכת נושא');
+  el('s_graph').previousElementSibling.textContent = tr('Graph length (hours)', 'משך הגרף בשעות');
+  el('fonthint').textContent = tr(
+    'Font samples use the fonts available on this browser.',
+    'הדוגמה משתמשת בגופנים הזמינים בדפדפן.',
+  );
+  el('fontprev').querySelector('.fp-mid').textContent = tr('Partly cloudy', 'מעונן חלקית');
+  el('fontprev').querySelector('.fp-small').textContent = tr(
+    'Humidity  68%     •     Wind  7 mph',
+    'לחות  68%   •   רוח  12 קמ״ש',
+  );
+  el('fontprev').querySelector('.fp-big').textContent = LANG === 'he' ? '27°' : '42°';
+  wifi.prepend(el('conninfo'));
+  wifi.prepend(wifi.querySelector('legend'));
+  api.querySelector('legend').textContent = tr('Providers & API keys', 'ספקים ומפתחות API');
+  const pages = {
+    display: [look, chart],
+    widgets: [widgets],
+    network: [wifi],
+    pin: [loc],
+    schedule: [time, shabbat, sched],
+    sources: [api],
+    system: [diag, fw, backup, el('advtoggle'), el('advbox')],
+  };
+  for (const [id, list] of Object.entries(pages)) for (const n of list) n.dataset.page = id;
+  for (const l of all('label')) {
+    const c = l.nextElementSibling;
+    if (!l.htmlFor && c) {
+      let input = c.matches('input,select') ? c : c.querySelector('input,select');
+      if (input) l.htmlFor = input.id;
+    }
+  }
+  const ctx = el('context');
+  ctx.innerHTML = '<h3>' + tr('Your settings', 'ההגדרות שלך') + '</h3><dl></dl>';
+  for (const [id, title] of [
+    ['town', names.pin],
+    ['recur', tr('Refresh', 'רענון')],
+    ['period', tr('Active hours', 'שעות פעילות')],
+    ['window', tr('Graph', 'גרף')],
+  ])
+    q('dl').insertAdjacentHTML(
+      'beforeend',
+      '<dt>' + title + '</dt><dd dir="auto" id="' + id + '"></dd>',
+    );
+  const art =
+    '<svg class="land" viewBox="0 0 260 90" fill="none" aria-hidden="true"><circle cx="182" cy="41" r="29" fill="#ffc252"/><path d="M12 91Q68 32 139 63T262 46V91" fill="#b7dad0"/><path d="M52 94Q154 86 198 57T274 41V96" fill="#74b7a8"/><path d="M133 93Q211 74 204 76T274 57V94" fill="#41887d"/><path d="M79 42a10 10 0 010-20 18 18 0 0134-1 12 12 0 010 21Z" fill="#fff"/><path d="M194 52a7 7 0 010-14 12 12 0 0123 0 8 8 0 010 14Z" fill="#fff"/></svg>';
+  const title = el('pageTitle');
+  title.insertAdjacentHTML('afterend', '<div id="headingart">' + art + '</div>');
+  let wrap = document.createElement('div');
+  wrap.className = 'titlewrap';
+  title.before(wrap);
+  wrap.append(title, el('headingart'));
+  // Restore the effective settings (including locale defaults) on discard.
+  const widgetBox = el(fixedLayout ? 'panelslots' : 'widgets');
+  let oldSlots = [];
+  function cache() {
+    oldSlots = Array.from(widgetBox.querySelectorAll('select')).map((s) => s.value);
+  }
+  cache();
+  widgetBox.addEventListener('change', (ev) => {
+    const s = ev.target,
+      i = Number(s.id.split('_')[1]),
+      j = oldSlots.indexOf(s.value);
+    if (s.value && j >= 0 && i !== j) {
+      el((fixedLayout ? 'pslot_' : 'slot_') + j).value = oldSlots[i];
+    }
+    cache();
+  });
+  form.addEventListener(
+    'submit',
+    (e) => {
+      if (el('raw').value !== savedRaw) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        openSection('system');
+        el('advbox').style.display = 'block';
+        note(
+          'bad',
+          tr('Save or discard your raw JSON edits first.', 'שמרו או בטלו את השינויים בעורך JSON.'),
+        );
+      }
+    },
+    true,
+  );
+  el('discard').onclick = () => {
+    cfg = JSON.parse(initial);
+    el('raw').value = savedRaw;
+    populate();
+    applyRegion();
+    applyCoverage();
+    cache();
+    baseline = state();
+    watch();
+    el('notice').hidden = true;
+  };
+  document.addEventListener('input', watch);
+  document.addEventListener('change', () => {
+    watch();
+    cache();
+  });
+  form.addEventListener(
+    'invalid',
+    (e) => {
+      if (!e.target.closest('[data-page]') || form.querySelector(':invalid') !== e.target) return;
+      openSection(e.target.closest('[data-page]').dataset.page);
+    },
+    true,
+  );
+  form.addEventListener(
+    'submit',
+    (e) => {
+      if (!e.defaultPrevented && validateWidgets()) openSection('widgets');
+    },
+    true,
+  );
+  baseline = state();
+  openSection(el('w_ssid').value ? 'display' : 'network');
+  watch();
+}
+
 </script>
 </body>
 </html>

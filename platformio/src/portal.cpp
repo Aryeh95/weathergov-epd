@@ -313,6 +313,13 @@ static void handleGetInfo()
   // the weather page can take the faster waveform (fast_refresh)
   doc["fast_e6"] = true;
 #endif
+#if defined(MULTICOLOR_DISPLAY)
+  doc["color"] = true;
+#elif defined(DISP_3C_B)
+  doc["red"] = true;
+#elif defined(DISP_BW_V1)
+  doc["short_panel"] = true;
+#endif
   doc["target"] = ownTarget();
   diagToJson(doc);
   // the locale compiled in, so the page can show its defaults (a Hebrew

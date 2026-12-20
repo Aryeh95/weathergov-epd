@@ -26,11 +26,13 @@ ROOT = os.path.normpath(os.path.join(HERE, ".."))
 PAGE = os.path.join(ROOT, "platformio", "data", "portal.html")
 
 BOARDS = {
-    "e1002": {"board": "Seeed reTerminal E1002", "target": "seeed_reterminal_e1002"},
+    "e1002": {"board": "Seeed reTerminal E1002", "target": "seeed_reterminal_e1002",
+              "fast_e6": True, "color": True},
     "709": {"board": "Seeed XIAO EE02, GDEB0709E01 1600x1200",
-            "target": "seeed_xiao_ee02_709", "layout": "fixed", "graphs": True},
+            "target": "seeed_xiao_ee02_709", "layout": "fixed", "graphs": True, "color": True},
     "426": {"board": "Seeed XIAO EE05, 4.26in 800x480", "target": "seeed_xiao_ee05",
             "layout": "fixed", "tiles": 3},
+    "red": {"board": "FireBeetle ESP32", "target": "dfrobot_firebeetle2_esp32e", "red": True},
     "ee04": {"board": "Seeed XIAO EE04 (TRMNL kit), 7.5in 800x480, greys",
              "target": "seeed_xiao_ee04_grey"},
 }
