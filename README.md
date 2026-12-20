@@ -279,10 +279,15 @@ Notes per board:
 
 ### Updates over WiFi
 
-After the first flash, updates go through the portal:
+Open **Device tools → Firmware update** on the display's setup page. For a device with an older portal, install a matching firmware file manually once to add online updates. First-time installation still requires a compatible partition table and bootloader.
 
-1. Build: `pio run -e <target>`.
-2. In the portal, under **Firmware update**, choose `.pio/build/<target>/firmware.bin` and tap **Upload & Install**. The portal shows the running build's commit and date.
+1. Choose **Stable**, **Beta** or **Development** and tap **Check for updates**. Only published releases matching your board, panel, layout, language and sensor appear. An empty channel has no downloads yet.
+2. Review the version and release notes. Save or discard any settings edits first, then tap **Download & install** and confirm. Your browser needs internet access and a connection to the display. Keep the page open until the device confirms the update.
+3. The browser transfers the image over the local network. The ESP32 verifies the release signature before activating the image. After restart, reopen setup to confirm the installed version. The device never checks or installs releases in the background.
+
+The [release guide](tools/release/README.md) lists all supported profiles. Published 7.5″ Seeed builds use four grey levels. FireBeetle 2 supports monochrome and black/white/red.
+
+**Manual upload** remains available for recovery and local builds. Choose a trusted matching application binary from [GitHub Releases](https://github.com/Aryeh95/weathergov-epd/releases) or build with `pio run -e <target>` and select `.pio/build/<target>/firmware.bin`. Tap **Upload & Install**. The manual path checks the board and panel but does not verify a release signature.
 
 The new image goes into a spare flash slot and takes effect only once it has been received and verified, so an interrupted upload leaves the running firmware alone. Every build records its target and panel, and the portal refuses a file built for another board or panel unless you tick **Install even if...**. The settings page is part of the firmware, so an update brings its own page and leaves the device's `config.json` as it is.
 

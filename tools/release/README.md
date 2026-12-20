@@ -1,0 +1,72 @@
+# Publishing firmware
+
+## Supported downloads
+
+The allowlist in [release.mjs](release.mjs) defines the 22 profiles. The workflow
+checks each binary's target, profile, public key, version and OTA slot size.
+An unsupported combination never falls back to a different display.
+
+| Hardware | Layout | Languages |
+| --- | --- | --- |
+| XIAO EE04 and reTerminal E1001 | 7.5″ four grey only | English and Hebrew |
+| reTerminal E1002 | 7.3″ dashboard or tiles | English and Hebrew |
+| XIAO EE02 | 7.09″ colour, normal rotation | English and Hebrew |
+| XIAO EE05 | 4.26″ standard or classic | English and Hebrew |
+| FireBeetle 2 ESP32-E | 7.5″ monochrome or black/white/red | English, each with BME280, SHT4x, BME680 or no sensor |
+
+One-bit Seeed 7.5″ builds remain available for local development only.
+A 7.5″ device running one of those builds needs a deliberate migration to the
+four-grey build. The portal never automatically changes its driver.
+A custom build with other compile-time choices may lose those customizations
+when installing stock firmware. Check the profile before updating.
+
+## Rehearse
+
+Pushes to `feat/online-ota` and manual runs of **Firmware releases** compile,
+stage, sign, and verify the complete set. They do not create a tag, release,
+or Pages deployment. The combined `firmware` artifact expires after seven days.
+Do not treat a test artifact as a published release.
+
+Run `node tools/portal_test.cjs` for the portal tests. To exercise the browser
+upload with real images, extract the **firmware** artifact to a temporary
+directory and run `node tools/release/replay.cjs /path/to/extracted/firmware`
+from the repository root. It uses the same browser dependencies and local
+fixtures as the portal tests. It checks all signatures and simulates the
+release host and device. It does not flash hardware.
+
+## Publish
+
+1. Check the rehearsal and test the intended firmware on hardware. Merge the
+   approved changes to `main`. Review the firmware and workflow changes before
+   allowing them to access the signing secret.
+2. Push a new version tag on a commit contained in `main`. Formats are
+   `v1.2.3`, `v1.2.3-beta.1` and `v1.2.3-dev.1`. Both suffixed formats create
+   public prereleases. Every version tag is an explicit publication request.
+3. Verify the GitHub Release has the application binaries and `manifest.json`.
+   Pages mirrors the two most recently created tagged releases per channel
+   from the latest 200 GitHub releases. Older files remain available manually.
+   The Pages source must be GitHub Actions and the github-pages environment
+   must allow the chosen tags. Retry the publish job after a deployment error.
+4. Check the [catalog](https://aryeh95.github.io/weathergov-epd/catalog.json)
+   from a phone, install on a test device, then reopen the portal to confirm
+   its version and saved settings. Use a regular Wi-Fi connection with internet
+   access if the setup hotspot blocks the phone's internet access.
+
+## Trust and recovery
+
+Keep the P-256 PKCS#8 PEM private key in the Actions secret `OTA_SIGNING_KEY`.
+The firmware embeds its public key from `public.der.b64` (base64 SPKI DER).
+The secret must match that file. Never put the private key into source,
+artifacts, build flags or logs. GitHub secrets cannot be read back. Losing the
+key requires a manual firmware update to establish a replacement trust key.
+Forks need their own pair, release host and repository links.
+
+The signature covers the UTF-8 prefix `WGEPD1\n<profile>\n<version>\n`
+(with actual line feeds) and the exact bytes of the OTA file, using
+ECDSA with SHA-256 and a DER signature. The catalog also lists each image's
+SHA-256 for manual checks. The device verifies online uploads before committing
+the spare partition. A signed older version can be installed deliberately.
+This does not enable Secure Boot or secure every route on the local portal.
+The existing manual upload remains a separate, unsigned recovery path. Only
+open setup on a trusted network. The online installer ignores the manual
+target override and refuses a low battery reading at portal startup.
