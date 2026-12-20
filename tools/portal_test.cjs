@@ -100,6 +100,31 @@ print(json.dumps(result))
       const id = ['709', '426'].includes(key) ? 'pslot_' : 'slot_';
       const slots = async () => Promise.all([0, 1].map((i) => page.inputValue('#' + id + i)));
       const old = await slots();
+      const pollen = page.locator('#' + id + '0 option[value=pollen]');
+      assert(await pollen.isDisabled());
+      assert(await page.isVisible('#pollen-note'));
+      await page.click('#pollen-note button');
+      assert(await page.evaluate(() => document.activeElement.id === 'a_pollen'));
+      await page.fill('#a_pollen', '  ');
+      assert(await pollen.isDisabled());
+      await page.fill('#a_pollen', 'example-key');
+      await go('widgets');
+      assert(await pollen.isEnabled());
+      assert(await page.isHidden('#pollen-note'));
+      await page.selectOption('#' + id + '0', 'pollen');
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      const withKey = await img();
+      await go('sources');
+      await page.fill('#a_pollen', '');
+      await go('widgets');
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      assert(await pollen.isDisabled());
+      assert.equal((await slots())[0], 'pollen');
+      assert(await page.isEnabled('#' + id + '0'));
+      assert.ok(withKey !== (await img()));
+      await page.click('#discard');
+      assert.deepEqual(await slots(), old);
+      assert(await pollen.isDisabled());
       if (id === 'slot_') {
         assert.match(await page.textContent('#slotbox_0 label'), / 1 /);
         assert.match(await page.textContent('#slotbox_11 label'), / 12 /);
@@ -134,6 +159,7 @@ print(json.dumps(result))
       assert.equal(posts.length, 1);
       assert.equal(posts[0].sleep.hourly_graph_max, 32);
       assert.equal(posts[0].custom, 'retained');
+      if (key === '709') assert.equal(posts[0].panel_slots[6], 'pollen');
       if (id === 'slot_') {
         assert.equal(posts[0].widget_positions[old[0]], 0);
         assert.equal(posts[0].widget_positions[old[1]], 1);
@@ -194,6 +220,19 @@ print(json.dumps(result))
     assert(await page.isDisabled('#exit'));
     assert.match(await page.textContent('#fwphase'), /Restarting/);
     assert.equal(posts.length, 0);
+    fixtures[key].raw = JSON.stringify({
+      wifi: { ssid: 'Example' }, api: { pollen_api_key: 'saved-key' },
+      widget_positions: { pollen: 0 },
+    });
+    await page.goto('http://weather.local/');
+    await page.click('#nav button[value=widgets]');
+    assert(await page.isHidden('#pollen-note'));
+    assert(await page.isEnabled('#slot_0 option[value=pollen]'));
+    await page.click('#nav button[value=sources]');
+    await page.fill('#a_pollen', '');
+    await page.click('#discard');
+    assert(await page.isEnabled('#slot_0 option[value=pollen]'));
+    assert.equal(await page.inputValue('#slot_0'), 'pollen');
     fixtures[key].raw = '{}';
     await page.goto('http://weather.local/');
     await page.waitForSelector('#w_ssid:visible');

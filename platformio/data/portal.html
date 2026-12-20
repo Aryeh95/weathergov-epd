@@ -882,6 +882,22 @@ textarea {
     max-width: 28%;
   }
 }
+#pollen-note {
+  background: var(--soft);
+  color: var(--ink);
+  padding: 10px 13px;
+  border-radius: 10px;
+  margin-block: 12px;
+  font-size: 14px;
+}
+#pollen-note button {
+  background: transparent;
+  color: var(--accent);
+  min-height: 36px;
+  padding: 0;
+  text-decoration: underline;
+}
+option[value="pollen"]:disabled, select.missing-key { color: var(--muted); }
 #fwprog {
   margin-top: 14px;
   padding: 12px 16px;
@@ -2612,6 +2628,7 @@ function setupPortal() {
     return JSON.stringify(all('#form input,#form select,#raw').map((v) => [v.id, v.value]));
   }
   function watch() {
+    updatePollen();
     repaint();
     const dirty = state() !== baseline;
     const canExit = !dirty && !!cfg.wifi?.ssid;
@@ -2838,10 +2855,44 @@ function setupPortal() {
   wrap.className = 'titlewrap';
   title.before(wrap);
   wrap.append(title, el('headingart'));
-  const repaint = mountPanel();
-  document.fonts?.addEventListener('loadingdone', () => repaint(true));
   // Restore the effective settings (including locale defaults) on discard.
   const widgetBox = el(fixedLayout ? 'panelslots' : 'widgets');
+  // The same Google key can also be used for current conditions. Only check
+  // presence here. API permissions are determined by Google on the device's request.
+  const pollenKey = el('a_pollen');
+  const pollenNote = document.createElement('div');
+  pollenNote.id = 'pollen-note';
+  const addKey = document.createElement('button');
+  addKey.type = 'button';
+  addKey.textContent = tr('Add Google API key', 'הוספת מפתח Google API');
+  addKey.onclick = () => {
+    openSection('sources');
+    pollenKey.focus({ preventScroll: true });
+    pollenKey.scrollIntoView({ block: 'center' });
+  };
+  pollenNote.append(
+    tr('Pollen requires a Google key with the Pollen API enabled. ',
+       'להצגת אבקנים נדרש מפתח Google עם Pollen API פעיל. '),
+    addKey,
+  );
+  widgetBox.before(pollenNote);
+  const pollenOptions = widgetBox.querySelectorAll('option[value="pollen"]');
+  function updatePollen() {
+    const available = !!pollenKey.value.trim();
+    pollenNote.hidden = available;
+    for (const option of pollenOptions) {
+      // Disable the option, not the picker. Keep saved positions intact,
+      // including the 7.09" layout's default pollen reading.
+      const picker = option.parentElement;
+      option.disabled = !available;
+      const label = available ? t('Pollen') : tr('Pollen (key required)', 'אבקנים (נדרש מפתח)');
+      if (option.text !== label) option.text = label;
+      picker.classList.toggle('missing-key', !available && option.selected);
+    }
+  }
+
+  const repaint = mountPanel();
+  document.fonts?.addEventListener('loadingdone', () => repaint(true));
   let oldSlots = [];
   function cache() {
     oldSlots = Array.from(widgetBox.querySelectorAll('select')).map((s) => s.value);
@@ -3013,7 +3064,9 @@ function setupPortal() {
       const slots = Array.from({ length: tile ? 3 : ed ? 8 : rows * 2 }, (_, i) =>
         el((fixedLayout ? 'p' : '') + 'slot_' + i),
       );
+      const hasPollenKey = !!pollenKey.value.trim();
       const hash = JSON.stringify([
+        hasPollenKey,
         clock24,
         h,
         rows,
@@ -3297,9 +3350,12 @@ function setupPortal() {
       function reading(s, x, y, w, height) {
         const k = s.value;
         if (!k) return;
-        const label =
-          k === 'indoor' ? 'Indoor' : k === 'sun' ? 'Sunrise / set' : s.selectedOptions[0].text;
-        const value = values[k] || '—';
+        const label = {
+          indoor: 'Indoor',
+          sun: 'Sunrise / set',
+          pollen: t('Pollen'),
+        }[k] || s.selectedOptions[0].text;
+        const value = k === 'pollen' && !hasPollenKey ? '—' : values[k] || '—';
         if (tile) {
           rect(x, y, w, height, '#00000012');
           text(label, x + w / 2, y + 16, 15, w - 6, 'center');
