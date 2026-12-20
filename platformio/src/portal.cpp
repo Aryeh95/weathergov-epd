@@ -313,6 +313,13 @@ static void handleGetInfo()
   // the weather page can take the faster waveform (fast_refresh)
   doc["fast_e6"] = true;
 #endif
+#if defined(MULTICOLOR_DISPLAY)
+  doc["color"] = true;
+#elif defined(DISP_3C_B)
+  doc["red"] = true;
+#elif defined(DISP_BW_V1)
+  doc["short_panel"] = true;
+#endif
   doc["target"] = ownTarget();
   diagToJson(doc);
   // the locale compiled in, so the page can show its defaults (a Hebrew
@@ -631,6 +638,18 @@ void runConfigPortal(bool forceAp)
   server.on("/config", HTTP_POST, handlePostConfig);
   server.on("/info", HTTP_GET, handleGetInfo);
   server.on("/scan", HTTP_GET, handleScan);
+  // Resume normal operation without saving a configuration or writing LittleFS.
+  server.on("/exit", HTTP_POST, []() {
+    if (!checkPortalHeader()) return;
+    if (restartAt || Update.isRunning())
+    {
+      server.send(409, "application/json", "{\"ok\":false,\"error\":\"Device busy\"}");
+      return;
+    }
+    lastActivity = millis();
+    server.send(200, "application/json", "{\"ok\":true}");
+    restartAt = millis() + 1500; // allow the reply to flush before leaving WiFi
+  });
   server.on("/update", HTTP_POST, handleUpdateFinish, handleUpdateUpload);
   server.onNotFound(handleNotFound);
   server.begin();
@@ -647,7 +666,7 @@ void runConfigPortal(bool forceAp)
 
     if (restartAt != 0 && millis() >= restartAt)
     {
-      Serial.println("[portal] configuration saved, restarting");
+      Serial.println("[portal] leaving setup, restarting");
       clearWifiErrMarker();
       killWiFi(); // leave the network before the restart: see killWiFi()
       esp_restart();

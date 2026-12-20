@@ -293,7 +293,7 @@ A device without WiFi settings starts its own hotspot and shows how to reach it 
 <table>
   <tr>
     <td width="50%" align="center"><img src="showcase/setup-screen.png" width="400" alt="The panel in setup mode" /></td>
-    <td width="50%" align="center"><img src="showcase/portal-setup.png" width="300" alt="The setup page: WiFi and location" /></td>
+    <td width="50%" align="center"><img src="showcase/portal-setup.png" width="300" alt="The WiFi setup page" /></td>
   </tr>
   <tr>
     <td align="center">The panel in setup mode</td>
@@ -303,7 +303,7 @@ A device without WiFi settings starts its own hotspot and shows how to reach it 
 
 1. On your phone, join **`WeatherEPD-Setup`** (password **`weatherepd`**).
 2. The setup page should open by itself. If it doesn't, browse to **http://192.168.4.1/**.
-3. Fill in the page:
+3. Swipe the row of sections on a phone to find each setting. Fill in the page:
    - **WiFi:** tap **Scan** to list networks, strongest first. 2.4 GHz only.
    - **Location:** tap **Detect my location**, or enter latitude and longitude.
    - **Time zone and formats:** dropdowns with live examples.
@@ -327,29 +327,34 @@ What the portal offers:
 - **Every setting**, in a form:
   - **WiFi** with a scan, and an optional static IP.
   - **Location** with phone GPS.
-  - **Time:** time zone, clock style and date format, each with a live example; in a Hebrew build, Shabbat and holiday times.
-  - **Schedule:** refresh interval, bed and wake hours, WiFi retry, how long to keep the last weather when offline, graph hours, forecast days, widget rows, light or dark theme, the dew point on the graph, and the fonts, with a live preview.
-  - **API:** the weather.gov contact, AirNow and Google keys, the local relay, and the sources for the forecast, air quality and current conditions.
-  - **Widgets:** a dropdown for each slot. On the 7.09" the eight readings, the hourly temperature curve (dew point, feels like, or temperature only), and refresh speed; on the 4.26" the three home tiles.
+  - **Time & schedule** for time zone, clock style, dates, refresh interval, active hours, WiFi retries and offline behaviour. Hebrew builds also show Shabbat and holiday settings.
+  - **Display** for graph length, forecast days, fonts, theme and refresh options where supported. The 7.09" panel has orientation and temperature curve settings.
+  - **Weather sources** for the weather.gov contact, AirNow and Google keys, local relay and data providers.
+  - **Widgets** for five or six rows of readings. Selecting a widget already in use swaps the two positions. The 7.09" panel has eight readings and the tile layout has three home tiles. To select **Pollen**, enter a Google key with the Pollen API enabled under **Weather sources**. Removing the key keeps your widget placement.
+
+The page loads the device's saved settings. The browser draws an approximate preview with sample weather and available fonts. Tap the preview to enlarge it. Changes stay in the browser until **Save & Restart**. **Discard** returns to the settings loaded when the page opened. With no pending changes, **Exit & restart** resumes normal operation without writing the settings. The countdown estimates the time left since the last device request. Editing locally does not reset it.
+
+**Device tools** includes the following options.
+
 - **Backup & Restore:** download the settings as a JSON file, or restore a saved one.
 - **A raw JSON editor** for the rest (battery thresholds, NTP servers, portal options). Saves are checked on the device and keep a backup (`config.bak`).
 - **Diagnostics:** what the display did on its last wake and on the last one that failed: the result, how long WiFi, the weather requests and the screen took, the battery voltage and the WiFi signal.
-- **Firmware update** ([above](#updates-over-wifi)).
+- **Firmware update** ([above](#updates-over-wifi)). The progress bar tracks the transfer. At 100%, wait for the device to confirm the update before closing the portal.
 
 <table>
   <tr>
-    <td width="33%" align="center"><img src="showcase/portal-schedule.png" width="260" alt="Portal: schedule, theme and fonts" /></td>
+    <td width="33%" align="center"><img src="showcase/portal-schedule.png" width="260" alt="Portal display settings and live preview" /></td>
     <td width="33%" align="center"><img src="showcase/portal-widgets.png" width="260" alt="Portal: widget slots" /></td>
-    <td width="33%" align="center"><img src="showcase/portal-update-diag.png" width="260" alt="Portal: firmware update and diagnostics" /></td>
+    <td width="33%" align="center"><img src="showcase/portal-update-diag.png" width="260" alt="Portal device tools and diagnostics" /></td>
   </tr>
   <tr>
-    <td align="center">Schedule, theme and fonts</td>
+    <td align="center">Display and live preview</td>
     <td align="center">Widget slots</td>
-    <td align="center">Firmware update and diagnostics</td>
+    <td align="center">Device tools and diagnostics</td>
   </tr>
 </table>
 
-The screenshots come from `python tools/portal_preview.py`, which serves the real page on a PC with made-up device answers.
+Try the page locally with `python tools/portal_preview.py --board=ee04`. It serves the firmware page with simulated device responses and discards saves. Run `node tools/portal_test.cjs` from the repository root with Python, Playwright Core (`playwright-core`) and Chrome, Chromium or Edge installed to check mobile and desktop settings flows.
 
 ## Configuration reference (config.json)
 

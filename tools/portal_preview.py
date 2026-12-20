@@ -2,7 +2,7 @@
 """Serve the setup portal's page on a PC, with made-up device answers, to
 look at it or take its screenshots for the README.
 
-    python tools/portal_preview.py [port] [--board=e1002|709|426|ee04]
+    python tools/portal_preview.py [port] [--board=e1002|709|426|ee04|red]
                                    [--locale=en_US|he_IL|pl_PL]
     then open http://127.0.0.1:8770/
 
@@ -14,9 +14,9 @@ setup mode, /scan lists made-up networks, and saves are answered "ok"
 without storing anything.
 
     python tools/portal_preview.py --shots [--out=FILE]
-writes the whole page as one tall picture (default portal-full.png here)
+captures the opening section (default portal-full.png here)
 with Microsoft Edge or Chrome in headless mode, 500 px wide at 2x, in the
-light theme. The README's showcase/portal-*.png are cut from it.
+light theme.
 """
 import json, os, re, shutil, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -26,11 +26,13 @@ ROOT = os.path.normpath(os.path.join(HERE, ".."))
 PAGE = os.path.join(ROOT, "platformio", "data", "portal.html")
 
 BOARDS = {
-    "e1002": {"board": "Seeed reTerminal E1002", "target": "seeed_reterminal_e1002"},
+    "e1002": {"board": "Seeed reTerminal E1002", "target": "seeed_reterminal_e1002",
+              "fast_e6": True, "color": True},
     "709": {"board": "Seeed XIAO EE02, GDEB0709E01 1600x1200",
-            "target": "seeed_xiao_ee02_709", "layout": "fixed", "graphs": True},
+            "target": "seeed_xiao_ee02_709", "layout": "fixed", "graphs": True, "color": True},
     "426": {"board": "Seeed XIAO EE05, 4.26in 800x480", "target": "seeed_xiao_ee05",
             "layout": "fixed", "tiles": 3},
+    "red": {"board": "FireBeetle ESP32", "target": "dfrobot_firebeetle2_esp32e", "red": True},
     "ee04": {"board": "Seeed XIAO EE04 (TRMNL kit), 7.5in 800x480, greys",
              "target": "seeed_xiao_ee04_grey"},
 }
@@ -126,13 +128,13 @@ def browser():
 
 
 def shots(port, full):
-    """The whole page as one tall picture."""
+    """Capture the opening section."""
     from PIL import Image
     exe = browser()
     full = os.path.abspath(full)
     # 500 px: a Windows browser window cannot be narrower, even headless, so
     # a narrower capture only cuts the page's right edge off
-    w, h = 500, 9000
+    w, h = 500, 980
     # a throwaway profile: with the browser already open, a headless call on
     # the usual profile hands the page to it and writes nothing
     import tempfile

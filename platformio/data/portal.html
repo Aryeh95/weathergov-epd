@@ -35,7 +35,7 @@
   .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 0.8rem; }
   button { padding: 0.6rem 1.2rem; border: 0; border-radius: 8px;
            font-size: 1rem; cursor: pointer; }
-  #save { background: #2563eb; color: #fff; width: 100%; margin: 0.4rem 0; }
+  #exit, #save { background: #2563eb; color: #fff; width: 100%; margin: 0.4rem 0; }
   #save:disabled { opacity: 0.5; }
   #locbtn { background: #0891b2; color: #fff; font-size: 0.85rem;
             padding: 0.45rem 0.9rem; margin-top: 0.6rem; }
@@ -57,6 +57,896 @@
   [dir=rtl] input[type=number] { text-align: end; }
   [dir=rtl] #l_city { direction: rtl; }
   [dir=rtl] .scanitem { text-align: right !important; }
+</style>
+<style>
+body {
+  --ink: #162f35;
+  --muted: #536b71;
+  --soft: #ebf5f1;
+  --panel: #fff;
+  --edge: #dce4e1;
+  --accent: #08675c;
+  --bg: #f6f7f3;
+  --base: #fff;
+  margin: 0;
+  max-width: none;
+  padding: 0 0 100px;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    15px/1.5 'Segoe UI',
+    Arial,
+    sans-serif;
+}
+* {
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+header,
+footer {
+  background: var(--panel);
+  border-block-end: 1px solid var(--edge);
+}
+.bar,
+main {
+  width: min(1210px, 94%);
+  margin: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.bar {
+  justify-content: space-between;
+  min-height: 78px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 21px;
+  letter-spacing: -0.6px;
+}
+.brand span {
+  font-size: 12px;
+  font-weight: 600;
+  background: #fff1cd;
+  color: #815716;
+  letter-spacing: 0;
+  padding: 3px 9px;
+  border-radius: 6px;
+}
+#board {
+  width: auto;
+  max-width: 48%;
+  font-size: 14px;
+  color: var(--ink);
+  font-weight: 600;
+  padding-inline: 12px 28px;
+  background: var(--bg);
+}
+main {
+  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) minmax(260px, 30%);
+  gap: clamp(16px, 2.65vw, 38px);
+  padding-top: 36px;
+}
+aside,
+#context {
+  position: sticky;
+  top: 22px;
+}
+#device {
+  display: grid;
+  gap: 3px;
+  padding: 8px 14px 25px;
+  font-weight: 650;
+  font-size: 17px;
+}
+small {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  min-height: 43px;
+  border-radius: 9px;
+  color: var(--ink);
+  transition:
+    background 0.14s,
+    border-color 0.15s;
+}
+button {
+  font-weight: 600;
+  background: var(--soft);
+  color: var(--accent);
+  padding: 9px 15px;
+}
+button:hover {
+  filter: brightness(0.95);
+}
+button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+input,
+select,
+textarea {
+  border: 1px solid #c8d5d3;
+  background: var(--base);
+  padding: 9px 11px;
+  max-width: 100%;
+}
+input[type='checkbox'] {
+  min-height: 0;
+  accent-color: var(--accent);
+}
+textarea {
+  font:
+    13px/1.5 Consolas,
+    monospace;
+}
+:focus-visible {
+  outline: 3px solid #15978055;
+  outline-offset: 2px;
+}
+nav {
+  display: grid;
+  gap: 5px;
+}
+nav button {
+  background: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  min-height: 46px;
+  text-align: start;
+}
+nav button:hover {
+  background: var(--panel);
+}
+nav button[aria-current='page'] {
+  background: #dceee7;
+  color: #065f52;
+  font-weight: 650;
+}
+nav button:last-child {
+  margin-top: 14px;
+}
+#pagenav {
+  display: none;
+}
+h2 {
+  margin: 0 0 22px;
+  font-size: 32px;
+  line-height: 1.15;
+  letter-spacing: -1.1px;
+  font-weight: 650;
+}
+fieldset,
+#advbox {
+  border: 1px solid var(--edge) !important;
+  background: var(--panel) !important;
+  min-inline-size: 0;
+  padding: 22px 24px 25px;
+  border-radius: 16px;
+  margin: 0 0 18px;
+  box-shadow: 0 2px 3px #17333604;
+  overflow-wrap: anywhere;
+}
+legend {
+  float: inline-start;
+  width: 100%;
+  font-size: 19px;
+  letter-spacing: -0.4px;
+  font-weight: 650;
+  margin: 0 0 6px;
+  padding: 0;
+}
+legend + * {
+  clear: both;
+}
+label {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 14px 0 7px;
+}
+.row,
+.row3 {
+  gap: 2px 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.row3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.hint,
+#context small {
+  opacity: 1;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+  display: block;
+  margin: 9px 0 0;
+}
+.hint {
+  max-width: 70ch;
+}
+a,
+.toggle {
+  color: var(--accent);
+}
+.toggle {
+  background: var(--soft);
+  text-align: start;
+  font-size: 14px;
+  padding: 10px 14px;
+  white-space: normal;
+}
+.segments {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 4px;
+  display: flex;
+  gap: 4px;
+  border: 1px solid var(--edge);
+}
+.segments button {
+  flex: 1;
+  padding: 5px 4px;
+  font-size: 14px;
+  background: none;
+  color: var(--muted);
+  min-height: 34px;
+  border-radius: 7px;
+}
+.segments button[aria-pressed='true'] {
+  color: white;
+  background: var(--accent);
+  box-shadow: 0 1px 3px #1a524528;
+}
+#fontprev {
+  border: none !important;
+  background: var(--bg);
+  color: var(--ink);
+  margin-top: 19px;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 17px;
+  border-radius: 12px;
+}
+#fontprev .fp-big {
+  grid-row: span 2;
+  font-size: 44px;
+  font-weight: 500;
+}
+#fontprev .fp-small {
+  color: var(--muted);
+}
+#context {
+  margin-top: 60px;
+  padding: 20px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+}
+h3 {
+  font-size: 16px;
+  margin: 0 0 15px;
+}
+#context h3:nth-of-type(2) {
+  border-top: 1px solid var(--edge);
+  padding-top: 20px;
+  margin: 20px 0 10px;
+}
+#zoom {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  background: #263334;
+  border-radius: 11px;
+  box-shadow: 0 4px 8px #153b3720;
+  cursor: zoom-in;
+}
+img {
+  width: 100%;
+  display: block;
+}
+#zoom img {
+  border-radius: 3px;
+}
+#context small:first-of-type {
+  text-align: center;
+  font-size: 12px;
+}
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  font-size: 14px;
+  margin: 8px 0 17px;
+}
+dt {
+  color: var(--muted);
+}
+dd {
+  margin: 0;
+  justify-self: end;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#context small:last-child {
+  padding: 11px 14px;
+  background: var(--soft);
+  border-radius: 9px;
+}
+footer {
+  position: fixed;
+  bottom: 0;
+  inset-inline: 0;
+  border-top: 1px solid var(--edge);
+  z-index: 2;
+}
+footer .bar {
+  min-height: 76px;
+}
+#change {
+  margin-inline-end: auto;
+  color: var(--muted);
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#change:before {
+  content: '';
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 100%;
+  background: #78a599;
+}
+#change.due:before {
+  background: #e99415;
+}
+#exit, #save {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: auto;
+  background: var(--accent);
+  color: white;
+  padding: 11px 22px;
+}
+#discard {
+  background: none;
+  color: var(--ink);
+}
+#notice {
+  position: fixed;
+  bottom: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  background: #183d39;
+  border-radius: 12px;
+  color: white;
+  padding: 14px 22px;
+  width: max-content;
+  max-width: 95vw;
+  box-shadow: 0 6px 26px #16342d20;
+}
+#notice.bad {
+  background: #a22a21;
+}
+#conninfo {
+  background: var(--soft);
+  border: none;
+  padding: 16px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+#widgets {
+  margin-top: 10px;
+}
+#widgets > div,
+#panelslots > div {
+  padding: 10px 12px 13px;
+  background: var(--bg);
+  margin-top: 9px;
+  border-radius: 12px;
+}
+#widgets label,
+#panelslots label {
+  margin-top: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+#fwbtn,
+#restorebtn,
+#dlbtn,
+#rawsave {
+  background: var(--accent) !important;
+  color: white !important;
+}
+fieldset div:has(> input[type='file']) {
+  flex-wrap: wrap;
+}
+input[type='file'] {
+  min-width: 160px;
+}
+dialog {
+  padding: 12px;
+  background: #263334;
+  border: 0;
+  border-radius: 14px;
+  max-width: 96vw;
+  max-height: 95vh;
+}
+dialog::backdrop {
+  background: #102827c9;
+}
+dialog .preview-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #f1f9f7;
+  font-weight: 600;
+  padding-inline-start: 2px;
+  margin: -8px -6px 4px;
+}
+dialog button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 25px;
+}
+dialog button:hover { background: #ffffff1a; }
+@media (max-width: 1000px) {
+  main {
+    grid-template-columns: 185px minmax(0, 1fr);
+  }
+  #context {
+    grid-column: 2;
+    margin-top: 0;
+    position: static;
+  }
+  #zoom {
+    max-width: 450px;
+    margin: auto;
+  }
+}
+@media (max-width: 720px) {
+  .bar,
+  main {
+    width: calc(100% - 32px);
+  }
+  .bar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  header .bar {
+    padding: 10px 0 14px;
+  }
+  .brand {
+    font-size: 19px;
+  }
+  .brand svg {
+    width: 32px;
+    height: 32px;
+  }
+  #board {
+    width: 100%;
+    max-width: none;
+  }
+  main {
+    display: block;
+    padding-top: 16px;
+  }
+  aside {
+    position: static;
+  }
+  #device,
+  nav {
+    display: none;
+  }
+  #pagenav {
+    display: block;
+    color: var(--accent);
+    font-weight: 650;
+    margin-bottom: 18px;
+  }
+  h2 {
+    font-size: 26px;
+    margin-bottom: 14px;
+  }
+  fieldset {
+    padding: 17px 16px 20px;
+    border-radius: 14px;
+  }
+  .row,
+  .row3 {
+    gap: 0 10px;
+  }
+  input,
+  select {
+    font-size: 16px;
+    padding-inline: 8px;
+  }
+  button {
+    padding-inline: 10px;
+  }
+  footer .bar {
+    min-height: 66px;
+  }
+  #exit, #save {
+    padding: 10px 13px;
+    font-size: 14px;
+  }
+  #save svg {
+    display: none;
+  }
+  #change {
+    max-width: 34%;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  #change:before {
+    display: none;
+  }
+  #discard {
+    font-size: 14px;
+    padding-inline: 4px;
+  }
+  #context {
+    margin-top: 18px;
+  }
+  #widgets > div,
+  #panelslots > div {
+    padding: 6px;
+  }
+  #widgets select,
+  #panelslots select {
+    font-size: 14px;
+  }
+  .fp-mid {
+    font-size: 18px;
+  }
+  .row3 {
+    grid-template-columns: 1fr 1fr;
+  }
+  #fontprev {
+    padding: 12px;
+    gap: 4px 12px;
+  }
+  label {
+    font-size: 13px;
+  }
+  #fonthint {
+    font-size: 12px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  body {
+    --panel: #182827;
+    --base: #11201f;
+    --edge: #334745;
+    --ink: #ecf3f0;
+    --muted: #afc6bf;
+    --bg: #101d1d;
+    --soft: #263e3b;
+    --accent: #72d7c1;
+  }
+  #exit, #save,
+  .segments button[aria-pressed='true'],
+  #fwbtn,
+  #restorebtn,
+  #dlbtn,
+  #rawsave {
+    color: #0d2723 !important;
+  }
+  .brand svg path {
+    stroke: #182827;
+  }
+  input,
+  select,
+  textarea {
+    border-color: #435955 !important;
+  }
+}
+
+.titlewrap {
+  position: relative;
+  border-radius: 16px;
+  background: linear-gradient(105deg, #d8ece5, #dfefef);
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 18px;
+  min-height: 82px;
+}
+.titlewrap:has(#headingart[hidden]) {
+  background: none;
+  min-height: 40px;
+}
+.titlewrap h2 {
+  margin: 0 22px;
+  color: #143f39;
+}
+.titlewrap:has(#headingart[hidden]) h2 {
+  color: var(--ink);
+  margin: 0;
+}
+#headingart {
+  position: absolute;
+  bottom: -2px;
+  inset-inline-end: 0;
+  width: min(55%, 264px);
+  z-index: -1;
+}
+.land {
+  width: 100%;
+  display: block;
+}
+[dir='rtl'] .land {
+  transform: scaleX(-1);
+}
+.switchrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  padding-top: 14px;
+  margin-top: 16px;
+  border-top: 1px solid var(--edge);
+}
+.switchrow label {
+  margin: 0;
+}
+.switchrow .segments {
+  width: 48%;
+}
+#context {
+  margin-top: 0;
+}
+#widgets select {
+  background: var(--panel);
+}
+@media (max-width: 720px) {
+  #pagenav {
+    display: none;
+  }
+  aside {
+    margin: 0 -16px 16px;
+  }
+  nav {
+    display: flex;
+    overflow: auto;
+    gap: 4px;
+    padding: 0 16px 7px;
+    scrollbar-width: thin;
+    scrollbar-color: #a2beb3 transparent;
+  }
+  nav button {
+    font-size: 14px;
+    flex: none;
+    min-height: 40px;
+    gap: 7px;
+    white-space: nowrap;
+  }
+  nav button:last-child {
+    margin-top: 0;
+  }
+  nav svg {
+    width: 17px;
+    height: 17px;
+  }
+  main {
+    padding-top: 10px;
+  }
+  .titlewrap {
+    min-height: 63px;
+    margin-bottom: 12px;
+  }
+  .titlewrap:has(#headingart[hidden]) {
+    min-height: 0;
+  }
+  .titlewrap h2 {
+    margin-inline: 16px;
+  }
+  #headingart {
+    width: min(62%, 195px);
+  }
+  .switchrow .segments {
+    width: 51%;
+  }
+  #board {
+    min-height: 40px;
+  }
+  .row:has(#s_fastbox:not([style*='display:none'])) > div:has(#s_fast) {
+    grid-column: span 2;
+  }
+  .row:has(#s_font_small) > div:has(#s_dark) {
+    grid-column: span 2;
+  }
+}
+
+.segments button {
+  transition: none;
+}
+button[aria-current] {
+  transition: none;
+}
+
+#zoom canvas,
+dialog canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  max-height: 55vh;
+}
+dialog canvas {
+  max-height: calc(95vh - 72px);
+  max-height: calc(95dvh - 72px);
+}
+dialog {
+  width: min(95vw, 1200px);
+}
+#pocket {
+  display: none;
+}
+#livebox small {
+  text-align: center;
+}
+#livebox summary {
+  font-weight: 650;
+  cursor: pointer;
+  color: var(--accent);
+  padding: 8px 0;
+}
+@media (max-width: 1000px) {
+  #pocket {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg);
+    margin: 0 0 10px;
+    padding: 3px 0 6px;
+  }
+  #pocket canvas {
+    max-height: 26vh;
+  }
+  #pocket small {
+    display: none;
+  }
+  #pocket summary {
+    font-size: 14px;
+    padding: 7px 0;
+    color: var(--accent);
+    font-weight: bold;
+    cursor: pointer;
+  }
+  #context h3:nth-of-type(2) {
+    display: none;
+  }
+}
+
+#board {
+  padding: 6px 10px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+#status {
+  overflow-wrap: anywhere;
+}
+#context dl {
+  margin: 0;
+}
+#context h3:first-child {
+  margin-top: 0;
+}
+input,
+select,
+textarea {
+  scroll-margin-top: 36vh;
+}
+#notice {
+  pointer-events: none;
+}
+#form fieldset[hidden] {
+  display: none !important;
+}
+@media (max-width: 420px) {
+  footer .bar {
+    gap: 2px;
+  }
+  #exit, #save {
+    padding: 10px 7px;
+    font-size: 13px;
+  }
+  #change {
+    max-width: 28%;
+  }
+}
+#pollen-note {
+  background: var(--soft);
+  color: var(--ink);
+  padding: 10px 13px;
+  border-radius: 10px;
+  margin-block: 12px;
+  font-size: 14px;
+}
+#pollen-note button {
+  background: transparent;
+  color: var(--accent);
+  min-height: 36px;
+  padding: 0;
+  text-decoration: underline;
+}
+option[value="pollen"]:disabled, select.missing-key { color: var(--muted); }
+#fwprog {
+  margin-top: 14px;
+  padding: 12px 16px;
+  background: var(--soft);
+  border-radius: 12px;
+  scroll-margin-block: 100px;
+}
+.upload-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+#fwphase { margin: 0; }
+#fwbar {
+  display: block;
+  width: 100%;
+  height: 12px;
+  margin-top: 8px;
+  border: none;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--edge);
+  accent-color: var(--accent);
+}
+#fwbar::-webkit-progress-bar { background: var(--edge); }
+#fwbar::-webkit-progress-value { background: var(--accent); }
+#fwbar::-moz-progress-bar { background: var(--accent); }
+#session {
+  margin-inline-end: auto;
+  line-height: 1.3;
+}
+#session #change { max-width: none; }
+#countdown {
+  display: block;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+#countdown.soon { color: #b85414; font-weight: 650; }
+@media (prefers-color-scheme: dark) {
+  #countdown.soon { color: #ffc477; }
+}
+@media (max-width: 420px) {
+  #session { max-width: 36%; }
+  #exit, #save, #discard { flex-shrink: 0; }
+}
 </style>
 </head>
 <body>
@@ -278,9 +1168,7 @@
   </fieldset>
 
   <fieldset><legend>Widgets</legend>
-    <div class="hint" style="margin-bottom:0.4rem">Slot layout on the display:
-      0&nbsp;1 / 2&nbsp;3 / 4&nbsp;5 / 6&nbsp;7 / 8&nbsp;9 (top to bottom).
-      Pick which widget fills each slot; leave a slot empty to show nothing there. Slots 10-11 appear when Widget rows (in Schedule) is 6.</div>
+    <div class="hint" style="margin-bottom:0.4rem">Each pair matches the left and right sides of your screen. Picking a widget already in use swaps the two positions.</div>
     <div class="row" id="widgets"></div>
     <div id="panelbox" style="display:none">
       <div class="hint" id="panelhint" style="margin-bottom:0.4rem">The eight readings under the
@@ -341,7 +1229,13 @@
     <input type="checkbox" id="fwforce" style="width:auto">
     Install even if the file was built for something else (after changing
     the panel, or to go back to a build from before this check)</label>
-  <div id="fwprog" style="display:none;margin-top:0.4rem"></div>
+  <div id="fwprog" hidden>
+    <div class="upload-label">
+      <label for="fwbar" id="fwphase" role="status"></label>
+      <bdi id="fwpercent"></bdi>
+    </div>
+    <progress id="fwbar" max="100"></progress>
+  </div>
 </fieldset>
 
 <fieldset><legend>Diagnostics</legend>
@@ -495,8 +1389,8 @@ const I18N_HE = {
     'מכאן מגיעים הטמפרטורה הגדולה והווידג\'טים של הלחות, נקודת הטל, הלחץ, הרוח והראות. האפשרות האחרונה היא התחזית השעתית של weather.gov לשעה הנוכחית, או התצפיות של השירות המטאורולוגי; לחץ וראות מושלמים אז מ-Open-Meteo.',
   // Widgets
   'Widgets': 'ווידג\'טים',
-  'Slot layout on the display: 0 1 / 2 3 / 4 5 / 6 7 / 8 9 (top to bottom). Pick which widget fills each slot; leave a slot empty to show nothing there. Slots 10-11 appear when Widget rows (in Schedule) is 6.':
-    'פריסת המשבצות על המסך (משמאל לימין, מלמעלה למטה): 0 1 / 2 3 / 4 5 / 6 7 / 8 9. בחרו איזה ווידג\'ט ממלא כל משבצת; משבצת ריקה לא מציגה דבר. משבצות 10–11 מופיעות כששורות הווידג\'טים (בלוח הזמנים) הן 6.',
+  'Each pair matches the left and right sides of your screen. Picking a widget already in use swaps the two positions.':
+    'כל זוג מתאים לצד שמאל ולצד ימין במסך. בחירת יישומון שכבר מוצג תחליף את המיקומים.',
   'Slot': 'משבצת', '(left)': '(שמאל)', '(right)': '(ימין)', '— Empty —': '— ריק —',
   'Row': 'שורה', 'Tile': 'אריח', 'left': 'שמאל', 'middle': 'אמצע', 'right': 'ימין',
   'Indoor (temperature and humidity)': 'בבית (טמפרטורה ולחות)',
@@ -544,6 +1438,14 @@ const I18N_HE = {
   'Choose a firmware.bin file first.': 'בחרו קובץ firmware.bin קודם.',
   'That is not a .bin file.': 'זה אינו קובץ .bin.',
   'Install "%1" (%2 kB)?': 'להתקין את "%1" (%2 kB)?',
+  'Closes in %1': 'סגירה בעוד %1',
+  'Session may have expired': 'ייתכן שהחיבור הסתיים',
+  'Saving…': 'שומר…',
+  'Exiting…': 'יוצא…',
+  'Restarting…': 'מפעיל מחדש…',
+  'Restarting with your saved settings. You can close this page.': 'המכשיר מופעל מחדש עם ההגדרות השמורות. אפשר לסגור את הדף.',
+  'Waiting for device…': 'ממתין למכשיר…',
+  'Upload interrupted. Check the device before retrying.': 'ההעלאה נקטעה. בדקו את המכשיר לפני ניסיון נוסף.',
   'Uploading...': 'מעלה...',
   'Firmware updated. Restarting...': 'הקושחה עודכנה. מפעיל מחדש...',
   'The page will stop responding while it reboots; the new firmware takes over on the next refresh.': 'הדף יפסיק להגיב בזמן ההפעלה מחדש; הקושחה החדשה פועלת מהעדכון הבא.',
@@ -840,7 +1742,50 @@ function selectOrAppend(sel, v) {
   }
   sel.value = v;
 }
-function setStatus(cls, msg) { const st = el('status'); st.className = cls; st.textContent = msg; }
+// The device measures inactivity from portal requests, not local edits.
+// Count down locally so reading the clock never keeps the portal awake.
+let deadline = 0;
+function portalActivity() {
+  deadline = Date.now() + (info.timeout_minutes ?? 10) * 60000;
+  showCountdown();
+}
+function showCountdown() {
+  const timer = el('countdown');
+  if (!timer || !deadline || saving) return;
+  const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  const time = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+  timer.textContent = left ? t('Closes in %1').replace('%1', time) : t('Session may have expired');
+  timer.classList.toggle('soon', left <= 60);
+}
+
+let saving = false;
+function setBusy(busy, message = '') {
+  saving = busy;
+  for (const id of ['exit', 'save', 'discard', 'rawsave', 'restorebtn', 'fwbtn', 'fwfile', 'fwforce']) {
+    if (el(id)) el(id).disabled = busy;
+  }
+  if (el('countdown')) el('countdown').textContent = message;
+  if (!busy) {
+    showCountdown();
+    if (el('exit')) document.dispatchEvent(new Event('input'));
+  }
+}
+
+async function exitPortal() {
+  if (saving || el('exit').hidden) return;
+  setBusy(true, t('Exiting…'));
+  try {
+    const r = await fetch('/exit', { method: 'POST', headers: { 'X-Requested-With': 'WeatherEPD' } });
+    const result = await r.json();
+    if (!r.ok || !result.ok) throw Error(result.error || r.status);
+    setBusy(true, t('Restarting…'));
+    setStatus('ok', t('Restarting with your saved settings. You can close this page.'));
+  } catch (e) {
+    setBusy(false);
+    setStatus('err', t('Request failed:') + ' ' + e.message);
+  }
+}
+function setStatus(cls, msg) { const st = el('status'); st.className = cls; st.textContent = msg; st.scrollIntoView({block:"nearest"}); }
 
 function buildWidgetSelects() {
   const box = el('widgets');
@@ -850,7 +1795,7 @@ function buildWidgetSelects() {
     const l = document.createElement('label');
     // the slots are numbered left to right on the panel whatever the page
     // direction, so the side is named, not implied
-    l.textContent = t('Slot') + ' ' + slot + ' ' + (slot % 2 ? t('(right)') : t('(left)'));
+    l.textContent = t('Slot') + ' ' + (slot + 1) + ' ' + (slot % 2 ? t('(right)') : t('(left)'));
     const sel = document.createElement('select'); sel.id = 'slot_' + slot;
     sel.add(new Option(t('— Empty —'), ''));
     for (const [key, label] of WIDGETS) sel.add(new Option(t(label), key));
@@ -1018,9 +1963,9 @@ function collect() {
   else cfg.shabbat.show = el('h_show').value === '1';
   cfg.shabbat.candle_lighting_minutes = Math.max(0, parseInt(el('h_candle').value, 10) || 0);
   cfg.shabbat.havdalah_minutes = Math.max(0, parseInt(el('h_havdalah').value, 10) || 0);
-  const rows = +el('s_wrows').value;
+  // Hidden slots 10 and 11 still belong to the six-row layout.
   for (const [key] of WIDGETS) cfg.widget_positions[key] = -1;
-  for (let slot = 0; slot < rows * 2; slot++) {
+  for (let slot = 0; slot < 12; slot++) {
     const key = el('slot_' + slot).value;
     if (key) cfg.widget_positions[key] = slot;
   }
@@ -1055,27 +2000,30 @@ function validateWidgets() {
     if (!key) continue;
     if (used.has(key)) return t('"%1" is in both slot %2 and slot %3 — a widget can only appear once.')
       .replace('%1', t(WIDGETS.find(w => w[0] === key)[1]))
-      .replace('%2', used.get(key)).replace('%3', slot);
+      .replace('%2', used.get(key) + 1).replace('%3', slot + 1);
     used.set(key, slot);
   }
   return null;
 }
 
 async function save(body) {
-  el('save').disabled = true;
+  if (saving) return;
+  setBusy(true, t('Saving…'));
   try {
     const r = await fetch('/config', { method: 'POST', body,
       headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'WeatherEPD' } });
     const j = await r.json();
+    portalActivity();
     if (j.ok) {
+      setBusy(true, t('Restarting…'));
       setStatus('ok', t('Saved! The display is restarting with the new settings. If you changed the WiFi network, reconnect to that network to reach it again.'));
     } else {
       setStatus('err', t('Not saved:') + ' ' + (j.error ?? t('unknown error')));
-      el('save').disabled = false;
+      setBusy(false);
     }
   } catch (e) {
     setStatus('err', t('Request failed:') + ' ' + e.message);
-    el('save').disabled = false;
+    setBusy(false);
   }
 }
 
@@ -1083,6 +2031,7 @@ el('form').addEventListener('submit', ev => {
   ev.preventDefault();
   const werr = validateWidgets();
   if (werr) { setStatus('err', werr); return; }
+  if (saving || el('save').hidden) return;
   collect();
   save(JSON.stringify(cfg, null, 2) + '\n');
 });
@@ -1096,6 +2045,7 @@ async function detectLocation() {
     el('l_lon').value = (+lon).toFixed(4);
     if (city && !el('l_city').value) el('l_city').value = city;
     applyCoverage();
+    el('l_city').dispatchEvent(new Event('input', {bubbles:true}));
     setStatus('ok', note);
   };
   try {
@@ -1136,6 +2086,7 @@ let scanTimer = null;
 async function pollScan() {
   try {
     const r = await fetch('/scan');
+    portalActivity();
     const j = await r.json();
     if (j.status === 'scanning') {
       scanTimer = setTimeout(pollScan, 1500);
@@ -1164,6 +2115,7 @@ async function pollScan() {
         }
         b.addEventListener('click', () => {
           el('w_ssid').value = n.ssid;
+        el('w_ssid').dispatchEvent(new Event('input', {bubbles:true}));
           staticForNetwork();
           if (n.open) { el('w_pass').value = ''; }
           else { el('w_pass').focus(); }
@@ -1188,6 +2140,7 @@ el('scanbtn').addEventListener('click', () => {
 });
 
 el('fwbtn').addEventListener('click', () => {
+  if (saving) return;
   const f = el('fwfile').files[0];
   const prog = el('fwprog');
   if (!f) { setStatus('err', t('Choose a firmware.bin file first.')); return; }
@@ -1197,33 +2150,56 @@ el('fwbtn').addEventListener('click', () => {
   const fd = new FormData();
   fd.append('firmware', f);
   const xhr = new XMLHttpRequest();
-  el('fwbtn').disabled = true;
-  prog.style.display = 'block';
+  const bar = el('fwbar');
+  const phase = el('fwphase');
+  const percent = el('fwpercent');
+  function failed(message) {
+    prog.hidden = true;
+    setBusy(false);
+    setStatus('err', message);
+  }
+  setBusy(true, t('Uploading...'));
+  el('status').textContent = '';
+  el('status').className = '';
+  phase.textContent = t('Uploading...');
+  percent.textContent = '';
+  bar.removeAttribute('value'); // indeterminate until the browser reports a total
+  prog.hidden = false;
+  prog.scrollIntoView({ block: 'nearest' });
   xhr.upload.onprogress = e => {
-    if (e.lengthComputable) {
-      prog.textContent = t('Uploading...') + ' ' + Math.round(100 * e.loaded / e.total) + '%';
-    }
+    if (!e.lengthComputable || !e.total) return;
+    bar.value = 100 * e.loaded / e.total;
+    percent.textContent = Math.floor(bar.value) + '%';
+  };
+  xhr.upload.onload = () => {
+    // Sending all bytes does not mean the ESP accepted the image.
+    bar.value = 100;
+    percent.textContent = '100%';
+    phase.textContent = t('Waiting for device…');
+    setBusy(true, phase.textContent);
   };
   xhr.onload = () => {
-    el('fwbtn').disabled = false;
+    portalActivity();
     try {
       const j = JSON.parse(xhr.responseText);
-      if (j.ok) {
-        prog.textContent = '';
+      if (xhr.status === 200 && j.ok) {
+        bar.value = 100;
+        phase.textContent = t('Restarting…');
+        setBusy(true, phase.textContent);
         setStatus('ok', t(j.message) + ' ' + t('The page will stop responding while it reboots; the new firmware takes over on the next refresh.'));
       } else {
-        setStatus('err', t('Update failed: %1. The previous firmware is still installed and running.')
-          .replace('%1', j.error));
+        failed(t('Update failed: %1. The previous firmware is still installed and running.')
+          .replace('%1', j.error ?? xhr.status));
       }
-    } catch (e) { setStatus('err', t('Unexpected response:') + ' ' + xhr.responseText); }
+    } catch (e) { failed(t('Unexpected response:') + ' ' + xhr.responseText); }
   };
-  xhr.onerror = () => {
-    el('fwbtn').disabled = false;
-    setStatus('err', t('Upload failed (connection lost). The previous firmware is still installed.'));
+  xhr.onerror = xhr.onabort = xhr.ontimeout = () => {
+    failed(t('Upload interrupted. Check the device before retrying.'));
   };
+  xhr.timeout = 180000;
   xhr.open('POST', el('fwforce').checked ? '/update?force=1' : '/update');
   xhr.setRequestHeader('X-Requested-With', 'WeatherEPD');
-  xhr.send(fd);
+  try { xhr.send(fd); } catch (e) { failed(t('Request failed:') + ' ' + e.message); }
 });
 
 el('s_wrows').addEventListener('change', updateSlotVisibility);
@@ -1557,6 +2533,7 @@ let info = {};
 // Hebrew; without an answer the page comes up in English
 const infoLoaded = fetch('/info').then(r => r.json()).then(i => {
   info = i;
+  portalActivity();
   if ((i.locale ?? '').startsWith('he')) {
     LANG = 'he'; translatePage();
     el('shabbatbox').style.display = '';
@@ -1571,7 +2548,7 @@ fetch('/config', { headers: { 'X-Requested-With': 'WeatherEPD' } })
   .then(raw => infoLoaded.then(() => {
     el('raw').value = raw;
     cfg = JSON.parse(stripComments(raw) || '{}');
-    if (!cfg || typeof cfg !== 'object') cfg = {};
+    if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) throw Error('Invalid configuration');
     // A Hebrew build shows heat stress where the dew point was unless the
     // config places the widget itself (settings.cpp does the same on the
     // device); show the picker the way the panel will come up, so that a
@@ -1590,7 +2567,1085 @@ fetch('/config', { headers: { 'X-Requested-With': 'WeatherEPD' } })
     applyRegion();
     applyCoverage();
     setStatus('err', t('Failed to load current config:') + ' ' + e.message);
-  }));
+    // Keep recovery tools accessible without letting defaults overwrite a failed read.
+    el('form').inert = true;
+    el('save').disabled = true;
+    el('form').addEventListener('submit', event => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+    return false;
+  })).then(loaded => {
+    if (loaded !== false) setupPortal();
+  });
+
+function setupPortal() {
+  const q = (s) => document.querySelector(s),
+    all = (s) => Array.from(document.querySelectorAll(s));
+  const tr = (en, he) => (LANG === 'he' ? he : en);
+  const savedRaw = el('raw').value,
+    initial = JSON.stringify(cfg);
+  let baseline;
+  const glyphs = {
+    display: 'M2 4h20v14H2zM8 21h8M12 18v3',
+    widgets: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+    network: 'M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0M12 20h.1',
+    schedule: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2',
+    sources: 'M6 18a4.5 4.5 0 0 1 0-9 6.5 6.5 0 0 1 12 1 4 4 0 1 1 0 8z',
+    system: 'M3 12h4l3-8 4 16 3-8h4',
+    pin: 'M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13zM15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+    save: 'M4 12l5 5L20 6',
+    back: 'M4 10h10a6 6 0 0 1 0 12M9 5l-5 5 5 5',
+  };
+  function icon(id) {
+    return (
+      '<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="' +
+      glyphs[id] +
+      '"/></svg>'
+    );
+  }
+  const names = {
+    display: tr('Display', 'תצוגה'),
+    widgets: tr(
+      homeTiles ? 'Home tiles' : graphChoice ? 'Readings' : 'Widgets',
+      homeTiles ? 'אריחים' : 'יישומונים',
+    ),
+    schedule: tr('Time & schedule', 'זמן ותזמון'),
+    network: tr('Wi-Fi', 'רשת אלחוטית'),
+    pin: tr('Location', 'מיקום'),
+    sources: tr('Weather sources', 'מקורות נתונים'),
+    system: tr('Device tools', 'כלי המכשיר'),
+  };
+  function note(cls, text) {
+    const n = el('notice');
+    n.className = cls;
+    n.textContent = text;
+    n.hidden = false;
+    clearTimeout(n.timer);
+    n.timer = setTimeout(() => (n.hidden = true), 5000);
+  }
+  function state() {
+    return JSON.stringify(all('#form input,#form select,#raw').map((v) => [v.id, v.value]));
+  }
+  function watch() {
+    updatePollen();
+    repaint();
+    const dirty = state() !== baseline;
+    const canExit = !dirty && !!cfg.wifi?.ssid;
+    el('exit').hidden = !canExit;
+    el('exit').disabled = saving;
+    el('discard').hidden = !dirty;
+    el('discard').disabled = saving || !dirty;
+    el('save').hidden = canExit;
+    el('save').disabled = saving || canExit;
+    el('change').textContent = dirty
+      ? tr('Unsaved changes', 'שינויים שלא נשמרו')
+      : tr('No pending changes', 'אין שינויים');
+    el('change').classList.toggle('due', dirty);
+    if (!dirty) el('change').title = '';
+    const fmt = (h) => String(h).padStart(2, '0') + ':00';
+    el('recur').textContent = el('s_dur').value + ' ' + tr('min', 'דק׳');
+    el('town').textContent = el('l_city').value || '—';
+    el('period').textContent =
+      el('s_wake').value === el('s_bed').value
+        ? tr('All day', 'כל היום')
+        : fmt(el('s_wake').value) + ' – ' + fmt(el('s_bed').value);
+    el('window').textContent = el('s_graph').value + ' ' + tr('hours', 'שעות');
+    for (const b of all('.segments button'))
+      b.setAttribute('aria-pressed', b.parentElement.previousElementSibling.value === b.value);
+  }
+  function openSection(id) {
+    if (el('pocket')) el('pocket').hidden = !['display', 'widgets', 'pin', 'schedule'].includes(id);
+    all('[data-page]').forEach((e) => (e.hidden = e.dataset.page !== id || e.dataset.omit === 'true'));
+    all('#nav button').forEach((b) => b.setAttribute('aria-current', b.value === id ? 'page' : 'false'));
+    el('pageTitle').textContent = names[id];
+    el('headingart').hidden = id !== 'display';
+    el('notice').hidden = true;
+    el('pagenav').value = id;
+    q('nav [aria-current=page]').scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    window.scrollTo(0, 0);
+  }
+  const [wifi, loc, time, shabbat, sched, api, widgets, backup, fw, diag] = [
+    'w_ssid',
+    'l_city',
+    't_clock',
+    'h_show',
+    's_graph',
+    'a_ua',
+    'widgets',
+    'restorebtn',
+    'fwbtn',
+    'diag',
+  ].map((id) => el(id).closest('fieldset'));
+  const form = el('form');
+  document.title = tr('Weather Display · Setup', 'הגדרת תצוגת מזג האוויר');
+  q('h1').remove();
+  document.body.insertAdjacentHTML(
+    'afterbegin',
+    '<header><div class="bar"><div class="brand"><svg viewBox="0 0 44 40" width="40" height="40"><circle cx="27" cy="14" r="11" fill="#ffb431"/><path d="M11 35a9 9 0 010-18 12 12 0 0123 4 7 7 0 010 14z" fill="#12685e" stroke="#fff" stroke-width="2"/></svg><b>' +
+      tr('Weather Display', 'תצוגת מזג האוויר') +
+      '</b></div><bdi id="board"></bdi></div></header><main><aside><nav id="nav"></nav><select id="pagenav" aria-label="Settings section"></select></aside><article><h2 id="pageTitle"></h2></article><div id="context"></div></main><footer><div class="bar"><div id="session"><span id="change"></span><small id="countdown" role="timer"></small></div><button type="button" id="exit">' +
+      tr('Exit &amp; restart', 'יציאה והפעלה מחדש') +
+      '</button><button id="discard">' +
+      tr('Discard', 'ביטול') +
+      '</button></div></footer><div hidden role="status" id="notice"></div>',
+  );
+  el('board').textContent = info.board || info.target || 'ESP32';
+  const article = q('article');
+  article.append(el('status'), form, diag, backup, fw, el('advtoggle'), el('advbox'));
+  const saveBtn = el('save');
+  saveBtn.setAttribute('form', 'form');
+  el('exit').onclick = exitPortal;
+  showCountdown();
+  setInterval(showCountdown, 1000);
+  q('footer .bar').append(saveBtn);
+  saveBtn.innerHTML = icon('save') + tr('Save &amp; restart', 'שמירה והפעלה מחדש');
+  for (const [key, title] of Object.entries(names)) {
+    let b = document.createElement('button');
+    b.innerHTML = icon(key) + '<span>' + title + '</span>';
+    b.value = key;
+    b.onclick = () => openSection(key);
+    el('nav').append(b);
+    el('pagenav').add(new Option(title, key));
+  }
+  el('pagenav').onchange = (e) => openSection(e.target.value);
+  function group(target, title) {
+    let f = document.createElement('fieldset');
+    f.innerHTML = '<legend>' + title + '</legend>';
+    target.prepend(f);
+    return f;
+  }
+  function move(target, ids) {
+    let row = document.createElement('div');
+    row.className = 'row';
+    target.append(row);
+    for (const id of ids) row.append(el(id).parentElement);
+  }
+  const look = group(form, tr('Appearance', 'מראה')),
+    chart = group(form, tr('Forecast & graph', 'תחזית וגרף'));
+  move(chart, ['s_graph', 's_fdays', 's_dew']);
+  move(look, ['s_dark', 's_fast', 's_font', 's_font_small']);
+  look.append(el('fasthint'), el('fontprev'), el('fonthint'));
+  el('fixednote').hidden = true;
+  if (graphChoice) {
+    el('s_dew').parentElement.hidden = true;
+    chart.append(el('graphbox'));
+  }
+  if (homeTiles || (!fastE6 && !graphChoice && fixedLayout)) look.dataset.omit = 'true';
+  widgets.querySelector('legend').textContent = tr(
+    homeTiles ? 'Left to right' : graphChoice ? 'Reading order' : 'Widget positions',
+    'מיקום היישומונים',
+  );
+  if (graphChoice) {
+    chart.append(el('s_dark').parentElement);
+    look.dataset.omit = 'true';
+    el('graphbox')
+      .querySelectorAll('.hint')
+      .forEach((e) => (e.hidden = true));
+    el('graphbox').insertAdjacentHTML(
+      'beforeend',
+      '<div class="hint">Faster refresh takes about 15–20 seconds. Every tenth update uses the normal waveform to clear the panel.</div>',
+    );
+  }
+  if (!fixedLayout) {
+    el('s_font_small').previousElementSibling.textContent = tr('Small text font', 'גופן לטקסט קטן');
+    el('s_font').previousElementSibling.textContent = tr('Main font', 'גופן ראשי');
+  }
+  if (fastE6)
+    el('fasthint').textContent = tr(
+      'Faster refresh takes about 18 seconds at room temperature. Every tenth refresh runs at normal speed.',
+      'רענון מהיר נמשך כ־18 שניות בטמפרטורת החדר. כל רענון עשירי מתבצע במהירות רגילה.',
+    );
+  if (!graphChoice) {
+    const curve = el('s_dew').parentElement;
+    chart.append(curve);
+    curve.classList.add('switchrow');
+  }
+  if (!fixedLayout) {
+    widgets.insertBefore(el('s_wrows').parentElement, widgets.children[1]);
+    el('widgets').dir = 'ltr';
+    el('s_wrows').parentElement.classList.add('switchrow');
+  }
+  if (graphChoice) {
+    el('panelhint').textContent = 'Eight readings shown in two rows of four in landscape mode.';
+    all('#panelslots label').forEach((l, i) => (l.textContent = 'Reading ' + (i + 1)));
+  }
+  if (homeTiles) el('panelslots').className = 'row3';
+  for (const id of ['s_fdays', 's_wrows', 's_dark', 's_dew']) {
+    const sel = el(id),
+      seg = document.createElement('div');
+    seg.className = 'segments';
+    sel.after(seg);
+    sel.hidden = true;
+    for (const opt of sel.options) {
+      let b = document.createElement('button');
+      b.type = 'button';
+      b.value = opt.value;
+      b.textContent =
+        id === 's_dark'
+          ? tr(['Light', 'Dark'][opt.value], ['בהיר', 'כהה'][opt.value])
+          : id === 's_dew'
+            ? tr(['Off', 'On'][opt.value], ['כבוי', 'פעיל'][opt.value])
+            : opt.value;
+      b.onclick = () => {
+        sel.value = b.value;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      seg.append(b);
+    }
+  }
+  if (!info.color && !fastE6 && !graphChoice) el('s_dark').parentElement.hidden = true;
+  if (info.short_panel) el('s_fdays').parentElement.hidden = true;
+  if (!homeTiles) el('s_dark').previousElementSibling.textContent = tr('Theme', 'ערכת נושא');
+  el('s_graph').previousElementSibling.textContent = tr('Graph length (hours)', 'משך הגרף בשעות');
+  el('fonthint').textContent = tr(
+    'Font samples use the fonts available on this browser.',
+    'הדוגמה משתמשת בגופנים הזמינים בדפדפן.',
+  );
+  el('fontprev').querySelector('.fp-mid').textContent = tr('Partly cloudy', 'מעונן חלקית');
+  el('fontprev').querySelector('.fp-small').textContent = tr(
+    'Humidity  68%     •     Wind  7 mph',
+    'לחות  68%   •   רוח  12 קמ״ש',
+  );
+  el('fontprev').querySelector('.fp-big').textContent = LANG === 'he' ? '27°' : '42°';
+  wifi.prepend(el('conninfo'));
+  wifi.prepend(wifi.querySelector('legend'));
+  api.querySelector('legend').textContent = tr('Providers & API keys', 'ספקים ומפתחות API');
+  const pages = {
+    display: [look, chart],
+    widgets: [widgets],
+    network: [wifi],
+    pin: [loc],
+    schedule: [time, shabbat, sched],
+    sources: [api],
+    system: [diag, fw, backup, el('advtoggle'), el('advbox')],
+  };
+  for (const [id, list] of Object.entries(pages)) for (const n of list) n.dataset.page = id;
+  for (const l of all('label')) {
+    const c = l.nextElementSibling;
+    if (!l.htmlFor && c) {
+      let input = c.matches('input,select') ? c : c.querySelector('input,select');
+      if (input) l.htmlFor = input.id;
+    }
+  }
+  const ctx = el('context');
+  ctx.innerHTML =
+    '<h3>' +
+    tr('Live preview', 'תצוגה חיה') +
+    '</h3><button id="zoom" type="button"></button><small>' +
+    tr('Sample weather · Approximate layout · Tap to enlarge', 'נתוני דוגמה · לחצו להגדלה') +
+    '</small><h3>' +
+    tr('Your settings', 'ההגדרות שלך') +
+    '</h3><dl></dl>';
+  for (const [id, title] of [
+    ['town', names.pin],
+    ['recur', tr('Refresh', 'רענון')],
+    ['period', tr('Active hours', 'שעות פעילות')],
+    ['window', tr('Graph', 'גרף')],
+  ])
+    q('dl').insertAdjacentHTML(
+      'beforeend',
+      '<dt>' + title + '</dt><dd dir="auto" id="' + id + '"></dd>',
+    );
+  const art =
+    '<svg class="land" viewBox="0 0 260 90" fill="none" aria-hidden="true"><circle cx="182" cy="41" r="29" fill="#ffc252"/><path d="M12 91Q68 32 139 63T262 46V91" fill="#b7dad0"/><path d="M52 94Q154 86 198 57T274 41V96" fill="#74b7a8"/><path d="M133 93Q211 74 204 76T274 57V94" fill="#41887d"/><path d="M79 42a10 10 0 010-20 18 18 0 0134-1 12 12 0 010 21Z" fill="#fff"/><path d="M194 52a7 7 0 010-14 12 12 0 0123 0 8 8 0 010 14Z" fill="#fff"/></svg>';
+  const title = el('pageTitle');
+  title.insertAdjacentHTML('afterend', '<div id="headingart">' + art + '</div>');
+  let wrap = document.createElement('div');
+  wrap.className = 'titlewrap';
+  title.before(wrap);
+  wrap.append(title, el('headingart'));
+  // Restore the effective settings (including locale defaults) on discard.
+  const widgetBox = el(fixedLayout ? 'panelslots' : 'widgets');
+  // The same Google key can also be used for current conditions. Only check
+  // presence here. API permissions are determined by Google on the device's request.
+  const pollenKey = el('a_pollen');
+  const pollenNote = document.createElement('div');
+  pollenNote.id = 'pollen-note';
+  const addKey = document.createElement('button');
+  addKey.type = 'button';
+  addKey.textContent = tr('Add Google API key', 'הוספת מפתח Google API');
+  addKey.onclick = () => {
+    openSection('sources');
+    pollenKey.focus({ preventScroll: true });
+    pollenKey.scrollIntoView({ block: 'center' });
+  };
+  pollenNote.append(
+    tr('Pollen requires a Google key with the Pollen API enabled. ',
+       'להצגת אבקנים נדרש מפתח Google עם Pollen API פעיל. '),
+    addKey,
+  );
+  widgetBox.before(pollenNote);
+  const pollenOptions = widgetBox.querySelectorAll('option[value="pollen"]');
+  function updatePollen() {
+    const available = !!pollenKey.value.trim();
+    pollenNote.hidden = available;
+    for (const option of pollenOptions) {
+      // Disable the option, not the picker. Keep saved positions intact,
+      // including the 7.09" layout's default pollen reading.
+      const picker = option.parentElement;
+      option.disabled = !available;
+      const label = available ? t('Pollen') : tr('Pollen (key required)', 'אבקנים (נדרש מפתח)');
+      if (option.text !== label) option.text = label;
+      picker.classList.toggle('missing-key', !available && option.selected);
+    }
+  }
+
+  const repaint = mountPanel();
+  document.fonts?.addEventListener('loadingdone', () => repaint(true));
+  let oldSlots = [];
+  function cache() {
+    oldSlots = Array.from(widgetBox.querySelectorAll('select')).map((s) => s.value);
+  }
+  cache();
+  widgetBox.addEventListener('change', (ev) => {
+    const s = ev.target,
+      i = Number(s.id.split('_')[1]),
+      j = oldSlots.indexOf(s.value);
+    if (s.value && j >= 0 && i !== j) {
+      el((fixedLayout ? 'pslot_' : 'slot_') + j).value = oldSlots[i];
+    }
+    cache();
+  });
+  form.addEventListener(
+    'submit',
+    (e) => {
+      if (el('raw').value !== savedRaw) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        openSection('system');
+        el('advbox').style.display = 'block';
+        note(
+          'bad',
+          tr('Save or discard your raw JSON edits first.', 'שמרו או בטלו את השינויים בעורך JSON.'),
+        );
+      }
+    },
+    true,
+  );
+  el('discard').onclick = () => {
+    cfg = JSON.parse(initial);
+    el('raw').value = savedRaw;
+    populate();
+    applyRegion();
+    applyCoverage();
+    cache();
+    baseline = state();
+    watch();
+    el('notice').hidden = true;
+  };
+  document.addEventListener('input', watch);
+  document.addEventListener('change', () => {
+    watch();
+    cache();
+  });
+  form.addEventListener(
+    'invalid',
+    (e) => {
+      if (!e.target.closest('[data-page]') || form.querySelector(':invalid') !== e.target) return;
+      openSection(e.target.closest('[data-page]').dataset.page);
+    },
+    true,
+  );
+  form.addEventListener(
+    'submit',
+    (e) => {
+      if (!e.defaultPrevented && validateWidgets()) openSection('widgets');
+    },
+    true,
+  );
+  baseline = state();
+  openSection(el('w_ssid').value ? 'display' : 'network');
+  watch();
+  function mountPanel() {
+    const modal = document.createElement('dialog');
+    modal.setAttribute('aria-labelledby', 'previewTitle');
+    modal.innerHTML =
+      '<div class="preview-title"><span id="previewTitle">' +
+      tr('Live preview', 'תצוגה חיה') +
+      '</span><button type="button" aria-label="' + tr('Close', 'סגירה') + '">×</button></div>';
+    document.body.append(modal);
+    modal.onclick = () => modal.close();
+    el('zoom').onclick = () => modal.showModal();
+    const zoom = el('zoom'),
+      canvas = document.createElement('canvas'),
+      big = document.createElement('canvas');
+    canvas.setAttribute(
+      'aria-label',
+      tr('Weather display with draft settings', 'תצוגה עם הגדרות לדוגמה'),
+    );
+    canvas.setAttribute('role', 'img');
+    zoom.replaceChildren(canvas);
+    modal.append(big);
+    const box = document.createElement('div'),
+      pocket = document.createElement('details');
+    box.id = 'livebox';
+    zoom.before(box);
+    box.append(zoom, zoom.nextElementSibling);
+    pocket.id = 'pocket';
+    pocket.innerHTML =
+      '<summary>' + tr('Live preview · Sample weather', 'תצוגה חיה · נתוני דוגמה') + '</summary>';
+    pocket.open = true;
+    q('.titlewrap').after(pocket);
+    const mq = matchMedia('(max-width:1000px)');
+    function place() {
+      if (mq.matches) pocket.append(box);
+      else q('#context h3').after(box);
+      q('#context h3').hidden = mq.matches;
+    }
+    mq.addEventListener('change', place);
+    place();
+    const v = (id) => el(id)?.value,
+      rtl = LANG === 'he',
+      color = info.color || fastE6 || graphChoice;
+    let prev = '',
+      frame;
+    const labels = [
+      'sunrise',
+      'sunset',
+      'humidity',
+      'dewpoint',
+      'wind',
+      'uvi',
+      'pressure',
+      'air_quality',
+      'moon_phase',
+      'visibility',
+      'intemp',
+      'inhumidity',
+    ];
+    const vals = rtl
+      ? [
+          '06:36',
+          '18:21',
+          '56%',
+          '23°',
+          '13 קמ״ש',
+          '7 גבוה',
+          '1012 hPa',
+          '51',
+          '35%',
+          '24 ק״מ',
+          '21.5°',
+          '46%',
+          '0',
+          '27°',
+        ]
+      : [
+          '6:53am',
+          '4:31pm',
+          '68%',
+          '32°',
+          '7 mph',
+          '1 Low',
+          '1038 mbar',
+          '37 Good',
+          '98%',
+          '>15 mi',
+          '71°',
+          '46%',
+          '0 Low',
+          '35°',
+        ];
+    const values = Object.fromEntries([...labels, 'pollen', 'heat_stress'].map((k, i) => [k, vals[i]]));
+    Object.assign(values, { indoor: '71° · 46%', sun: '6:53 – 4:31' });
+    function paint() {
+      const clock24 = v('t_clock') === '24';
+      const ed = !!graphChoice,
+        tile = !!homeTiles,
+        portrait = ed && v('g_portrait') === '1',
+        dark = color && !tile && v('s_dark') === '1';
+
+      const h = Math.max(8, Math.min(48, Math.round(+v('s_graph') || 24))),
+        rows = +v('s_wrows') || 5,
+        days = info.short_panel ? 5 : +v('s_fdays') || 5,
+        city = v('l_city'),
+        curve = ed ? v('g_curve') : v('s_dew') === '1' ? 'dew' : 'none';
+      const slots = Array.from({ length: tile ? 3 : ed ? 8 : rows * 2 }, (_, i) =>
+        el((fixedLayout ? 'p' : '') + 'slot_' + i),
+      );
+      const hasPollenKey = !!pollenKey.value.trim();
+      const hash = JSON.stringify([
+        hasPollenKey,
+        clock24,
+        h,
+        rows,
+        days,
+        city,
+        curve,
+        portrait,
+        dark,
+        v('s_font'),
+        v('s_font_small'),
+        slots.map((s) => s.value),
+      ]);
+      if (prev === hash) return;
+      const W = portrait ? 450 : 600,
+        H = ed ? (portrait ? 600 : 450) : 360,
+        scale = ed ? 8 / 3 : 4 / 3;
+      canvas.width = Math.round(W * scale);
+      canvas.height = Math.round(H * scale);
+      const c = canvas.getContext('2d');
+      c.scale(scale, scale);
+      c.imageSmoothingQuality = 'high';
+      const main = fixedLayout ? 'Georgia,serif' : FONT_CSS[v('s_font')] || 'Arial',
+        small = FONT_CSS[v('s_font_small')] || main;
+      const ink = dark ? '#ece9e7' : '#232528',
+        accent = dark ? '#ffd05a' : color ? '#aa3631' : ink,
+        blue = dark ? '#eee' : color ? '#265ea7' : '#515458';
+      function text(s, x, y, size, max, align = 'left', color = ink, font = main) {
+        c.fillStyle = color;
+        c.font = size + 'px ' + font;
+        c.textAlign = align;
+        c.textBaseline = 'middle';
+        c.direction = rtl ? 'rtl' : 'ltr';
+        c.fillText(s, x, y, max);
+      }
+      function rect(x, y, w, b, col = bg) {
+        c.fillStyle = col;
+        c.fillRect(x, y, w, b);
+      }
+      function path(points, color, width = 1, dash = []) {
+        c.beginPath();
+        c.setLineDash(dash);
+        c.strokeStyle = color;
+        c.lineWidth = width;
+        points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+        c.stroke();
+        c.setLineDash([]);
+      }
+      const bg = dark ? '#26242b' : '#dcddda';
+      // [temperature, dew point, precipitation probability, wind speed] from tools/sim480/data.
+      const data = (
+        rtl
+          ? [
+              [26.6, 17.8, 0, 13],
+              [26.6, 17.8, 0, 15],
+              [26.3, 17.9, 0, 16],
+              [25.9, 17.9, 0, 15],
+              [25.4, 18.0, 0, 15],
+              [24.8, 17.6, 0, 13],
+              [24.5, 17.5, 0, 11],
+              [24.3, 17.3, 0, 10],
+              [24.2, 17.2, 0, 8],
+              [23.9, 17.3, 0, 7],
+              [23.2, 18.2, 0, 6],
+              [22.1, 18.5, 0, 5],
+              [22.1, 17.5, 0, 3],
+              [21.4, 17.8, 0, 4],
+              [21.3, 16.7, 0, 4],
+              [21.0, 16.6, 0, 5],
+              [20.6, 16.4, 5, 5],
+              [20.3, 16.3, 0, 5],
+              [19.9, 15.9, 0, 6],
+              [21.2, 16.6, 0, 6],
+              [23.4, 17.4, 0, 6],
+              [25.1, 18.7, 5, 5],
+              [26.0, 17.8, 10, 11],
+              [26.4, 17.4, 10, 11],
+              [26.8, 17.0, 10, 12],
+              [26.7, 16.7, 0, 13],
+              [26.4, 17.2, 0, 15],
+              [26.1, 16.5, 0, 13],
+              [25.4, 17.6, 0, 13],
+              [24.9, 16.5, 5, 11],
+              [24.6, 16.2, 5, 9],
+              [24.3, 15.7, 0, 8],
+              [24.0, 15.8, 5, 5],
+              [23.9, 16.3, 5, 4],
+              [20.3, 16.9, 0, 4],
+              [21.3, 14.9, 0, 6],
+              [20.7, 14.3, 0, 6],
+              [20.1, 14.7, 0, 4],
+              [19.7, 14.3, 0, 6],
+              [19.7, 14.3, 0, 6],
+              [19.8, 14.6, 0, 5],
+              [19.7, 14.7, 0, 6],
+              [19.6, 15.0, 0, 5],
+              [21.0, 15.2, 0, 5],
+              [23.5, 16.3, 0, 5],
+              [25.4, 16.8, 0, 3],
+              [26.5, 17.3, 0, 5],
+              [26.6, 17.4, 0, 12],
+            ]
+          : [
+              [48, 34.0, 0, 12],
+              [49, 35.0, 0, 13],
+              [49, 36.0, 0, 13],
+              [50, 37.0, 0, 14],
+              [50, 35.0, 0, 14],
+              [50, 36.0, 0, 15],
+              [50, 36.0, 0, 16],
+              [50, 36.0, 0, 16],
+              [49, 37.0, 0, 17],
+              [48, 38.0, 0, 18],
+              [50, 38.0, 1, 21],
+              [50, 39.0, 1, 23],
+              [50, 39.0, 1, 24],
+              [51, 40.0, 13, 24],
+              [51, 40.0, 13, 25],
+              [51, 40.0, 13, 26],
+              [51, 41.0, 58, 28],
+              [50, 41.0, 58, 29],
+              [50, 41.0, 58, 30],
+              [50, 41.0, 94, 30],
+              [50, 43.0, 94, 31],
+              [50, 44.0, 94, 31],
+              [50, 45.0, 100, 31],
+              [53, 46.0, 100, 32],
+              [54, 47.0, 100, 32],
+              [55, 48.0, 100, 35],
+              [58, 49.0, 100, 35],
+              [56, 51.0, 100, 36],
+              [56, 50.0, 100, 35],
+              [57, 52.0, 100, 35],
+              [57, 53.0, 100, 33],
+              [58, 54.0, 88, 33],
+              [56, 54.0, 88, 29],
+              [59, 55.0, 88, 25],
+              [59, 55.0, 26, 22],
+              [59, 55.0, 26, 18],
+              [60, 56.0, 26, 17],
+              [60, 56.0, 44, 20],
+              [60, 55.0, 44, 20],
+              [60, 55.0, 44, 21],
+              [58, 54.0, 53, 18],
+              [58, 53.0, 53, 20],
+              [57, 52.0, 53, 20],
+              [56, 50.0, 53, 18],
+              [56, 49.0, 53, 17],
+              [56, 48.0, 53, 17],
+              [56, 47.0, 45, 17],
+              [55, 46.0, 45, 18],
+            ]
+      ).slice(0, h);
+      if (clock24 && !rtl) {
+        values.sunrise = '06:53';
+        values.sunset = '16:31';
+      } else if (!rtl) {
+        values.sunrise = '6:53am';
+        values.sunset = '4:31pm';
+      }
+      function graph(x, y, w, b, editorial = false) {
+        const n = editorial ? 8 : h,
+          step = editorial ? Math.floor(h / 8) : 1;
+        const a = Array.from({ length: n }, (_, i) => data[i * step]);
+        const dew = a.map(([t, d, p, s]) =>
+          curve === 'feels'
+            ? Math.round(35.74 + 0.6215 * t - 35.75 * s ** 0.16 + 0.4275 * t * s ** 0.16)
+            : d,
+        );
+        const ts = a.map((r) => r[0]),
+          allT = curve === 'none' ? ts : ts.concat(dew);
+        const lo = Math.floor((Math.min(...allT) - 2) / 3) * 3,
+          hi = Math.ceil((Math.max(...allT) + 3) / 3) * 3;
+        const X = (i) => x + ((i + 0.5) * w) / n,
+          Y = (t) => y + b - (b * (t - lo)) / (hi - lo);
+        const ticks = editorial ? 3 : tile ? 3 : 5;
+        for (let j = 0; j <= ticks; j++) {
+          const yy = y + (j * b) / ticks;
+          path(
+            [
+              [x, yy],
+              [x + w, yy],
+            ],
+            j === ticks ? ink : '#919495',
+            j === ticks ? 1 : 0.45,
+            j === ticks ? [] : [1, 2],
+          );
+          text(
+            Math.round(hi - ((hi - lo) * j) / ticks) + '°',
+            x - 5,
+            yy,
+            editorial ? 9 : 11,
+            26,
+            'right',
+            accent,
+            small,
+          );
+          if (!editorial)
+            text(Math.round(100 - (100 * j) / ticks) + '%', x + w + 4, yy, 11, 29, 'left', blue, small);
+        }
+        if (!editorial) {
+          c.globalAlpha = 0.33;
+          a.forEach((r, i) =>
+            rect(
+              x + (i * w) / n,
+              y + b * (1 - r[2] / 100),
+              w / n - 0.4,
+              (b * r[2]) / 100,
+              fastE6 ? '#708493' : ink,
+            ),
+          );
+          c.globalAlpha = 1;
+        }
+        const clock = (i) => {
+          const t = (i + (rtl ? 13 : 15)) % 24;
+          return clock24 ? String(t).padStart(2, '0') : (t % 12 || 12) + (t < 12 ? 'am' : 'pm');
+        };
+        const stride = Math.ceil(n / 8);
+        if (!editorial)
+          for (let i = 0; i <= n; i += stride) {
+            const xx = x + (i * w) / n;
+            text(clock(i), xx, y + b + 11, 12, 39, 'center', ink, small);
+            if ((i + (rtl ? 13 : 15)) % 24 === 0)
+              path(
+                [
+                  [xx, y],
+                  [xx, y + b],
+                ],
+                ink,
+                0.6,
+                [3, 4],
+              );
+          }
+        if (curve !== 'none')
+          path(
+            dew.map((t, i) => [X(i), Y(t)]),
+            blue,
+            1.25,
+            ed || !fastE6 ? [4, 3] : [],
+          );
+        path(
+          ts.map((t, i) => [X(i), Y(t)]),
+          accent,
+          tile ? 2 : 1.45,
+        );
+        a.forEach(([t, d, p, s], i) => {
+          const xx = X(i),
+            yy = Y(t);
+          if (editorial || i === ts.indexOf(Math.max(...ts)) || i === ts.indexOf(Math.min(...ts))) {
+            c.beginPath();
+            c.arc(xx, yy, 2.3, 0, Math.PI * 2);
+            c.fillStyle = accent;
+            c.fill();
+            text(
+              Math.round(t) + '°',
+              Math.max(x + 10, Math.min(x + w - 17, xx)),
+              Math.min(
+                y + b - 6,
+                yy +
+                  (editorial
+                    ? -9
+                    : Math.max(12, ...ts.slice(Math.max(0, i - 2), i + 3).map((u) => Y(u) - yy + 10))),
+              ),
+              editorial ? 9 : 12,
+              28,
+              'center',
+              ink,
+              small,
+            );
+          }
+          if (editorial) {
+            text(clock(i * step), xx, y - 39, 9, 32, 'center');
+            weather(xx, y - 20, 18, p >= 45, i === 0);
+            text(p + '%', xx, y + b + 16, 10, 32, 'center', p ? blue : ink);
+            text(s + '', xx, y + b + 42, 10, 32, 'center');
+            text(d + '°', xx, y + b + 64, 10, 33, 'center', blue);
+          } else if (!tile && i % stride === Math.floor(stride / 2)) {
+            weather(xx, Math.max(y + 10, yy - 20), 18, p >= 45, false);
+          }
+        });
+      }
+      function reading(s, x, y, w, height) {
+        const k = s.value;
+        if (!k) return;
+        const label = {
+          indoor: 'Indoor',
+          sun: 'Sunrise / set',
+          pollen: t('Pollen'),
+        }[k] || s.selectedOptions[0].text;
+        const value = k === 'pollen' && !hasPollenKey ? '—' : values[k] || '—';
+        if (tile) {
+          rect(x, y, w, height, '#00000012');
+          text(label, x + w / 2, y + 16, 15, w - 6, 'center');
+          text(k === 'air_quality' ? '37' : value, x + w / 2, y + 49, 23, w - 7, 'center');
+          text(
+            { wind: 'E · gusts 17', air_quality: 'Good', indoor: 'Indoor climate', uvi: 'Low' }[k] || '',
+            x + w / 2,
+            y + 73,
+            12,
+            w - 6,
+            'center',
+          );
+          return;
+        }
+        if (ed) {
+          text(label, x, y + 6, 10, w - 3);
+          text(value, x, y + height * 0.66, 13, w - 3);
+          return;
+        }
+        const z = rows === 6 ? 30 : 35;
+        const mark = {
+          sunrise: '☼',
+          sunset: '☀',
+          humidity: '%',
+          dewpoint: '◉',
+          wind: '➤',
+          uvi: '☀',
+          pressure: '◴',
+          air_quality: '≋',
+          moon_phase: '◑',
+          visibility: '◎',
+          intemp: '⌂',
+          inhumidity: '⌂',
+          pollen: '✳',
+          heat_stress: '☀',
+        };
+        text(
+          mark[k] || '•',
+          x + z / 2,
+          y + height / 2,
+          24,
+          z - 1,
+          'center',
+          color ? blue : ink,
+          'Arial,sans-serif',
+        );
+        text(label, x + z + 5, y + height * 0.24, rows === 6 ? 10.5 : 12, 72, 'left', ink, small);
+        text(value, x + z + 5, y + height * 0.69, rows === 6 ? 16 : 18, 74);
+      }
+      // Vector artwork keeps the compressed page small enough to ship with OTA.
+      function weather(x, y, size, rain = false, sun = false) {
+        c.save();
+        c.translate(x, y);
+        c.scale(size / 32, size / 32);
+        c.lineWidth = size > 55 ? 1.15 : 1.8;
+        c.strokeStyle = ink;
+        if (sun) {
+          c.beginPath();
+          c.arc(5, -5, 7, 0, 2 * Math.PI);
+          c.fillStyle = color ? '#f9bc2f' : bg;
+          c.fill();
+          c.stroke();
+          for (let j = 0; j < 8; j++) {
+            let a = (j * Math.PI) / 4;
+            c.beginPath();
+            c.moveTo(5 + 10 * Math.cos(a), -5 + 10 * Math.sin(a));
+            c.lineTo(5 + 13 * Math.cos(a), -5 + 13 * Math.sin(a));
+            c.stroke();
+          }
+        }
+        const cloud = new Path2D('M-9 9 C-18 9 -18 -4 -10 -4 C-8 -14 6 -14 8 -4 C17 -4 17 9 9 9Z');
+        c.fillStyle = color || rain ? '#a3a7a9' : bg;
+        c.fill(cloud);
+        c.stroke(cloud);
+        if (rain)
+          for (let j = -1; j <= 1; j++)
+            path(
+              [
+                [j * 6 + 1, 10],
+                [j * 6 - 2, 16],
+              ],
+              blue,
+              2,
+            );
+        c.restore();
+      }
+      const weekday = rtl
+        ? ['שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת', 'ראשון']
+        : ['Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue'];
+      const lows = rtl ? [20, 22, 22, 22, 20, 20, 19] : [47, 54, 49, 44, 50, 43, 41],
+        highs = rtl ? [27, 27, 28, 29, 29, 27, 27] : [50, 60, 58, 55, 56, 58, 52];
+      const wet = (i) => !rtl && [1, 2, 4, 5].includes(i);
+      const date = tr('Wednesday, November 25', 'יום שני, 5 באוקטובר');
+      const time = clock24 ? (rtl ? '13:30' : '15:30') : rtl ? '1:30pm' : '3:30pm';
+      const updated = tr('Updated ', 'עודכן ') + time + '   ▰  95% · ' + tr('37d', '37 ימים');
+      function conditions(x, y) {
+        weather(x + 57, y + 48, 77, false, !rtl);
+        text(rtl ? '27°' : '42°F', x + 194, y + 37, 63, 125, 'center');
+        text(tr('Feels Like 35°', 'מרגיש כמו 27°'), x + 194, y + 76, 18, 124, 'center');
+        text(rtl ? '27° / 19°' : 'H 50°   L 47°', x + 57, y + 95, 15, 109, 'center');
+        text(tr('Mostly cloudy', 'מעונן'), x + 194, y + 95, 16, 128, 'center');
+      }
+      function week() {
+        const wx = portrait ? 12 : 347,
+          wy = portrait ? 335 : 145,
+          ww = W - wx - 12,
+          rh = (portrait ? 164 : 262) / days;
+        text('This week', wx, wy, 14, 120);
+        for (let i = 0; i < days; i++) {
+          const y = wy + 12 + rh * (i + 0.5);
+          path(
+            [
+              [wx, y - rh / 2],
+              [W - 12, y - rh / 2],
+            ],
+            '#888',
+            0.5,
+            [1, 2],
+          );
+          text(i ? weekday[i] : 'Today', wx, y, 12, ww * 0.17);
+          weather(wx + ww * 0.24, y - 1, Math.min(rh * 0.72, 25), wet(i), !wet(i));
+          text(lows[i] + '°', wx + ww * 0.39, y, 11, 28, 'right', blue);
+          const unit = (ww * 0.29) / 20,
+            x = wx + ww * 0.43;
+          rect(x, y - 2, 20 * unit, 4, '#8886');
+          rect(x + (lows[i] - 41) * unit, y - 2, (highs[i] - lows[i]) * unit, 4, accent);
+          text(highs[i] + '°', wx + ww * 0.76, y, 11, 33, 'left', accent);
+          text(['', '100%', '53%', '', '71%', '71%', ''][i], W - 12, y, 11, 45, 'right', blue);
+        }
+      }
+      rect(0, 0, W, H);
+      if (ed) {
+        rect(0, 0, W, 130, dark ? '#343036' : '#cdd2dc');
+        conditions(9, 8);
+        text(city, W - 12, 22, 26, W - 290, 'right');
+        text(date, W - 12, 47, 14, W - 290, 'right');
+        if (!portrait) {
+          text('6:53am   ☀   4:31pm', 349, 75, 14, 134, 'center');
+          text('98% Waxing gibbous', 349, 102, 12, 134, 'center');
+        }
+        rect(W - 166, 68, 154, 25, '#a11927');
+        text('High wind warning', W - 89, 81, 13, 147, 'center', '#fff');
+        text(updated, W - 12, H - 9, 11, 250, 'right');
+        week();
+        const gx = portrait ? 54 : 50,
+          gw = portrait ? 381 : 282,
+          gy = portrait ? 203 : 197,
+          gb = portrait ? 49 : 68;
+        rect(0, 132, portrait ? 450 : 338, portrait ? 204 : 298);
+        text('Next ' + h + ' hours', 12, 148, 14, 137);
+        text(
+          '━ Temp' + (curve === 'none' ? '' : '    ┄ ' + (curve === 'feels' ? 'Feels like' : 'Dew')),
+          gx + gw - 6,
+          148,
+          10,
+          144,
+          'right',
+          accent,
+        );
+        graph(gx, gy, gw, gb, true);
+        text('Rain %', 7, gy + gb + 15, 10, 41);
+        text('Wind mph', 7, gy + gb + 42, 10, 41);
+        text('Dew pt', 7, gy + gb + 64, 10, 41);
+        slots.forEach((s, i) =>
+          reading(
+            s,
+            12 + (i % 4) * (portrait ? 107 : 80),
+            (portrait ? 521 : 365) + Math.floor(i / 4) * (portrait ? 30 : 38),
+            portrait ? 105 : 78,
+            portrait ? 30 : 37,
+          ),
+        );
+      } else if (tile) {
+        rect(0, 0, W, 60, ink);
+        text(city, 10, 20, 24, 230, 'left', bg);
+        text(date, W - 8, 17, 16, 250, 'right', bg);
+        text(updated, W - 8, 40, 13, 260, 'right', bg);
+        text('⚠  High wind warning', 12, 45, 14, 215, 'left', bg);
+        conditions(8, 64);
+        slots.forEach((s, i) => reading(s, 302 + i * 99, 66, 94, 96));
+        text(
+          '━ Temperature' + (curve !== 'none' ? '     ┄ Dew point' : '') + '      ▪ Rain',
+          43,
+          181,
+          13,
+          360,
+        );
+        graph(43, 198, 515, 79);
+        for (let i = 0; i < 5; i++) {
+          const x = 120 * i,
+            j = i + 1;
+          rect(x, 302, 120, 58, i % 2 ? bg : '#0001');
+          weather(x + 24, 328, 33, wet(j), !wet(j));
+          text(weekday[j], x + 48, 317, 16, 62);
+          text(highs[j] + '° | ' + lows[j] + '°', x + 48, 338, 13, 70);
+        }
+      } else {
+        text(city, rtl ? 592 : 6, 12, 18, 161, rtl ? 'right' : 'left');
+        text(date, 300, 12, 17, 203, 'center');
+        text(updated, rtl ? 6 : 594, 12, 12, 193, rtl ? 'left' : 'right');
+        path(
+          [
+            [6, 26],
+            [595, 26],
+          ],
+          ink,
+          0.9,
+        );
+        if (!rtl) {
+          rect(0, 26, 600, 19, '#8882');
+          rect(0, 26, 74, 19, info.red ? '#aa2630' : ink);
+          text('3 alerts', 37, 36, 12, 65, 'center', bg);
+          text('High wind warning until 10pm    |    Coastal flood warning until 6pm', 82, 36, 12, 510);
+        }
+        const start = rtl ? 32 : 44,
+          first = days === 5 ? 298 : 279,
+          col = (600 - first) / days;
+        conditions(1, start);
+        for (let i = 0; i < days; i++) {
+          const cx = rtl ? 600 - (i + 0.5) * col : first + (i + 0.5) * col;
+          if (i % 2) rect(cx - col / 2, start, col, 148 - start, '#8882');
+          text(weekday[i], cx, start + 14, 17, col - 4, 'center');
+          weather(cx, start + 46, days === 5 ? 41 : 32, wet(i), !rtl && !wet(i));
+          text(
+            highs[i] + '° | ' + lows[i] + '°',
+            cx,
+            start + 83,
+            days === 5 ? 13 : 11,
+            col - 2,
+            'center',
+            ink,
+            small,
+          );
+          if (wet(i))
+            text(
+              ['', '1.7 in', '0.1 in', '', '<0.1 in', '0.4 in'][i],
+              cx,
+              start + 97,
+              10,
+              col - 3,
+              'center',
+              blue,
+              small,
+            );
+        }
+        path(
+          [
+            [5, 148],
+            [228, 148],
+          ],
+          ink,
+          0.8,
+        );
+        rect(0, 149, 236, 211);
+        slots.forEach((s, i) =>
+          reading(s, 122 * (i % 2), 150 + (Math.floor(i / 2) * 205) / rows, 122, 205 / rows),
+        );
+        rect(236, 149, 364, 211);
+        text(tr('Next ' + h + ' hours', h + ' שעות'), 270, 155, 10, 78, 'left', ink, small);
+        text(tr('━  Temp', '━ טמפרטורה'), 356, 155, 10, 77, 'left', accent, small);
+        if (curve !== 'none')
+          text(tr('┄ Dew point', '┄ נקודת טל'), 429, 155, 10, 72, 'left', blue, small);
+        text(tr('■  Precip %', '■ משקעים'), 507, 155, 10, 68, 'left', ink, small);
+        graph(264, 165, 300, 159);
+        const peak = Math.max(...data.map((r) => r[2]));
+        text(
+          tr('Peak precipitation chance ' + peak + '%', 'סיכוי מרבי למשקעים ' + peak + '%'),
+          414,
+          352,
+          12,
+          320,
+          'center',
+          ink,
+          small,
+        );
+      }
+
+      big.width = canvas.width;
+      big.height = canvas.height;
+      big.getContext('2d').drawImage(canvas, 0, 0);
+      prev = hash;
+    }
+    return (force = false) => {
+      if (force) prev = '';
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(paint);
+    };
+  }
+}
+
 </script>
 </body>
 </html>
