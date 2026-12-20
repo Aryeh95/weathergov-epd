@@ -84,6 +84,19 @@ print(json.dumps(result))
       await go('display');
       const img = () => page.evaluate(() => document.querySelector('#zoom canvas').toDataURL());
       const before = await img();
+      if (key === 'red') {
+        // Thursday is a rain icon. Its center should be bare paper.
+        const colors = await page.evaluate(() => {
+          // Sample a copy: reading the original can switch the browser to
+          // software rendering between the before/after snapshots.
+          const source = document.querySelector('#zoom canvas');
+          const c = source.cloneNode().getContext('2d');
+          c.drawImage(source, 0, 0);
+          const pixel = (x, y) => [...c.getImageData(x, y, 1, 1).data];
+          return [pixel(518, 120), pixel(6, 6)];
+        });
+        assert.deepEqual(colors[0], colors[1]);
+      }
       for (const [width, height] of [[390, 844], [844, 390]]) {
         await page.setViewportSize({ width, height });
         await page.click('#zoom');

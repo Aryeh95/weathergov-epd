@@ -3250,8 +3250,8 @@ function setupPortal() {
       const main = fixedLayout ? 'Georgia,serif' : FONT_CSS[v('s_font')] || 'Arial',
         small = FONT_CSS[v('s_font_small')] || main;
       const ink = dark ? '#ece9e7' : '#232528',
-        accent = dark ? '#ffd05a' : color ? '#aa3631' : ink,
-        blue = dark ? '#eee' : color ? '#265ea7' : '#515458';
+        accent = dark ? '#ffd05a' : color || info.red ? '#aa3631' : ink,
+        blue = dark ? '#eee' : color ? '#265ea7' : info.red ? ink : '#515458';
       function text(s, x, y, size, max, align = 'left', color = ink, font = main) {
         c.fillStyle = color;
         c.font = size + 'px ' + font;
@@ -3274,6 +3274,19 @@ function setupPortal() {
         c.setLineDash([]);
       }
       const bg = dark ? '#26242b' : '#dcddda';
+      // Red glass has no grey ink. Match the simulator's stipple with
+      // a repeating tile at panel resolution, even inside scaled paths.
+      function dots(spacing) {
+        const tile = document.createElement('canvas');
+        tile.width = tile.height = spacing;
+        const pen = tile.getContext('2d');
+        pen.fillStyle = ink;
+        pen.fillRect(0, 0, 1, 1);
+        const pattern = c.createPattern(tile, 'repeat');
+        pattern.setTransform(c.getTransform().inverse());
+        return pattern;
+      }
+      const rainInk = info.red ? dots(3) : fastE6 ? '#708493' : ink;
       // [temperature, dew point, precipitation probability, wind speed] from tools/sim480/data.
       const data = (
         rtl
@@ -3426,14 +3439,14 @@ function setupPortal() {
             text(Math.round(100 - (100 * j) / ticks) + '%', x + w + 4, yy, 11, 29, 'left', blue, small);
         }
         if (!editorial) {
-          c.globalAlpha = 0.33;
+          c.globalAlpha = info.red ? 1 : 0.33;
           a.forEach((r, i) =>
             rect(
               x + (i * w) / n,
               y + b * (1 - r[2] / 100),
               w / n - 0.4,
               (b * r[2]) / 100,
-              fastE6 ? '#708493' : ink,
+              rainInk,
             ),
           );
           c.globalAlpha = 1;
@@ -3572,6 +3585,11 @@ function setupPortal() {
         c.lineWidth = size > 55 ? 1.15 : 1.8;
         c.strokeStyle = ink;
         if (sun) {
+          c.save();
+          if (info.red && size > 55) {
+            c.translate(2, -3);
+            c.scale(0.85, 0.85);
+          }
           c.beginPath();
           c.arc(5, -5, 7, 0, 2 * Math.PI);
           c.fillStyle = color ? '#f9bc2f' : bg;
@@ -3584,9 +3602,19 @@ function setupPortal() {
             c.lineTo(5 + 13 * Math.cos(a), -5 + 13 * Math.sin(a));
             c.stroke();
           }
+          c.restore();
         }
         const cloud = new Path2D('M-9 9 C-18 9 -18 -4 -10 -4 C-8 -14 6 -14 8 -4 C17 -4 17 9 9 9Z');
-        c.fillStyle = color || rain ? '#a3a7a9' : bg;
+        if (info.red && size > 55) {
+          c.translate(3, -1);
+          c.fillStyle = bg;
+          c.fill(cloud);
+          c.fillStyle = dots(2);
+          c.fill(cloud);
+          c.stroke(cloud);
+          c.translate(-6, 5);
+        }
+        c.fillStyle = !info.red && (color || rain) ? '#a3a7a9' : bg;
         c.fill(cloud);
         c.stroke(cloud);
         if (rain)
@@ -3727,7 +3755,7 @@ function setupPortal() {
           rect(0, 26, 600, 19, '#8882');
           rect(0, 26, 74, 19, info.red ? '#aa2630' : ink);
           text('3 alerts', 37, 36, 12, 65, 'center', bg);
-          text('High wind warning until 10pm    |    Coastal flood warning until 6pm', 82, 36, 12, 510);
+          text('High wind warning until 10pm    |    Coastal flood warning until 6pm', 82, 36, 12, 510, 'left', info.red ? accent : ink);
         }
         const start = rtl ? 32 : 44,
           first = days === 5 ? 298 : 279,
@@ -3735,7 +3763,7 @@ function setupPortal() {
         conditions(1, start);
         for (let i = 0; i < days; i++) {
           const cx = rtl ? 600 - (i + 0.5) * col : first + (i + 0.5) * col;
-          if (i % 2) rect(cx - col / 2, start, col, 148 - start, '#8882');
+          if (!info.red && i % 2) rect(cx - col / 2, start, col, 148 - start, '#8882');
           text(weekday[i], cx, start + 14, 17, col - 4, 'center');
           weather(cx, start + 46, days === 5 ? 41 : 32, wet(i), !rtl && !wet(i));
           text(
