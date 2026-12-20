@@ -100,6 +100,19 @@ print(json.dumps(result))
       const id = ['709', '426'].includes(key) ? 'pslot_' : 'slot_';
       const slots = async () => Promise.all([0, 1].map((i) => page.inputValue('#' + id + i)));
       const old = await slots();
+      if (id === 'slot_') {
+        assert.match(await page.textContent('#slotbox_0 label'), / 1 /);
+        assert.match(await page.textContent('#slotbox_11 label'), / 12 /);
+        const message = await page.evaluate(() => {
+          const second = el('slot_1');
+          const original = second.value;
+          second.value = el('slot_0').value;
+          const error = validateWidgets();
+          second.value = original;
+          return error;
+        });
+        assert.match(message, /1.*2/);
+      }
       await page.selectOption('#' + id + '0', old[1]);
       assert.deepEqual(await slots(), [...old].reverse());
       await page.evaluate(() => new Promise(requestAnimationFrame));
@@ -121,6 +134,10 @@ print(json.dumps(result))
       assert.equal(posts.length, 1);
       assert.equal(posts[0].sleep.hourly_graph_max, 32);
       assert.equal(posts[0].custom, 'retained');
+      if (id === 'slot_') {
+        assert.equal(posts[0].widget_positions[old[0]], 0);
+        assert.equal(posts[0].widget_positions[old[1]], 1);
+      }
       console.log(key, 'ok');
     }
     key = 'ee04';

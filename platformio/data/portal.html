@@ -1152,9 +1152,7 @@ textarea {
   </fieldset>
 
   <fieldset><legend>Widgets</legend>
-    <div class="hint" style="margin-bottom:0.4rem">Slot layout on the display:
-      0&nbsp;1 / 2&nbsp;3 / 4&nbsp;5 / 6&nbsp;7 / 8&nbsp;9 (top to bottom).
-      Pick which widget fills each slot; leave a slot empty to show nothing there. Slots 10-11 appear when Widget rows (in Schedule) is 6.</div>
+    <div class="hint" style="margin-bottom:0.4rem">Each pair matches the left and right sides of your screen. Picking a widget already in use swaps the two positions.</div>
     <div class="row" id="widgets"></div>
     <div id="panelbox" style="display:none">
       <div class="hint" id="panelhint" style="margin-bottom:0.4rem">The eight readings under the
@@ -1375,8 +1373,8 @@ const I18N_HE = {
     'מכאן מגיעים הטמפרטורה הגדולה והווידג\'טים של הלחות, נקודת הטל, הלחץ, הרוח והראות. האפשרות האחרונה היא התחזית השעתית של weather.gov לשעה הנוכחית, או התצפיות של השירות המטאורולוגי; לחץ וראות מושלמים אז מ-Open-Meteo.',
   // Widgets
   'Widgets': 'ווידג\'טים',
-  'Slot layout on the display: 0 1 / 2 3 / 4 5 / 6 7 / 8 9 (top to bottom). Pick which widget fills each slot; leave a slot empty to show nothing there. Slots 10-11 appear when Widget rows (in Schedule) is 6.':
-    'פריסת המשבצות על המסך (משמאל לימין, מלמעלה למטה): 0 1 / 2 3 / 4 5 / 6 7 / 8 9. בחרו איזה ווידג\'ט ממלא כל משבצת; משבצת ריקה לא מציגה דבר. משבצות 10–11 מופיעות כששורות הווידג\'טים (בלוח הזמנים) הן 6.',
+  'Each pair matches the left and right sides of your screen. Picking a widget already in use swaps the two positions.':
+    'כל זוג מתאים לצד שמאל ולצד ימין במסך. בחירת יישומון שכבר מוצג תחליף את המיקומים.',
   'Slot': 'משבצת', '(left)': '(שמאל)', '(right)': '(ימין)', '— Empty —': '— ריק —',
   'Row': 'שורה', 'Tile': 'אריח', 'left': 'שמאל', 'middle': 'אמצע', 'right': 'ימין',
   'Indoor (temperature and humidity)': 'בבית (טמפרטורה ולחות)',
@@ -1781,7 +1779,7 @@ function buildWidgetSelects() {
     const l = document.createElement('label');
     // the slots are numbered left to right on the panel whatever the page
     // direction, so the side is named, not implied
-    l.textContent = t('Slot') + ' ' + slot + ' ' + (slot % 2 ? t('(right)') : t('(left)'));
+    l.textContent = t('Slot') + ' ' + (slot + 1) + ' ' + (slot % 2 ? t('(right)') : t('(left)'));
     const sel = document.createElement('select'); sel.id = 'slot_' + slot;
     sel.add(new Option(t('— Empty —'), ''));
     for (const [key, label] of WIDGETS) sel.add(new Option(t(label), key));
@@ -1986,7 +1984,7 @@ function validateWidgets() {
     if (!key) continue;
     if (used.has(key)) return t('"%1" is in both slot %2 and slot %3 — a widget can only appear once.')
       .replace('%1', t(WIDGETS.find(w => w[0] === key)[1]))
-      .replace('%2', used.get(key)).replace('%3', slot);
+      .replace('%2', used.get(key) + 1).replace('%3', slot + 1);
     used.set(key, slot);
   }
   return null;
@@ -2748,10 +2746,6 @@ function setupPortal() {
   }
   if (!fixedLayout) {
     widgets.insertBefore(el('s_wrows').parentElement, widgets.children[1]);
-    el('widgets').previousElementSibling.textContent = tr(
-      'Each pair matches the left and right sides of your screen. Picking a widget already in use swaps the two positions.',
-      'כל זוג מתאים לצד שמאל ולצד ימין במסך. בחירת יישומון שכבר מוצג תחליף את המיקומים.',
-    );
     el('widgets').dir = 'ltr';
     el('s_wrows').parentElement.classList.add('switchrow');
   }
