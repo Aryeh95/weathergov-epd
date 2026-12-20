@@ -1,0 +1,123 @@
+// Run from the repository root with playwright-core available to Node.
+// Only the local HTML and the simulator's fake device responses are used.
+const { chromium } = require('playwright-core');
+const { execFileSync } = require('node:child_process');
+const fixtures = JSON.parse(
+  execFileSync(
+    process.env.PYTHON || 'python',
+    [
+      '-c',
+      `
+from tools import portal_preview as pp
+import json, re
+result = {"scan": pp.SCAN, "browser": pp.browser()}
+for key in [*pp.BOARDS, "he"]:
+    locale = "he_IL" if key == "he" else "en_US"
+    info = pp.info("e1002" if key == "he" else key, locale)
+    info["raw"] = re.sub(r'"hourly_graph_max": *[0-9]+', '"hourly_graph_max": 19',
+                         pp.placeholder_config(locale)).replace('{','{"custom":"retained",',1)
+    result[key] = info
+print(json.dumps(result))
+`,
+    ],
+    { encoding: 'utf8' },
+  ),
+);
+(async () => {
+  const browser = await chromium.launch({ executablePath: fixtures.browser, headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1350, height: 910 }, colorScheme: 'light' });
+
+    const fs = require('fs'),
+      assert = require('node:assert/strict');
+    const html = fs.readFileSync('platformio/data/portal.html', 'utf8');
+    let key,
+      posts = [],
+      errors = [];
+    page.setDefaultTimeout(2800);
+    page.on('pageerror', (e) => {
+      console.error(e.message, e.stack.slice(0, 200));
+      errors.push(e.message);
+    });
+    await page.route('**/*', (route) => {
+      const req = route.request(),
+        url = new URL(req.url()),
+        p = url.pathname;
+      if (url.hostname !== 'weather.local') return route.abort();
+      if (req.method() === 'POST') {
+        posts.push(JSON.parse(req.postData()));
+        return route.fulfill({ json: { ok: true } });
+      }
+      if (p === '/') return route.fulfill({ contentType: 'text/html', body: html });
+      if (p === '/info') return route.fulfill({ json: fixtures[key] });
+      if (p === '/config')
+        return route.fulfill({ body: fixtures[key].raw, contentType: 'application/json' });
+      if (p === '/scan') return route.fulfill({ json: fixtures.scan });
+      return route.abort();
+    });
+    for (key of ['ee04', '709', 'he', '426', 'red', 'e1002']) {
+      posts = [];
+      await page.goto('http://weather.local/');
+      await page.waitForSelector('#save[form]');
+      const go = async (name) => page.locator('#nav button[value=' + name + ']').click();
+      for (const width of [1350, 390]) {
+        await page.setViewportSize({ width, height: width === 390 ? 844 : 910 });
+        for (const name of ['display', 'widgets', 'schedule', 'network', 'pin', 'sources', 'system']) {
+          await go(name);
+          assert(
+            await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+            key + ' ' + name,
+          );
+        }
+      }
+      await go('display');
+      const img = () => page.evaluate(() => document.querySelector('#zoom canvas').toDataURL());
+      const before = await img();
+      await page.click('#zoom');
+      await page.keyboard.press('Escape');
+      await go('widgets');
+      const id = ['709', '426'].includes(key) ? 'pslot_' : 'slot_';
+      const slots = async () => Promise.all([0, 1].map((i) => page.inputValue('#' + id + i)));
+      const old = await slots();
+      await page.selectOption('#' + id + '0', old[1]);
+      assert.deepEqual(await slots(), [...old].reverse());
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      assert.ok(before !== (await img()));
+      await page.click('#discard');
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      assert.ok(before === (await img()));
+      await go('display');
+      assert.equal(await page.inputValue('#s_graph'), '19');
+      await page.fill('#s_graph', '32');
+      await page.click('#discard');
+      assert.equal(await page.inputValue('#s_graph'), '19');
+      await page.fill('#s_graph', '32');
+      assert.equal(posts.length, 0);
+      await page.click('#save');
+      await page.waitForSelector('#status.ok');
+      assert.equal(posts.length, 1);
+      assert.equal(posts[0].sleep.hourly_graph_max, 32);
+      assert.equal(posts[0].custom, 'retained');
+      console.log(key, 'ok');
+    }
+    key = 'ee04';
+    posts = [];
+    fixtures[key].raw = '{}';
+    await page.goto('http://weather.local/');
+    await page.waitForSelector('#w_ssid:visible');
+    await page.click('#scanbtn');
+    await page.locator('#scanlist button').first().click();
+    assert.equal(await page.inputValue('#w_ssid'), fixtures.scan.networks[0].ssid);
+    fixtures[key].raw = '{broken';
+    await page.goto('http://weather.local/');
+    await page.waitForSelector('#status.err');
+    assert(await page.isDisabled('#save'));
+    assert.equal(posts.length, 0);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.log(e.message);
+  process.exitCode = 1;
+});
