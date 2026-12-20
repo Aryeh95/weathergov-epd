@@ -84,8 +84,18 @@ print(json.dumps(result))
       await go('display');
       const img = () => page.evaluate(() => document.querySelector('#zoom canvas').toDataURL());
       const before = await img();
-      await page.click('#zoom');
-      await page.keyboard.press('Escape');
+      for (const [width, height] of [[390, 844], [844, 390]]) {
+        await page.setViewportSize({ width, height });
+        await page.click('#zoom');
+        const close = page.locator('dialog[open] button');
+        const button = await close.boundingBox();
+        const preview = await page.locator('dialog[open] canvas').boundingBox();
+        assert(button.y + button.height <= preview.y, 'Close covers the display');
+        assert(preview.y + preview.height <= height, 'Display extends below viewport');
+        await close.click();
+        assert(await page.isHidden('dialog'));
+      }
+      await page.setViewportSize({ width: 390, height: 844 });
       await go('widgets');
       const id = ['709', '426'].includes(key) ? 'pslot_' : 'slot_';
       const slots = async () => Promise.all([0, 1].map((i) => page.inputValue('#' + id + i)));

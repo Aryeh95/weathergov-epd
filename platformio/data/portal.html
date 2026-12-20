@@ -495,16 +495,24 @@ dialog {
 dialog::backdrop {
   background: #102827c9;
 }
-dialog img {
-  max-height: 86vh;
-  object-fit: contain;
+dialog .preview-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #f1f9f7;
+  font-weight: 600;
+  padding-inline-start: 2px;
+  margin: -8px -6px 4px;
 }
 dialog button {
-  position: absolute;
-  right: 1px;
-  top: 1px;
-  font-size: 22px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 25px;
 }
+dialog button:hover { background: #ffffff1a; }
 @media (max-width: 1000px) {
   main {
     grid-template-columns: 185px minmax(0, 1fr);
@@ -791,7 +799,8 @@ dialog canvas {
   max-height: 55vh;
 }
 dialog canvas {
-  max-height: 85vh;
+  max-height: calc(95vh - 72px);
+  max-height: calc(95dvh - 72px);
 }
 dialog {
   width: min(95vw, 1200px);
@@ -2905,7 +2914,11 @@ function setupPortal() {
   watch();
   function mountPanel() {
     const modal = document.createElement('dialog');
-    modal.innerHTML = '<button type="button" aria-label="Close">×</button><img alt="">';
+    modal.setAttribute('aria-labelledby', 'previewTitle');
+    modal.innerHTML =
+      '<div class="preview-title"><span id="previewTitle">' +
+      tr('Live preview', 'תצוגה חיה') +
+      '</span><button type="button" aria-label="' + tr('Close', 'סגירה') + '">×</button></div>';
     document.body.append(modal);
     modal.onclick = () => modal.close();
     el('zoom').onclick = () => modal.showModal();
@@ -2918,7 +2931,7 @@ function setupPortal() {
     );
     canvas.setAttribute('role', 'img');
     zoom.replaceChildren(canvas);
-    modal.querySelector('img').replaceWith(big);
+    modal.append(big);
     const box = document.createElement('div'),
       pocket = document.createElement('details');
     box.id = 'livebox';
