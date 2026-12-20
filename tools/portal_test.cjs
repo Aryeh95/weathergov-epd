@@ -124,6 +124,49 @@ print(json.dumps(result))
     assert.equal(exits, 1);
     assert.equal(posts.length, 0);
     assert(await page.isDisabled('#exit'));
+    // Exercise upload phases without flashing a device. Hold the response
+    // after the transfer completes to catch premature success messages.
+    await page.goto('http://weather.local/');
+    await page.click('#nav button[value=system]');
+    await page.evaluate(() => {
+      window.confirm = () => true;
+      window.XMLHttpRequest = class {
+        upload = {};
+        open(method, url) { this.url = url; }
+        setRequestHeader() {}
+        send() { window.transfer = this; }
+      };
+    });
+    await page.setInputFiles('#fwfile', {
+      name: 'firmware.bin', mimeType: 'application/octet-stream', buffer: Buffer.from('demo'),
+    });
+    await page.click('#fwbtn');
+    await page.evaluate(() => transfer.upload.onprogress({ lengthComputable: true, loaded: 62, total: 100 }));
+    assert.equal(await page.locator('#fwbar').evaluate(b => b.value), 62);
+    assert(await page.isDisabled('#exit'));
+    await page.evaluate(() => transfer.upload.onload());
+    assert.match(await page.textContent('#fwphase'), /Waiting/);
+    await page.evaluate(() => {
+      transfer.status = 500;
+      transfer.responseText = JSON.stringify({ok: false, error: 'Wrong panel'});
+      transfer.onload();
+    });
+    assert(await page.isHidden('#fwprog'));
+    assert(await page.isEnabled('#exit'));
+    assert.match(await page.textContent('#status'), /Wrong panel/);
+    await page.click('#fwbtn');
+    await page.evaluate(() => transfer.onerror());
+    assert(await page.isEnabled('#fwbtn'));
+    await page.click('#fwbtn');
+    await page.evaluate(() => {
+      transfer.upload.onload();
+      transfer.status = 200;
+      transfer.responseText = JSON.stringify({ok: true, message: 'Firmware updated. Restarting...'});
+      transfer.onload();
+    });
+    assert(await page.isDisabled('#exit'));
+    assert.match(await page.textContent('#fwphase'), /Restarting/);
+    assert.equal(posts.length, 0);
     fixtures[key].raw = '{}';
     await page.goto('http://weather.local/');
     await page.waitForSelector('#w_ssid:visible');

@@ -873,6 +873,36 @@ textarea {
     max-width: 28%;
   }
 }
+#fwprog {
+  margin-top: 14px;
+  padding: 12px 16px;
+  background: var(--soft);
+  border-radius: 12px;
+  scroll-margin-block: 100px;
+}
+.upload-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+#fwphase { margin: 0; }
+#fwbar {
+  display: block;
+  width: 100%;
+  height: 12px;
+  margin-top: 8px;
+  border: none;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--edge);
+  accent-color: var(--accent);
+}
+#fwbar::-webkit-progress-bar { background: var(--edge); }
+#fwbar::-webkit-progress-value { background: var(--accent); }
+#fwbar::-moz-progress-bar { background: var(--accent); }
 #session {
   margin-inline-end: auto;
   line-height: 1.3;
@@ -1176,7 +1206,13 @@ textarea {
     <input type="checkbox" id="fwforce" style="width:auto">
     Install even if the file was built for something else (after changing
     the panel, or to go back to a build from before this check)</label>
-  <div id="fwprog" style="display:none;margin-top:0.4rem"></div>
+  <div id="fwprog" hidden>
+    <div class="upload-label">
+      <label for="fwbar" id="fwphase" role="status"></label>
+      <bdi id="fwpercent"></bdi>
+    </div>
+    <progress id="fwbar" max="100"></progress>
+  </div>
 </fieldset>
 
 <fieldset><legend>Diagnostics</legend>
@@ -1385,6 +1421,8 @@ const I18N_HE = {
   'Exiting…': 'יוצא…',
   'Restarting…': 'מפעיל מחדש…',
   'Restarting with your saved settings. You can close this page.': 'המכשיר מופעל מחדש עם ההגדרות השמורות. אפשר לסגור את הדף.',
+  'Waiting for device…': 'ממתין למכשיר…',
+  'Upload interrupted. Check the device before retrying.': 'ההעלאה נקטעה. בדקו את המכשיר לפני ניסיון נוסף.',
   'Uploading...': 'מעלה...',
   'Firmware updated. Restarting...': 'הקושחה עודכנה. מפעיל מחדש...',
   'The page will stop responding while it reboots; the new firmware takes over on the next refresh.': 'הדף יפסיק להגיב בזמן ההפעלה מחדש; הקושחה החדשה פועלת מהעדכון הבא.',
@@ -2079,6 +2117,7 @@ el('scanbtn').addEventListener('click', () => {
 });
 
 el('fwbtn').addEventListener('click', () => {
+  if (saving) return;
   const f = el('fwfile').files[0];
   const prog = el('fwprog');
   if (!f) { setStatus('err', t('Choose a firmware.bin file first.')); return; }
@@ -2088,33 +2127,56 @@ el('fwbtn').addEventListener('click', () => {
   const fd = new FormData();
   fd.append('firmware', f);
   const xhr = new XMLHttpRequest();
-  el('fwbtn').disabled = true;
-  prog.style.display = 'block';
+  const bar = el('fwbar');
+  const phase = el('fwphase');
+  const percent = el('fwpercent');
+  function failed(message) {
+    prog.hidden = true;
+    setBusy(false);
+    setStatus('err', message);
+  }
+  setBusy(true, t('Uploading...'));
+  el('status').textContent = '';
+  el('status').className = '';
+  phase.textContent = t('Uploading...');
+  percent.textContent = '';
+  bar.removeAttribute('value'); // indeterminate until the browser reports a total
+  prog.hidden = false;
+  prog.scrollIntoView({ block: 'nearest' });
   xhr.upload.onprogress = e => {
-    if (e.lengthComputable) {
-      prog.textContent = t('Uploading...') + ' ' + Math.round(100 * e.loaded / e.total) + '%';
-    }
+    if (!e.lengthComputable || !e.total) return;
+    bar.value = 100 * e.loaded / e.total;
+    percent.textContent = Math.floor(bar.value) + '%';
+  };
+  xhr.upload.onload = () => {
+    // Sending all bytes does not mean the ESP accepted the image.
+    bar.value = 100;
+    percent.textContent = '100%';
+    phase.textContent = t('Waiting for device…');
+    setBusy(true, phase.textContent);
   };
   xhr.onload = () => {
-    el('fwbtn').disabled = false;
+    portalActivity();
     try {
       const j = JSON.parse(xhr.responseText);
-      if (j.ok) {
-        prog.textContent = '';
+      if (xhr.status === 200 && j.ok) {
+        bar.value = 100;
+        phase.textContent = t('Restarting…');
+        setBusy(true, phase.textContent);
         setStatus('ok', t(j.message) + ' ' + t('The page will stop responding while it reboots; the new firmware takes over on the next refresh.'));
       } else {
-        setStatus('err', t('Update failed: %1. The previous firmware is still installed and running.')
-          .replace('%1', j.error));
+        failed(t('Update failed: %1. The previous firmware is still installed and running.')
+          .replace('%1', j.error ?? xhr.status));
       }
-    } catch (e) { setStatus('err', t('Unexpected response:') + ' ' + xhr.responseText); }
+    } catch (e) { failed(t('Unexpected response:') + ' ' + xhr.responseText); }
   };
-  xhr.onerror = () => {
-    el('fwbtn').disabled = false;
-    setStatus('err', t('Upload failed (connection lost). The previous firmware is still installed.'));
+  xhr.onerror = xhr.onabort = xhr.ontimeout = () => {
+    failed(t('Upload interrupted. Check the device before retrying.'));
   };
+  xhr.timeout = 180000;
   xhr.open('POST', el('fwforce').checked ? '/update?force=1' : '/update');
   xhr.setRequestHeader('X-Requested-With', 'WeatherEPD');
-  xhr.send(fd);
+  try { xhr.send(fd); } catch (e) { failed(t('Request failed:') + ' ' + e.message); }
 });
 
 el('s_wrows').addEventListener('change', updateSlotVisibility);

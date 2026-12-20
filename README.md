@@ -332,14 +332,14 @@ What the portal offers:
   - **Weather sources** for the weather.gov contact, AirNow and Google keys, local relay and data providers.
   - **Widgets** for five or six rows of readings. Selecting a widget already in use swaps the two positions. The 7.09" panel has eight readings and the tile layout has three home tiles.
 
-The page loads the device's saved settings. The browser draws an approximate preview with sample weather and available fonts. Tap the preview to enlarge it. Changes stay in the browser until **Save & Restart**. **Discard** returns to the settings loaded when the page opened.
+The page loads the device's saved settings. The browser draws an approximate preview with sample weather and available fonts. Tap the preview to enlarge it. Changes stay in the browser until **Save & Restart**. **Discard** returns to the settings loaded when the page opened. With no pending changes, **Exit & restart** resumes normal operation without writing the settings. The countdown estimates the time left since the last device request. Editing locally does not reset it.
 
 **Device tools** includes the following options.
 
 - **Backup & Restore:** download the settings as a JSON file, or restore a saved one.
 - **A raw JSON editor** for the rest (battery thresholds, NTP servers, portal options). Saves are checked on the device and keep a backup (`config.bak`).
 - **Diagnostics:** what the display did on its last wake and on the last one that failed: the result, how long WiFi, the weather requests and the screen took, the battery voltage and the WiFi signal.
-- **Firmware update** ([above](#updates-over-wifi)).
+- **Firmware update** ([above](#updates-over-wifi)). The progress bar tracks the transfer. At 100%, wait for the device to confirm the update before closing the portal.
 
 <table>
   <tr>
