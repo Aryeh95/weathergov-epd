@@ -236,12 +236,43 @@ print(json.dumps(result))
     assert.deepEqual(online.slice(2), [
       '/weathergov-epd/v3.3.0-beta.1/' + testProfile + '.bin', '/online',
     ]);
+    const previous = fixtures.ee04.version;
+    fixtures.ee04.version = 'v4.0.0';
+    await page.goto('http://weather.local/');
+    await page.click('#nav button[value=system]');
+    await page.click('#checkUpdates');
+    await page.waitForSelector('#installRelease');
+    const before = online.length;
+    let warning;
+    page.once('dialog', d => { warning = d.message(); return d.dismiss(); });
+    await page.click('#installRelease');
+    assert.match(warning, /Downgrade from v4.0.0 to v3.2.0/);
+    assert.equal(online.length, before);
+    fixtures.ee04.version = previous;
     fixtures.ee04.ota_low_battery = true;
     await page.goto('http://weather.local/');
     await page.click('#nav button[value=system]');
     await page.click('#checkUpdates');
     await page.waitForSelector('#installRelease');
     assert(await page.isDisabled('#installRelease'));
+    await page.setInputFiles('#fwfile', {
+      name: 'firmware.bin', mimeType: 'application/octet-stream', buffer: Buffer.from('demo'),
+    });
+    await page.evaluate(() => {
+      window.confirm = () => true;
+      window.XMLHttpRequest = class {
+        upload = {};
+        open(method, url) { this.url = url; }
+        setRequestHeader() {}
+        send() { window.transfer = this; }
+      };
+    });
+    await page.click('#fwbtn');
+    assert.match(await page.textContent('#status'), /Low battery/);
+    assert(!await page.evaluate(() => window.transfer));
+    await page.check('#fwforce');
+    await page.click('#fwbtn');
+    assert.equal(await page.evaluate(() => transfer.url), '/update?force=1');
     delete fixtures.ee04.ota_low_battery;
 
     // Exercise upload phases without flashing a device. Hold the response

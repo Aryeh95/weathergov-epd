@@ -1258,6 +1258,7 @@ option[value="pollen"]:disabled, select.missing-key { color: var(--muted); }
     <input type="checkbox" id="fwforce" style="width:auto">
     Install even if the file was built for something else (after changing
     the panel, or to go back to a build from before this check)</label>
+  <p id="manualNotice" class="hint"></p>
   <div id="fwprog" hidden>
     <div class="upload-label">
       <label for="fwbar" id="fwphase" role="status"></label>
@@ -2177,6 +2178,10 @@ el('fwbtn').addEventListener('click', () => {
   const f = el('fwfile').files[0];
   if (!f) { setStatus('err', t('Choose a firmware.bin file first.')); return; }
   if (!f.name.endsWith('.bin')) { setStatus('err', t('That is not a .bin file.')); return; }
+  if (info.ota_low_battery) {
+    if (!el('fwforce').checked) return setStatus('err', el('manualNotice').textContent);
+    if (!confirm(el('manualNotice').textContent)) return;
+  }
   if (!confirm(t('Install "%1" (%2 kB)?').replace('%1', f.name)
       .replace('%2', Math.round(f.size / 1024)))) { return; }
   uploadFirmware(f);
@@ -2340,6 +2345,11 @@ function setupOnlineUpdates(tr, hasDraft) {
     if (hasDraft()) {
       status.textContent = tr('Save or discard your edits before installing.', 'שמרו או בטלו שינויים לפני ההתקנה.');
       return;
+    }
+    if (tagPattern.test(info.version) && compare(item.version, info.version) < 0) {
+      const warning = tr('Downgrade from %1 to %2? You may lose security fixes and some settings may stop working.',
+                         'לחזור מגרסה %1 לגרסה %2? ייתכן שתאבדו תיקוני אבטחה וחלק מההגדרות יפסיקו לפעול.');
+      if (!confirm(warning.replace('%1', info.version).replace('%2', item.version))) return;
     }
     if (!confirm(tr('Install %1 and restart the display?', 'להתקין את %1 ולהפעיל מחדש?').replace('%1',item.version))) return;
     const downloading = tr('Downloading…', 'מוריד…');
@@ -3113,6 +3123,10 @@ function setupPortal() {
     true,
   );
   baseline = state();
+  el('manualNotice').textContent = info.ota_low_battery
+    ? tr('Low battery. Charge first. Forcing an upload skips battery and hardware checks. Power loss can interrupt installation.',
+         'סוללה חלשה. טענו תחילה. התקנה כפויה מדלגת על בדיקות הסוללה והחומרה. אובדן מתח עלול לקטוע את ההתקנה.')
+    : tr('Manual uploads skip signature verification. Use only trusted files.', 'בהעלאה ידנית החתימה אינה נבדקת. השתמשו רק בקבצים ממקור מהימן.');
   setupOnlineUpdates(tr, () => state() !== baseline);
   openSection(el('w_ssid').value ? 'display' : 'network');
   watch();

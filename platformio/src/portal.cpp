@@ -483,10 +483,15 @@ static void handleUpdateUpload()
       otaError = "Missing request header";
       return;
     }
-    if (online && (portalLowBattery || server.hasArg("force") ||
+    if (portalLowBattery && (online || !server.hasArg("force")))
+    {
+      otaError = "Charge the battery before installing";
+      return;
+    }
+    if (online && (server.hasArg("force") ||
                    !verifier.start(OTA_PROFILE, server.header("X-Release-Version"))))
     {
-      otaError = portalLowBattery ? "Charge the battery before installing" : "Invalid release request";
+      otaError = "Invalid release request";
       return;
     }
     Serial.println("[portal] OTA upload started: " + up.filename);
