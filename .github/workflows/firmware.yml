@@ -1,0 +1,130 @@
+name: Firmware releases
+
+on:
+  push:
+    branches: [feat/online-ota]
+    tags: ['v*']
+  workflow_dispatch:
+
+# Feature pushes and manual runs are rehearsals. Only a pushed version tag
+# on a commit already merged to main may publish.
+permissions:
+  contents: read
+concurrency:
+  group: firmware-${{ github.ref_type == 'tag' && 'publish' || github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+env:
+  WGEPD_VERSION: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v0.0.0-dev.{0}', github.run_number) }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.targets.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - if: github.ref_type == 'tag'
+        run: git merge-base --is-ancestor HEAD origin/main
+      - id: targets
+        run: |
+          set -e
+          matrix=$(node tools/release/release.mjs matrix)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  compile:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: python -m pip install platformio==6.2.0
+      - name: Compile and check OTA slot, target, public key, locale and version
+        env:
+          PLATFORMIO_BUILD_FLAGS: ${{ matrix.flags }}
+          TARGET: ${{ matrix.env }}
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          pio run -d platformio -e "$TARGET"
+          node tools/release/release.mjs stage "$PROFILE" "platformio/.pio/build/$TARGET/firmware.bin"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: image-${{ matrix.profile }}
+          path: dist/*.bin
+          if-no-files-found: error
+          retention-days: 7
+
+  package:
+    needs: compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: image-*
+          merge-multiple: true
+          path: dist
+      - name: Sign and verify every profile
+        env:
+          OTA_SIGNING_KEY: ${{ secrets.OTA_SIGNING_KEY }}
+        run: node tools/release/release.mjs sign
+      - name: Exercise catalog generation
+        run: |
+          mkdir archive
+          cp -r dist "archive/$WGEPD_VERSION"
+          node tools/release/release.mjs mirror
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firmware
+          path: dist/
+          retention-days: 7
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: firmware
+          path: dist
+      - name: Publish once, then mirror the latest two releases on each channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          args=()
+          if [[ "$WGEPD_VERSION" == *-* ]]; then args+=(--prerelease); fi
+          if ! gh release view "$WGEPD_VERSION" >/dev/null 2>&1; then
+            gh release create "$WGEPD_VERSION" --verify-tag --generate-notes "${args[@]}" dist/*
+          fi
+          mkdir archive
+          gh release list --limit 200 --json tagName,isDraft > releases.json
+          node tools/release/release.mjs history > tags.txt
+          while read -r tag; do
+            gh release download "$tag" --dir "archive/$tag" --pattern '*.bin' --pattern manifest.json
+          done < tags.txt
+          node tools/release/release.mjs mirror
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5

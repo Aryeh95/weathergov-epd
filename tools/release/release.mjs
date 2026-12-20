@@ -1,0 +1,119 @@
+// Run from the repository root with Node 22+. Only the final signing step
+// sees the private key. Tags, file names and the board allowlist are explicit.
+import fs from 'node:fs';
+import { createHash, createPublicKey, sign, verify } from 'node:crypto';
+import assert from 'node:assert/strict';
+
+const matrix = [];
+function add(env, panel, lang, slot, sensor='sht4x', flags='') {
+  const profile = [env, panel, lang, sensor].join('-');
+  if (lang === 'he_IL' && !env.endsWith('_he')) flags += ' -D LOCALE=he_IL';
+  matrix.push({env, panel, profile, slot, flags: flags.trim()});
+}
+for (const lang of ['en_US','he_IL']) {
+  // 7.5-inch Seeed panels are always four-grey. Keep the legacy environments
+  // available for local builds, but never publish those one-bit variants.
+  add('seeed_xiao_ee04_grey','DISP_BW_V2',lang,0x600000);
+  add('seeed_reterminal_e1001_grey','DISP_BW_V2',lang,0x300000);
+  add('seeed_reterminal_e1002','DISP_7C_E6',lang,0x300000);
+  add('seeed_reterminal_e1002_426c'+(lang==='he_IL'?'_he':''),'DISP_4G_426',lang,0x300000);
+  add('seeed_xiao_ee02_709','DISP_7C_709',lang,0x600000);
+  add('seeed_xiao_ee05','DISP_4G_426',lang,0x600000);
+  add('seeed_xiao_ee05_classic','DISP_BW_V2',lang,0x600000);
+}
+for (const panel of ['DISP_BW_V2','DISP_3C_B']) {
+  for (const sensor of ['bme280','sht4x','bme680','none']) {
+    add('dfrobot_firebeetle2_esp32e',panel,'en_US',0x1e0000,sensor,
+      '-D '+panel+' -D SENSOR_'+sensor.toUpperCase());
+  }
+}
+const pub = createPublicKey({format:'der',type:'spki',
+  key:Buffer.from(fs.readFileSync('tools/release/public.der.b64','utf8').trim(),'base64')});
+const sha = data => createHash('sha256').update(data).digest('hex');
+const version = process.env.WGEPD_VERSION;
+function channel(tag) {
+  const m = /^v\d+\.\d+\.\d+(?:-(beta|dev)\.\d+)?$/.exec(tag);
+  assert(m && tag.length<=48,'Invalid firmware tag');
+  return m[1] || 'stable';
+}
+function validate(data, row, tag) {
+  assert(data[0]===0xe9 && data.length<=row.slot, 'Bad ESP image or too large for OTA: '+row.profile);
+  for(const marker of ['WGEPD-TARGET:'+row.env+'/'+row.panel+';',
+      'WGEPD-RELEASE:'+row.profile+'/'+tag+';',fs.readFileSync('tools/release/public.der.b64','utf8').trim()]) {
+    assert(data.includes(marker),'Missing firmware marker: '+marker);
+  }
+}
+const message = (profile,tag,data) => Buffer.concat([Buffer.from('WGEPD1\n'+profile+'\n'+tag+'\n'),data]);
+function packageImages() {
+  const result={version,channel:channel(version),commit:process.env.GITHUB_SHA,images:{}};
+  const key=process.env.OTA_SIGNING_KEY;
+  assert(key,'Missing release key');
+  for(const row of matrix) {
+    const {profile}=row, data=fs.readFileSync('dist/'+profile+'.bin');
+    validate(data,row,version);
+    const body=message(profile,version,data), signature=sign('sha256',body,key);
+    assert(verify('sha256',body,pub,signature),'Wrong signing key');
+    assert(!verify('sha256',message(profile,version+'0',data),pub,signature));
+    result.images[profile]={size:data.length,sha256:sha(data),signature:signature.toString('base64')};
+  }
+  fs.writeFileSync('dist/manifest.json',JSON.stringify(result,null,2)+'\n');
+}
+// Rebuild the Pages mirror from immutable release files. Never trust file
+// names, links, or executable markup supplied by an older release.
+function mirror() {
+  const releases=[];
+  for(const tag of fs.readdirSync('archive')) {
+    const kind=channel(tag);
+    const dir='archive/'+tag+'/';
+    const manifest=JSON.parse(fs.readFileSync(dir+'manifest.json','utf8'));
+    assert.equal(manifest.version,tag);
+    const images={};
+    for(const row of matrix) {
+      const {profile}=row, item=manifest.images[profile];
+      if(!item) continue;
+      const file=profile+'.bin', data=fs.readFileSync(dir+file);
+      validate(data,row,tag);
+      assert.equal(sha(data),item.sha256);
+      assert.equal(data.length,item.size);
+      assert(verify('sha256',message(profile,tag,data),pub,Buffer.from(item.signature,'base64')));
+      fs.mkdirSync('site/'+tag,{recursive:true});
+      fs.copyFileSync(dir+file,'site/'+tag+'/'+file);
+      images[profile]=item;
+    }
+    releases.push({version:tag,channel:kind,images});
+  }
+  assert(releases.length);
+  fs.writeFileSync('site/catalog.json',JSON.stringify({schema:1,releases}));
+  fs.writeFileSync('site/index.html','<!doctype html><title>Weather Display</title><a href="https://github.com/Aryeh95/weathergov-epd/releases">Weather Display firmware releases</a>');
+}
+const [command,profile,input]=process.argv.slice(2);
+switch(command) {
+  case 'matrix':
+    channel(version);
+    assert.equal(new Set(matrix.map(r=>r.profile)).size,matrix.length);
+    console.log(JSON.stringify({include:matrix}));
+    break;
+  case 'stage': {
+    const row=matrix.find(r=>r.profile===profile);
+    assert(row);
+    const data=fs.readFileSync(input);
+    validate(data,row,version);
+    console.log(profile, data.length,'bytes,',row.slot-data.length,'bytes free');
+    fs.mkdirSync('dist',{recursive:true});
+    fs.writeFileSync('dist/'+profile+'.bin',data);
+    break;
+  }
+  case 'sign': packageImages(); break;
+  case 'history': {
+    const counts={};
+    for(const {tagName:tag,isDraft} of JSON.parse(fs.readFileSync('releases.json','utf8'))) {
+      if(isDraft || !/^v\d+\.\d+\.\d+(-(beta|dev)\.\d+)?$/.test(tag)) continue;
+      const kind=channel(tag);
+      counts[kind]=(counts[kind]||0)+1;
+      if(counts[kind]<=2) console.log(tag);
+    }
+    break;
+  }
+  case 'mirror': mirror(); break;
+  default: throw Error('Expected matrix, stage, sign or mirror');
+}
