@@ -40,6 +40,6 @@
  *
  * This function never returns.
  */
-void runConfigPortal(bool forceAp);
+void runConfigPortal(bool forceAp, bool lowBattery);
 
 #endif

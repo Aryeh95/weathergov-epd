@@ -23,6 +23,8 @@
 #include <LittleFS.h>
 #include <Preferences.h>
 #include <Update.h>
+#include <esp_ota_ops.h>
+#include "release_verifier.h"
 #include <driver/rtc_io.h>
 #include <WebServer.h>
 #include <WiFi.h>
@@ -59,6 +61,26 @@ static const char *AP_SSID = "WeatherEPD-Setup";
 // What this firmware was built for, as one line of text inside the image
 // (config.h). An uploaded image carries its own; the two have to agree.
 static const char OWN_TARGET[] = FIRMWARE_TARGET;
+
+// Keep the legacy manual-upload marker intact. Automatic selection also
+// needs the locale, sensor and any nonstandard 7.09-inch orientation.
+#if defined(SENSOR_BME280)
+#define OTA_SENSOR "bme280"
+#elif defined(SENSOR_BME680)
+#define OTA_SENSOR "bme680"
+#elif defined(SENSOR_SHT4X)
+#define OTA_SENSOR "sht4x"
+#else
+#define OTA_SENSOR "none"
+#endif
+#if defined(DISP_7C_709) && EPD709_ROTATION != 1
+#define OTA_ROTATION "-rot" PORTAL_STR(EPD709_ROTATION)
+#else
+#define OTA_ROTATION ""
+#endif
+#define OTA_PROFILE BUILD_ENV "-" PANEL_NAME "-" PORTAL_STR(LOCALE) "-" OTA_SENSOR OTA_ROTATION
+static const char releaseIdentity[] = "WGEPD-RELEASE:" OTA_PROFILE "/" OTA_VERSION ";";
+static bool portalLowBattery = false;
 
 static String ownTarget()
 {
@@ -274,6 +296,11 @@ static void handleGetInfo()
     doc["ip"]   = WiFi.localIP().toString();
     doc["mdns"] = "weatherepd.local";
   }
+  const esp_partition_t *slot = esp_ota_get_next_update_partition(nullptr);
+  doc["ota_limit"] = slot ? slot->size : 0;
+  doc["ota_low_battery"] = portalLowBattery;
+  doc["profile"] = OTA_PROFILE;
+  doc["version"] = OTA_VERSION;
   doc["timeout_minutes"] = PORTAL_TIMEOUT;
   // commit the firmware was built from (scripts/git_rev.py), plus the
   // compile time, so an update can be confirmed from a phone
@@ -431,6 +458,7 @@ static String otaError;
 // true once Update.end() has committed an image: a POST that carried no
 // file reaches the finish handler with no error and must not count as done
 static bool otaCommitted = false;
+static ReleaseVerifier verifier;
 
 // reads what an uploaded file was built for as it streams past
 static TargetScanner uploadTarget(OWN_TARGET,
@@ -440,6 +468,7 @@ static void handleUpdateUpload()
 {
   lastActivity = millis();
   HTTPUpload &up = server.upload();
+  const bool online = server.uri() == "/online";
   if (up.status == UPLOAD_FILE_START)
   {
     otaError = "";
@@ -454,6 +483,12 @@ static void handleUpdateUpload()
       otaError = "Missing request header";
       return;
     }
+    if (online && (portalLowBattery || server.hasArg("force") ||
+                   !verifier.start(OTA_PROFILE, server.header("X-Release-Version"))))
+    {
+      otaError = portalLowBattery ? "Charge the battery before installing" : "Invalid release request";
+      return;
+    }
     Serial.println("[portal] OTA upload started: " + up.filename);
     if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH))
     {
@@ -463,6 +498,12 @@ static void handleUpdateUpload()
   else if (up.status == UPLOAD_FILE_WRITE && otaError.isEmpty())
   {
     uploadTarget.feed(up.buf, up.currentSize);
+    if (online && !verifier.feed(up.buf, up.currentSize))
+    {
+      Update.abort();
+      otaError = "Cannot verify firmware";
+      return;
+    }
     if (Update.write(up.buf, up.currentSize) != up.currentSize)
     {
       otaError = Update.errorString();
@@ -473,7 +514,13 @@ static void handleUpdateUpload()
   {
     // Nothing takes effect until Update.end(): an image for another board
     // or panel is dropped here, having only touched the spare slot.
-    const bool force = server.hasArg("force");
+    const bool force = !online && server.hasArg("force");
+    if (online && !verifier.finish(server.header("X-Release-Signature")))
+    {
+      Update.abort();
+      otaError = "Firmware signature or release profile mismatch";
+      return;
+    }
     if (!force && !uploadTarget.matches())
     {
       Update.abort();
@@ -581,8 +628,10 @@ static void clearWifiErrMarker()
   p.end();
 }
 
-void runConfigPortal(bool forceAp)
+void runConfigPortal(bool forceAp, bool lowBattery)
 {
+  portalLowBattery = lowBattery;
+  Serial.println(releaseIdentity);
   Serial.println("[portal] starting configuration portal");
 
   bool staConnected = false;
@@ -631,8 +680,8 @@ void runConfigPortal(bool forceAp)
                      String(TXT_PORTAL_THEN_OPEN) + urlStr);
   }
 
-  static const char *PORTAL_HEADERS[] = {"X-Requested-With"};
-  server.collectHeaders(PORTAL_HEADERS, 1);
+  static const char *PORTAL_HEADERS[] = {"X-Requested-With", "X-Release-Version", "X-Release-Signature"};
+  server.collectHeaders(PORTAL_HEADERS, sizeof(PORTAL_HEADERS) / sizeof(PORTAL_HEADERS[0]));
   server.on("/", HTTP_GET, handleRoot);
   server.on("/config", HTTP_GET, handleGetConfig);
   server.on("/config", HTTP_POST, handlePostConfig);
@@ -650,6 +699,7 @@ void runConfigPortal(bool forceAp)
     server.send(200, "application/json", "{\"ok\":true}");
     restartAt = millis() + 1500; // allow the reply to flush before leaving WiFi
   });
+  server.on("/online", HTTP_POST, handleUpdateFinish, handleUpdateUpload);
   server.on("/update", HTTP_POST, handleUpdateFinish, handleUpdateUpload);
   server.onNotFound(handleNotFound);
   server.begin();

@@ -1019,7 +1019,8 @@ void setup()
       Serial.println("Double reset detected, starting configuration portal.");
 #endif
     }
-    runConfigPortal(unconfigured); // never returns
+    runConfigPortal(unconfigured,
+                    batteryVoltage >= 1000 && batteryVoltage <= LOW_BATTERY_VOLTAGE);
   }
 
 #if !defined(BOARD_RETERMINAL_E1002) && !defined(BOARD_XIAO_EPAPER)
