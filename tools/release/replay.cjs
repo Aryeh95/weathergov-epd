@@ -11,12 +11,15 @@ const folder = process.argv[2];
 const manifest = JSON.parse(fs.readFileSync(path.join(folder,'manifest.json')));
 const pub = crypto.createPublicKey({type:'spki',format:'der',key:Buffer.from(
   fs.readFileSync('tools/release/public.der.b64','utf8').trim(),'base64')});
-function verify(profile, data, version, signature) {
+// Only the mock device may use a rehearsal key. Check production rejection too.
+const mockKey = manifest.rehearsal === true ? crypto.createPublicKey({
+  type:'spki',format:'der',key:Buffer.from(manifest.testPublicKey,'base64')}) : pub;
+function verify(profile, data, version, signature, key=mockKey) {
   const verifier = crypto.createVerify('sha256');
   verifier.update('WGEPD1\n' + profile + '\n' + version + '\n');
   for (let pos = 0; pos < data.length; pos += 1436)
     verifier.update(data.subarray(pos,pos+1436));
-  return verifier.verify(pub, Buffer.from(signature,'base64'));
+  return verifier.verify(key, Buffer.from(signature,'base64'));
 }
 for (const [profile, meta] of Object.entries(manifest.images)) {
   assert(/^[a-zA-Z0-9_-]+$/.test(profile));
@@ -24,6 +27,7 @@ for (const [profile, meta] of Object.entries(manifest.images)) {
   assert.equal(data.length,meta.size);
   assert.equal(crypto.createHash('sha256').update(data).digest('hex'),meta.sha256);
   assert(verify(profile,data,manifest.version,meta.signature));
+  if (manifest.rehearsal) assert(!verify(profile,data,manifest.version,meta.signature,pub));
   assert(!verify(profile+'-other',data,manifest.version,meta.signature));
   data[data.length-1] ^= 1;
   assert(!verify(profile,data,manifest.version,meta.signature));

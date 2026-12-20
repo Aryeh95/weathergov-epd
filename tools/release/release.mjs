@@ -1,7 +1,7 @@
 // Run from the repository root with Node 22+. Only the final signing step
 // sees the private key. Tags, file names and the board allowlist are explicit.
 import fs from 'node:fs';
-import { createHash, createPublicKey, sign, verify } from 'node:crypto';
+import { createHash, generateKeyPairSync, createPublicKey, sign, verify } from 'node:crypto';
 import assert from 'node:assert/strict';
 
 const matrix = [];
@@ -44,29 +44,34 @@ function validate(data, row, tag) {
   }
 }
 const message = (profile,tag,data) => Buffer.concat([Buffer.from('WGEPD1\n'+profile+'\n'+tag+'\n'),data]);
-function packageImages() {
+function packageImages(key, trusted=pub) {
   const result={version,channel:channel(version),commit:process.env.GITHUB_SHA,images:{}};
-  const key=process.env.OTA_SIGNING_KEY;
+  if (trusted !== pub) {
+    result.rehearsal=true;
+    result.testPublicKey=trusted.export({format:'der',type:'spki'}).toString('base64');
+  }
   assert(key,'Missing release key');
   for(const row of matrix) {
     const {profile}=row, data=fs.readFileSync('dist/'+profile+'.bin');
     validate(data,row,version);
     const body=message(profile,version,data), signature=sign('sha256',body,key);
-    assert(verify('sha256',body,pub,signature),'Wrong signing key');
-    assert(!verify('sha256',message(profile,version+'0',data),pub,signature));
+    if (trusted !== pub) assert(!verify('sha256',body,pub,signature));
+    assert(verify('sha256',body,trusted,signature),'Wrong signing key');
+    assert(!verify('sha256',message(profile,version+'0',data),trusted,signature));
     result.images[profile]={size:data.length,sha256:sha(data),signature:signature.toString('base64')};
   }
   fs.writeFileSync('dist/manifest.json',JSON.stringify(result,null,2)+'\n');
 }
 // Rebuild the Pages mirror from immutable release files. Never trust file
 // names, links, or executable markup supplied by an older release.
-function mirror() {
+function mirror(trusted=pub) {
   const releases=[];
   for(const tag of fs.readdirSync('archive')) {
     const kind=channel(tag);
     const dir='archive/'+tag+'/';
     const manifest=JSON.parse(fs.readFileSync(dir+'manifest.json','utf8'));
     assert.equal(manifest.version,tag);
+    assert.equal(Boolean(manifest.rehearsal),trusted !== pub);
     const images={};
     for(const row of matrix) {
       const {profile}=row, item=manifest.images[profile];
@@ -75,7 +80,7 @@ function mirror() {
       validate(data,row,tag);
       assert.equal(sha(data),item.sha256);
       assert.equal(data.length,item.size);
-      assert(verify('sha256',message(profile,tag,data),pub,Buffer.from(item.signature,'base64')));
+      assert(verify('sha256',message(profile,tag,data),trusted,Buffer.from(item.signature,'base64')));
       fs.mkdirSync('site/'+tag,{recursive:true});
       fs.copyFileSync(dir+file,'site/'+tag+'/'+file);
       images[profile]=item;
@@ -103,7 +108,16 @@ switch(command) {
     fs.writeFileSync('dist/'+profile+'.bin',data);
     break;
   }
-  case 'sign': packageImages(); break;
+  case 'rehearse': {
+    assert(!process.env.OTA_SIGNING_KEY, 'Unexpected release key in rehearsal');
+    assert.match(version, /^v0\.0\.0-dev\.\d+$/);
+    const {privateKey,publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+    packageImages(privateKey,publicKey);
+    fs.cpSync('dist','archive/'+version,{recursive:true});
+    mirror(publicKey);
+    break;
+  }
+  case 'sign': packageImages(process.env.OTA_SIGNING_KEY); break;
   case 'history': {
     const counts={};
     for(const {tagName:tag,isDraft} of JSON.parse(fs.readFileSync('releases.json','utf8'))) {
@@ -115,5 +129,5 @@ switch(command) {
     break;
   }
   case 'mirror': mirror(); break;
-  default: throw Error('Expected matrix, stage, sign or mirror');
+  default: throw Error('Expected matrix, stage, rehearse, sign, history or mirror');
 }

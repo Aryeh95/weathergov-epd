@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 env:
-  WGEPD_VERSION: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v0.0.0-dev.{0}', github.run_number) }}
+  WGEPD_VERSION: ${{ github.event_name == 'push' && github.ref_type == 'tag' && github.ref_name || format('v0.0.0-dev.{0}', github.run_number) }}
 
 jobs:
   plan:
@@ -23,10 +23,10 @@ jobs:
     outputs:
       matrix: ${{ steps.targets.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - if: github.ref_type == 'tag'
+      - if: github.event_name == 'push' && github.ref_type == 'tag'
         run: git merge-base --is-ancestor HEAD origin/main
       - id: targets
         run: |
@@ -42,10 +42,10 @@ jobs:
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     name: ${{ matrix.profile }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
       - run: python -m pip install platformio==6.2.0
@@ -57,21 +57,44 @@ jobs:
         run: |
           pio run -d platformio -e "$TARGET"
           node tools/release/release.mjs stage "$PROFILE" "platformio/.pio/build/$TARGET/firmware.bin"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: image-${{ matrix.profile }}
           path: dist/*.bin
           if-no-files-found: error
           retention-days: 7
 
-  package:
+  rehearse:
+    if: github.event_name != 'push' || github.ref_type != 'tag'
     needs: compile
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-*
+          merge-multiple: true
+          path: dist
+      - name: Test signatures and catalog with a disposable key
+        run: node tools/release/release.mjs rehearse
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: firmware
+          path: dist/
+          retention-days: 7
+
+  package:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    environment: ota-signing
+    needs: compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: image-*
           merge-multiple: true
@@ -85,7 +108,7 @@ jobs:
           mkdir archive
           cp -r dist "archive/$WGEPD_VERSION"
           node tools/release/release.mjs mirror
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: firmware
           path: dist/
@@ -101,10 +124,10 @@ jobs:
       id-token: write
     environment: github-pages
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: firmware
           path: dist
@@ -124,7 +147,7 @@ jobs:
             gh release download "$tag" --dir "archive/$tag" --pattern '*.bin' --pattern manifest.json
           done < tags.txt
           node tools/release/release.mjs mirror
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site
-      - uses: actions/deploy-pages@v5
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

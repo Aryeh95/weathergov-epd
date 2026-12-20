@@ -25,7 +25,11 @@ when installing stock firmware. Check the profile before updating.
 Pushes to `feat/online-ota` and manual runs of **Firmware releases** compile,
 stage, sign, and verify the complete set. They do not create a tag, release,
 or Pages deployment. The combined `firmware` artifact expires after seven days.
-Do not treat a test artifact as a published release.
+Each rehearsal generates a disposable key in memory and exports only its
+public key in the test manifest. The mock device checks the test signatures
+and confirms the production key rejects them. The binaries still embed the
+production public key for future updates. Manual upload can install these
+binaries, so only use trusted builds.
 
 Run `node tools/portal_test.cjs` for the portal tests. To exercise the browser
 upload with real images, extract the **firmware** artifact to a temporary
@@ -54,7 +58,11 @@ release host and device. It does not flash hardware.
 
 ## Trust and recovery
 
-Keep the P-256 PKCS#8 PEM private key in the Actions secret `OTA_SIGNING_KEY`.
+Store the P-256 PKCS#8 PEM private key as `OTA_SIGNING_KEY` only in the
+`ota-signing` GitHub environment. Allow only tags matching `v*.*.*` and no
+branches. Do not set a repository secret with the same name. Restrict who
+can create version tags. The release workflow checks the tag format and
+requires the tagged commit to be in main before signing.
 The firmware embeds its public key from `public.der.b64` (base64 SPKI DER).
 The secret must match that file. Never put the private key into source,
 artifacts, build flags or logs. GitHub secrets cannot be read back. Losing the
@@ -66,7 +74,15 @@ The signature covers the UTF-8 prefix `WGEPD1\n<profile>\n<version>\n`
 ECDSA with SHA-256 and a DER signature. The catalog also lists each image's
 SHA-256 for manual checks. The device verifies online uploads before committing
 the spare partition. A signed older version can be installed deliberately.
-This does not enable Secure Boot or secure every route on the local portal.
-The existing manual upload remains a separate, unsigned recovery path. Only
-open setup on a trusted network. The online installer ignores the manual
-target override and refuses a low battery reading at portal startup.
+The portal asks for extra confirmation before a known downgrade. Older
+versions may lack security fixes or handle saved settings differently.
+The device does not enforce rollback prevention or enable Secure Boot.
+
+Open setup only on a trusted network. Anyone who can reach the portal can
+upload unsigned firmware through `/update`. Manual force mode bypasses both
+the hardware target and low battery checks. Use it only for recovery with
+reliable external power and a verified file. Both installers check the
+battery reading taken at portal startup. The online path rejects force mode.
+
+Devices running builds from before the first release key rotation need one
+manual upload of a build with the new public key to accept future releases.
