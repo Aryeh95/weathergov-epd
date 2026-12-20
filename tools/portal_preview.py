@@ -70,6 +70,13 @@ def info(board, locale="en_US"):
          "fonts": ["Bitter", "FreeSans", "Lato", "Montserrat", "Ubuntu"],
          "last_wake": wake}
     d.update(BOARDS[board])
+    panel = {"ee04": "DISP_BW_V2", "e1002": "DISP_7C_E6", "709": "DISP_7C_709",
+             "red": "DISP_3C_B", "426": "DISP_4G_426"}[board]
+    sensor = "bme280" if board == "red" else "sht4x"
+    d["profile"] = "-".join((d["target"], panel, locale, sensor))
+    d["version"] = "local"
+    d["ota_limit"] = {"red": 0x1E0000, "e1002": 0x300000}.get(board, 0x600000)
+    d["target"] += "/" + panel
     return d
 
 

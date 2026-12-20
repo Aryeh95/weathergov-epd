@@ -40,11 +40,35 @@ print(json.dumps(result))
       errors.push(e.message);
     });
     let exits = 0;
+    const online = [];
+    const testProfile = fixtures.ee04.profile;
+    const sample = {size: 7, signature: 'A'.repeat(96)};
+    const catalog = {schema: 1, releases: [
+      {version: 'v3.2.0', images: {[testProfile]: sample}},
+      {version: 'v3.3.0-beta.1', images: {[testProfile]: sample}},
+      {version: 'v4.0.0', images: {[fixtures.he.profile]: sample}},
+      {version: 'v5.0.0', images: {[testProfile]: {...sample, size: 9000000}}},
+    ]};
     await page.route('**/*', (route) => {
       const req = route.request(),
         url = new URL(req.url()),
         p = url.pathname;
+      if (url.hostname === 'aryeh95.github.io') {
+        online.push(p);
+        const headers = {'Access-Control-Allow-Origin': '*'};
+        if (p === '/weathergov-epd/catalog.json') return route.fulfill({headers, json:catalog});
+        if (p.endsWith('.bin')) return route.fulfill({headers,body:'example'});
+      }
       if (url.hostname !== 'weather.local') return route.abort();
+      if (p === '/online') {
+        assert.equal(req.method(), 'POST');
+        assert.equal(url.search, '');
+        assert.equal(req.headers()['x-release-version'], 'v3.3.0-beta.1');
+        assert.equal(req.headers()['x-release-signature'],sample.signature);
+        assert(req.postDataBuffer().includes(Buffer.from('example')));
+        online.push(p);
+        return route.fulfill({ json: { ok:true, message:'Firmware updated. Restarting...' } });
+      }
       if (p === '/exit') {
         assert.equal(req.method(), 'POST');
         assert.equal(req.headers()['x-requested-with'], 'WeatherEPD');
@@ -190,6 +214,36 @@ print(json.dumps(result))
     assert.equal(exits, 1);
     assert.equal(posts.length, 0);
     assert(await page.isDisabled('#exit'));
+    // Selecting an image must require an explicit check and confirmation.
+    await page.goto('http://weather.local/');
+    await page.click('#nav button[value=system]');
+    assert.equal(online.length, 0);
+    await page.click('#checkUpdates');
+    await page.waitForSelector('#installRelease');
+    assert.equal(await page.locator('#releaseList option').count(), 1);
+    assert.equal(await page.inputValue('#releaseList'), 'v3.2.0');
+    await page.selectOption('#releaseChannel','beta');
+    assert(await page.isHidden('#installRelease'));
+    await page.click('#checkUpdates');
+    await page.waitForSelector('#installRelease');
+    await page.check('#fwforce');
+    page.once('dialog', d => d.dismiss());
+    await page.click('#installRelease');
+    assert.equal(online.length, 2);
+    page.once('dialog', d => d.accept());
+    await page.click('#installRelease');
+    await page.waitForSelector('#status.ok');
+    assert.deepEqual(online.slice(2), [
+      '/weathergov-epd/v3.3.0-beta.1/' + testProfile + '.bin', '/online',
+    ]);
+    fixtures.ee04.ota_low_battery = true;
+    await page.goto('http://weather.local/');
+    await page.click('#nav button[value=system]');
+    await page.click('#checkUpdates');
+    await page.waitForSelector('#installRelease');
+    assert(await page.isDisabled('#installRelease'));
+    delete fixtures.ee04.ota_low_battery;
+
     // Exercise upload phases without flashing a device. Hold the response
     // after the transfer completes to catch premature success messages.
     await page.goto('http://weather.local/');
