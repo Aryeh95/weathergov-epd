@@ -3268,7 +3268,9 @@ function setupPortal() {
         small = FONT_CSS[v('s_font_small')] || main;
       let ink = dark ? '#ece9e7' : color ? '#201d26' : '#202224';
       const accent = dark ? '#ffd05a' : color || info.red ? '#971826' : ink,
-        blue = dark ? '#eee' : color ? '#3262ad' : ink;
+        blue = dark ? '#eee' : color ? '#3262ad' : ink,
+        // The 7.3-inch dark page draws highs and alerts in white, not yellow.
+        hot = dark && !ed ? ink : accent;
       const grey = !color && !info.red && (tile || info.target?.includes('_grey/'));
       const mono = !color && !grey && !info.red && !info.short_panel;
       function text(s, x, y, size, max, align = 'left', color = ink, font = main) {
@@ -3526,6 +3528,12 @@ function setupPortal() {
           }
         });
       }
+      // Value, rating and badge color.
+      const chips = {
+        uvi: rtl ? ['7', 'גבוה', '#d6882e'] : ['1', 'Low', '#506955'],
+        air_quality: rtl ? ['51', 'טובה', '#506955'] : ['37', 'Good', '#506955'],
+        pollen: hasPollenKey && ['0', tr('Low', 'נמוך'), '#506955'],
+      };
       function reading(s, x, y, w, height) {
         const k = s.value;
         if (!k) return;
@@ -3568,24 +3576,19 @@ function setupPortal() {
         }
         if (ed) {
           text(label, x, y + 6, 10, w - 3);
-          const badge = k === 'air_quality' || k === 'uvi';
-          text(badge ? value.split(' ')[0] : value, x, y + height * 0.66, 13, w - 3);
+          const badge = k !== 'pollen' && chips[k],
+            yy = y + height * 0.66;
+          text(badge ? badge[0] : value, x, yy, 13, w - 3);
           if (badge) {
-            rect(x + 20, y + height * 0.66 - 6, 29, 12, '#506955');
-            text(k === 'uvi' ? 'Low' : 'Good', x + 34, y + height * 0.66, 10, 28, 'center', '#fff');
+            rect(x + 20, yy - 6, 29, 12, badge[2]);
+            text(badge[1], x + 34, yy, 10, 28, 'center', '#fff');
           }
           return;
         }
         const z = rows === 6 ? 30 : 35;
         widgetIcon(k === 'air_quality' ? 'aqi' : k, x + z / 2, y + height / 2, z - 2);
         text(label, x + z + 5, y + height * 0.24, rows === 6 ? 10.5 : 12, 72, 'left', ink, small);
-        const chip =
-          color &&
-          {
-            uvi: rtl ? ['7', 'גבוה', '#d6882e'] : ['1', 'Low', '#506955'],
-            air_quality: rtl ? ['51', 'טובה', '#506955'] : ['37', 'Good', '#506955'],
-            pollen: hasPollenKey && ['0', tr('Low', 'נמוך'), '#506955'],
-          }[k];
+        const chip = color && chips[k];
         const yy = y + height * 0.69;
         text(chip ? chip[0] : value, x + z + 5, yy, rows === 6 ? 16 : 18, 74);
         if (chip) {
@@ -3873,6 +3876,8 @@ function setupPortal() {
           wy = portrait ? 335 : 145,
           ww = W - wx - 12,
           rh = (portrait ? 164 : 262) / days;
+        const coldest = Math.min(...lows),
+          unit = (ww * 0.29) / (Math.max(...highs) - coldest);
         text('This week', wx, wy, 14, 120);
         for (let i = 0; i < days; i++) {
           const y = wy + 12 + rh * (i + 0.5);
@@ -3888,10 +3893,9 @@ function setupPortal() {
           text(i ? weekday[i] : 'Today', wx, y, 12, ww * 0.17);
           forecastIcon(wx + ww * 0.24, y - 1, Math.min(rh * 0.72, 25), weekIcons[i]);
           text(lows[i] + '°', wx + ww * 0.39, y, 11, 28, 'right', blue);
-          const unit = (ww * 0.29) / 20,
-            x = wx + ww * 0.43;
-          rect(x, y - 2, 20 * unit, 4, '#8886');
-          const bar = x + (lows[i] - 41) * unit,
+          const x = wx + ww * 0.43;
+          rect(x, y - 2, ww * 0.29, 4, '#8886');
+          const bar = x + (lows[i] - coldest) * unit,
             span = (highs[i] - lows[i]) * unit;
           const range = c.createLinearGradient(bar, 0, bar + span, 0);
           range.addColorStop(0, '#3262ad');
@@ -3899,7 +3903,8 @@ function setupPortal() {
           range.addColorStop(1, '#c13b29');
           rect(bar, y - 2, span, 4, range);
           text(highs[i] + '°', wx + ww * 0.76, y, 11, 33, 'left', accent);
-          text(['', '100%', '53%', '', '', '71%', ''][i], W - 12, y, 11, 45, 'right', blue);
+          if (wet(i))
+            text(rtl ? '60%' : ['', '100%', '53%', '', '', '71%'][i], W - 12, y, 11, 45, 'right', blue);
         }
       }
       rect(0, 0, W, H);
@@ -4031,7 +4036,7 @@ function setupPortal() {
           );
           if (!rtl) {
             rect(0, 26, 600, 19, '#8882');
-            rect(0, 26, 74, 19, info.red || color ? '#971826' : ink);
+            rect(0, 26, 74, 19, dark ? ink : info.red || color ? '#971826' : ink);
             text('3 alerts', 37, 36, 12, 65, 'center', bg);
             text(
               'High wind warning until 10pm    |    Coastal flood warning until 6pm',
@@ -4040,7 +4045,7 @@ function setupPortal() {
               12,
               510,
               'left',
-              info.red || color ? accent : ink,
+              hot,
             );
           }
         }
@@ -4060,12 +4065,12 @@ function setupPortal() {
           forecastIcon(cx, start + 46, days === 5 ? 41 : 32, weekIcons[i]);
           if (color) {
             const size = days === 5 ? 13 : 11;
-            text(highs[i] + '°', cx - 3, start + 83, size, col / 2 - 4, 'right', accent, small);
+            text(highs[i] + '°', cx - 3, start + 83, size, col / 2 - 4, 'right', hot, small);
             text('|', cx, start + 83, size, 4, 'center', ink, small);
             text(lows[i] + '°', cx + 3, start + 83, size, col / 2 - 4, 'left', blue, small);
           } else
             text(
-              highs[i] + '° | ' + lows[i] + '°',
+              '\u200e' + highs[i] + '° | ' + lows[i] + '°',
               cx,
               start + 83,
               days === 5 ? 13 : 11,

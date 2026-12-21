@@ -11,9 +11,10 @@ const fixtures = JSON.parse(
 from tools import portal_preview as pp
 import json, re
 result = {"scan": pp.SCAN, "browser": pp.browser()}
-for key in [*pp.BOARDS, "he"]:
-    locale = "he_IL" if key == "he" else "en_US"
-    info = pp.info("e1002" if key == "he" else key, locale)
+for key in [*pp.BOARDS, "he", "he-709", "he-ee04", "he-bw", "he-red"]:
+    hebrew = key.startswith("he")
+    locale = "he_IL" if hebrew else "en_US"
+    info = pp.info((key[3:] or "e1002") if hebrew else key, locale)
     info["raw"] = re.sub(r'"hourly_graph_max": *[0-9]+', '"hourly_graph_max": 19',
                          pp.placeholder_config(locale)).replace('{','{"custom":"retained",',1)
     result[key] = info
@@ -87,7 +88,7 @@ print(json.dumps(result))
       if (p === '/scan') return route.fulfill({ json: fixtures.scan });
       return route.abort();
     });
-    for (key of ['ee04', '709', 'he', '426', 'red', 'e1002']) {
+    for (key of ['ee04', 'bw', '709', 'he', '426', 'red', 'e1002']) {
       posts = [];
       await page.goto('http://weather.local/');
       await page.waitForSelector('#exit');
@@ -215,6 +216,95 @@ print(json.dumps(result))
       }
       console.log(key, 'ok');
     }
+    // Record what the preview draws, to check wording, order and colors
+    // that a comparison of snapshots cannot.
+    const drawing = async (board, dark = false) => {
+      key = board;
+      await page.setViewportSize({ width: 1350, height: 910 });
+      await page.goto('http://weather.local/');
+      await page.waitForSelector('#exit');
+      await page.locator('#nav button[value=display]').click();
+      return page.evaluate(async (dark) => {
+        const texts = [], rects = [];
+        const proto = CanvasRenderingContext2D.prototype;
+        const { fillText, fillRect } = proto;
+        proto.fillText = function (s, x, y, ...rest) {
+          texts.push({ s, x, y, color: this.fillStyle });
+          return fillText.call(this, s, x, y, ...rest);
+        };
+        proto.fillRect = function (x, y, w, h) {
+          const color = this.fillStyle;
+          rects.push({ x, y, w, h, color: typeof color === 'string' ? color : 'gradient' });
+          return fillRect.call(this, x, y, w, h);
+        };
+        // Switch the city too, so that the page repaints in either theme.
+        el('s_dark').value = dark ? '1' : '0';
+        el('l_city').value = 'Sample';
+        for (const id of ['s_dark', 'l_city'])
+          for (const type of ['input', 'change'])
+            el(id).dispatchEvent(new Event(type, { bubbles: true }));
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        Object.assign(proto, { fillText, fillRect });
+        return { texts, rects };
+      }, dark);
+    };
+    const luminance = (hex) => {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const n = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a, b) => {
+      const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+      return (high + 0.05) / (low + 0.05);
+    };
+    for (const [board, dark] of [
+      ['e1002', false], ['e1002', true], ['red', false], ['ee04', false],
+    ]) {
+      const { texts, rects } = await drawing(board, dark);
+      const label = texts.find((t) => t.s === '3 alerts');
+      const badge = rects.find((r) => r.x === 0 && r.y === 26 && r.w === 74);
+      assert(contrast(label.color, badge.color) >= 4.5, board + ' alert badge contrast');
+      if (dark) {
+        const white = texts.find((t) => t.s === 'Wed').color;
+        for (const s of ['High wind warning until 10pm    |    Coastal flood warning until 6pm', '60°'])
+          assert.equal(texts.find((t) => t.s === s).color, white, s + ' in the dark');
+      }
+    }
+    // The plain black and white panel has its own heading, and no greys
+    // behind the days.
+    const plain = await drawing('bw');
+    assert(plain.texts.some((t) => t.s.includes('Coastal flood watch')));
+    assert(!plain.texts.some((t) => t.s === '3 alerts'));
+    const shaded = (r) => /^rgba\(136, 136, 136, 0\.13/.test(r.color) && r.h > 90;
+    assert(!plain.rects.some(shaded));
+    assert((await drawing('ee04')).rects.some(shaded));
+    for (const board of ['he-bw', 'he-ee04', 'he-red']) {
+      const { texts } = await drawing(board);
+      const days = texts.filter((t) => /\d+° \| \d+°/.test(t.s));
+      assert(days.length >= 5, board);
+      // Without the mark, right-to-left text shows the low first.
+      for (const day of days) assert(day.s.startsWith('\u200e'), board + ' ' + day.s);
+    }
+    for (const dark of [false, true]) {
+      const { texts, rects } = await drawing('he-709', dark);
+      assert(texts.some((t) => t.s === 'גבוה'));
+      assert(texts.some((t) => t.s === 'טובה'));
+      assert(!texts.some((t) => ['Low', 'Good', '100%', '53%'].includes(t.s)));
+      // One rainy day in the sample week, so one chance of rain.
+      assert.equal(texts.filter((t) => t.s === '60%').length, 1);
+      const tracks = rects.filter((r) => /^rgba\(136, 136, 136, 0\.4/.test(r.color));
+      const bars = rects.filter((r) => r.color === 'gradient' && r.h === 4);
+      assert(bars.length >= 5);
+      assert.equal(bars.length, tracks.length);
+      bars.forEach((bar, i) => {
+        const track = tracks[i];
+        assert(bar.x >= track.x - 0.01 && bar.x + bar.w <= track.x + track.w + 0.01,
+          'Temperature bar leaves its scale');
+      });
+    }
+    console.log('drawing ok');
     key = 'ee04';
     posts = [];
     await page.goto('http://weather.local/');

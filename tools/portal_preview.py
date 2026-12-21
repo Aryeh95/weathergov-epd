@@ -2,7 +2,7 @@
 """Serve the setup portal's page on a PC, with made-up device answers, to
 look at it or take its screenshots for the README.
 
-    python tools/portal_preview.py [port] [--board=e1002|709|426|ee04|red]
+    python tools/portal_preview.py [port] [--board=e1002|709|426|ee04|bw|red]
                                    [--locale=en_US|he_IL|pl_PL]
     then open http://127.0.0.1:8770/
 
@@ -35,6 +35,8 @@ BOARDS = {
     "red": {"board": "FireBeetle ESP32", "target": "dfrobot_firebeetle2_esp32e", "red": True},
     "ee04": {"board": "Seeed XIAO EE04 (TRMNL kit), 7.5in 800x480, greys",
              "target": "seeed_xiao_ee04_grey"},
+    "bw": {"board": "Seeed reTerminal E1001, 7.5in 800x480",
+           "target": "seeed_reterminal_e1001"},
 }
 
 
@@ -70,12 +72,12 @@ def info(board, locale="en_US"):
          "fonts": ["Bitter", "FreeSans", "Lato", "Montserrat", "Ubuntu"],
          "last_wake": wake}
     d.update(BOARDS[board])
-    panel = {"ee04": "DISP_BW_V2", "e1002": "DISP_7C_E6", "709": "DISP_7C_709",
+    panel = {"ee04": "DISP_BW_V2", "bw": "DISP_BW_V2", "e1002": "DISP_7C_E6", "709": "DISP_7C_709",
              "red": "DISP_3C_B", "426": "DISP_4G_426"}[board]
     sensor = "bme280" if board == "red" else "sht4x"
     d["profile"] = "-".join((d["target"], panel, locale, sensor))
     d["version"] = "local"
-    d["ota_limit"] = {"red": 0x1E0000, "e1002": 0x300000}.get(board, 0x600000)
+    d["ota_limit"] = {"red": 0x1E0000, "e1002": 0x300000, "bw": 0x300000}.get(board, 0x600000)
     d["target"] += "/" + panel
     return d
 
