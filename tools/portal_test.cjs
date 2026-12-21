@@ -108,6 +108,18 @@ print(json.dumps(result))
       await go('display');
       const img = () => page.evaluate(() => document.querySelector('#zoom canvas').toDataURL());
       const before = await img();
+      // A patch inside the current cloud should have a single smooth fill
+      // on the phone, even for a panel that uses stipple on the device.
+      const fill = await page.evaluate(() => {
+        const source = document.querySelector('#zoom canvas');
+        const c = source.cloneNode().getContext('2d');
+        c.drawImage(source, 0, 0);
+        const x = Math.round(source.width * 0.09);
+        const y = Math.round(source.width * 0.15);
+        const pixels = c.getImageData(x - 3, y - 3, 6, 6).data;
+        return new Set(new Uint32Array(pixels.buffer)).size;
+      });
+      if (['red', 'e1002', 'ee04', 'he'].includes(key)) assert.equal(fill, 1, key);
       if (key === 'red') {
         // Thursday is a rain icon. Its center should be bare paper.
         const colors = await page.evaluate(() => {
