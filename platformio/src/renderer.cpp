@@ -1165,12 +1165,17 @@ static void drawColorIcon(int16_t x, int16_t y, const uint8_t *data,
                           int16_t size)
 {
   const bool extra = e6ExtraColors();
-  for (int32_t n = 0; n < static_cast<int32_t>(size) * size; ++n)
+  const int32_t total = static_cast<int32_t>(size) * size;
+  auto at = [&](int32_t n) -> uint8_t {
+    const uint8_t b = pgm_read_byte(&data[n >> 1]);
+    return (n & 1) ? (b & 0x0F) : (b >> 4);
+  };
+  for (int32_t n = 0; n < total; ++n)
   {
-    uint8_t b = pgm_read_byte(&data[n >> 1]);
-    uint8_t v = (n & 1) ? (b & 0x0F) : (b >> 4);
+    uint8_t v = at(n);
     if (!v) continue;
-    const int16_t px = x + (n % size);
+    const int16_t ix = n % size;
+    const int16_t px = x + ix;
     const int16_t py = y + (n / size);
     uint16_t ink;
     if (v <= 6)
@@ -1179,7 +1184,17 @@ static void drawColorIcon(int16_t x, int16_t y, const uint8_t *data,
     }
     else if (v == 7)
     {
-      ink = extra ? E6_ORANGE : (((px + py) & 1) ? GxEPD_RED : GxEPD_YELLOW);
+      // The orange slot holds in solid areas, but orange dots scattered
+      // among yellow print near-black (the sun's shading turned into black
+      // grain, lone dots and small clumps alike). Orange only inside an
+      // orange area, all four neighbours orange; the rest takes the
+      // red/yellow fallback.
+      const bool inside =
+          ix > 0 && ix < size - 1 && n >= size && n + size < total &&
+          at(n - 1) == 7 && at(n + 1) == 7 && at(n - size) == 7 &&
+          at(n + size) == 7;
+      ink = (extra && inside) ? E6_ORANGE
+                              : (((px + py) & 1) ? GxEPD_RED : GxEPD_YELLOW);
     }
     else if (v == 8)
     {
