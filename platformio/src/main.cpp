@@ -296,7 +296,8 @@ static void sleepOrWait(uint64_t seconds)
 
 /* A wake that could not fetch the weather. True if the screen should be
  * left as it is: the weather is on it, and it has been there for less than
- * OUTAGE_GRACE minutes of failed attempts.
+ * OUTAGE_GRACE minutes of failed attempts (or for any time at all when
+ * OUTAGE_GRACE is negative, "always").
  *
  * Only a wake by the timer holds the screen. Someone who pressed a button
  * or reset the device is standing in front of it waiting for something to
@@ -314,7 +315,7 @@ static bool holdLastScreen()
   store.begin(NVS_NAMESPACE, false);
   const bool good = store.getBool("goodScreen", false) && store.getLong64("screenTime", 0) > 0;
   const int age = store.getInt("outageMin", 0);
-  const bool hold = good && byTimer && age < OUTAGE_GRACE;
+  const bool hold = good && byTimer && (OUTAGE_GRACE < 0 || age < OUTAGE_GRACE);
   if (good && !hold)
   { // an error screen is about to replace the weather
     store.putBool("goodScreen", false);
@@ -323,8 +324,11 @@ static bool holdLastScreen()
   if (hold)
   {
     Serial.println("[outage] " + String(age) + " min without an update; "
-                   "leaving the last weather on the screen (up to "
-                   + String(OUTAGE_GRACE) + " min)");
+                   "leaving the last weather on the screen ("
+                   + (OUTAGE_GRACE < 0 ? String("for as long as it lasts")
+                                       : "up to " + String(OUTAGE_GRACE)
+                                         + " min")
+                   + ")");
   }
   return hold;
 } // end holdLastScreen

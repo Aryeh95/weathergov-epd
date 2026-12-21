@@ -122,7 +122,7 @@
     // minutes before an error screen replaces it. 0 shows errors at
     // once. A wake by button or reset always shows the error.
     // Range [0-1440].
-    "outage_grace_minutes": 180,
+    "outage_grace_minutes": -1,
 
     // Number of hours plotted on the hourly outlook graph. Range [8-48].
     "hourly_graph_max": 24

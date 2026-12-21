@@ -441,7 +441,7 @@ int WIFI_RETRY_INTERVAL = 15; // minutes
 // a forecast an hour old (it says when it was updated) is worth more
 // than a message that the router restarted. 0 shows errors at once.
 // A wake by button or reset always shows the error.
-int OUTAGE_GRACE = 180; // minutes
+int OUTAGE_GRACE = -1; // minutes; -1 = always, 0 = show errors at once
 // Bed Time Power Savings.
 // If BED_TIME == WAKE_TIME, then this battery saving feature will be disabled.
 // (range: [0-23])

@@ -422,7 +422,7 @@ All runtime settings live in [`platformio/data/config.json`](platformio/data/con
 - `sleep.sleep_duration_minutes`: time between updates (default 15).
 - `sleep.bed_time_hour`, `sleep.wake_time_hour`: no updates between these hours (default midnight to 5 am).
 - `sleep.wifi_retry_interval_minutes`: how soon to retry after a failed connection (default 15).
-- `sleep.outage_grace_minutes`: how long the last weather stays on screen, marked as old, before an error screen replaces it (default 180; `0` shows errors at once). Only timer wakes hold the screen; after a button press or reset an error is shown straight away.
+- `sleep.outage_grace_minutes`: how long the last weather stays on screen, marked as old, before an error screen replaces it. The default `-1` keeps it for as long as the outage lasts, with the error in the status bar; `0` shows errors at once. Only timer wakes hold the screen; after a button press or reset an error is shown straight away.
 - `battery.*`: the low-battery thresholds, in millivolts (warn 3535, low 3462, very low 3442, critical 3404), and the sleep intervals while low (30 and 120 minutes).
 - `wifi.static_ip`, `gateway`, `subnet`, `dns`: a static address skips DHCP, saving 2–4 s per wake. It is used only on the network it was set for (`wifi.static_ssid`, which the portal fills in); on any other network the display uses DHCP, and choosing another network in the portal clears the static address.
 - `wifi.timeout_ms`, `time.ntp_server_1`/`_2`, `time.ntp_timeout_ms`, `api.http_client_tcp_timeout_ms`: network timeouts and time servers.
@@ -599,7 +599,7 @@ Both need Python with Pillow (and numpy for sim480) and a C++17 compiler: g++ or
 
 ## Troubleshooting
 
-During an outage, the last weather stays on screen, marked as old, for `sleep.outage_grace_minutes` (default 3 hours). Only then do the error screens below replace it. After a button press or reset, an error shows at once. The portal's **Diagnostics** section has the details of the last failure. To see the outage behaviour without unplugging your router, build once with `SIMULATE_OUTAGE` defined.
+During an outage, the last weather stays on screen, marked as old, with the reason in the status bar. By default it stays for as long as the outage lasts; set `sleep.outage_grace_minutes` (the portal's **When the connection is lost**) to show the error screens below after 3 to 24 hours instead. After a button press or reset, an error shows at once. The portal's **Diagnostics** section has the details of the last failure. To see the outage behaviour without unplugging your router, build once with `SIMULATE_OUTAGE` defined.
 
 <table>
 <tr>

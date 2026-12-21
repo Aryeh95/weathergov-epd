@@ -1065,7 +1065,7 @@ option[value="pollen"]:disabled, select.missing-key { color: var(--muted); }
     </div>
     <div class="row">
       <div><label>WiFi retry (min)</label><input id="s_retry" type="number" min="1" max="1440"></div>
-      <div><label>Keep last weather when offline (min)</label><input id="s_grace" type="number" min="0" max="1440"></div>
+      <div><label>When the connection is lost</label><select id="s_grace"><option value="-1">Always keep it</option><option value="1440">Keep it 24 hours</option><option value="720">Keep it 12 hours</option><option value="360">Keep it 6 hours</option><option value="180">Keep it 3 hours</option><option value="0">Show the error at once</option></select></div>
       <div><label>Graph hours</label><input id="s_graph" type="number" min="8" max="48"></div>
       <div><label>Forecast days</label><select id="s_fdays"><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></div>
       <div><label>Widget rows</label><select id="s_wrows"><option value="5">5 (10 slots)</option><option value="6">6 (12 slots)</option></select></div>
@@ -1077,10 +1077,9 @@ option[value="pollen"]:disabled, select.missing-key { color: var(--muted); }
     </div>
     <div class="hint">No updates between bed and wake hours (set both equal to disable).
       When the weather cannot be fetched, the last weather stays on the
-      screen for the time set above before an error replaces it, with its
-      time marked as old (in red, or with a warning sign on black and
-      white panels); 0 shows errors at once. Pressing a button always
-      shows the error.</div>
+      screen with the reason in the status bar and its time marked as old
+      (in red, or with a warning sign on black and white panels), for as
+      long as chosen above; after that an error screen replaces it. Pressing a button always shows the error.</div>
     <div class="hint" id="fasthint" style="display:none">Faster leaves out the
       two shaking stages of the panel's own waveform and keeps its colour
       stages: about 18 s instead of 28 at room temperature, 37 instead of
@@ -1336,7 +1335,13 @@ const I18N_HE = {
   // Schedule
   'Schedule': 'לוח זמנים',
   'Refresh every (min)': 'עדכון כל (דקות)', 'Bed time (hour)': 'שעת שינה', 'Wake time (hour)': 'שעת השכמה',
-  'WiFi retry (min)': 'ניסיון WiFi חוזר (דקות)', 'Keep last weather when offline (min)': 'שמירת מזג האוויר האחרון כשאין חיבור (דקות)',
+  'WiFi retry (min)': 'ניסיון WiFi חוזר (דקות)', 'When the connection is lost': 'כשהחיבור נקטע',
+  'Always keep it': 'להשאיר תמיד',
+  'Keep it 24 hours': 'להשאיר 24 שעות',
+  'Keep it 12 hours': 'להשאיר 12 שעות',
+  'Keep it 6 hours': 'להשאיר 6 שעות',
+  'Keep it 3 hours': 'להשאיר 3 שעות',
+  'Show the error at once': 'להציג שגיאה מיד',
   'Graph hours': 'שעות בגרף', 'Forecast days': 'ימי תחזית', 'Widget rows': 'שורות ווידג\'טים',
   '5 (10 slots)': '5 (10 משבצות)', '6 (12 slots)': '6 (12 משבצות)',
   'Theme (full-color panels only)': 'ערכת נושא (מסכי צבע מלא בלבד)',
@@ -1348,8 +1353,8 @@ const I18N_HE = {
   'Dew point on graph': 'נקודת טל בגרף', 'On (blue curve under temperature)': 'פעיל (עקומה כחולה מתחת לטמפרטורה)',
   'Font': 'גופן', 'Small text font (labels, axis)': 'גופן לטקסט קטן (תוויות, צירים)', 'Same as font': 'כמו הגופן הראשי',
   '(not in this firmware)': '(לא בקושחה זו)',
-  'No updates between bed and wake hours (set both equal to disable). When the weather cannot be fetched, the last weather stays on the screen for the time set above before an error replaces it, with its time marked as old (in red, or with a warning sign on black and white panels); 0 shows errors at once. Pressing a button always shows the error.':
-    'אין עדכונים בין שעת השינה לשעת ההשכמה (ערכים שווים מבטלים). כשלא ניתן להביא את מזג האוויר, מזג האוויר האחרון נשאר על המסך למשך הזמן שהוגדר למעלה לפני שהודעת שגיאה מחליפה אותו, ושעתו מסומנת כישנה (באדום, או בסימן אזהרה במסכי שחור-לבן); 0 מציג שגיאות מיד. לחיצה על כפתור תמיד מציגה את השגיאה.',
+  'No updates between bed and wake hours (set both equal to disable). When the weather cannot be fetched, the last weather stays on the screen with the reason in the status bar and its time marked as old (in red, or with a warning sign on black and white panels), for as long as chosen above; after that an error screen replaces it. Pressing a button always shows the error.':
+    'אין עדכונים בין שעת השינה לשעת ההשכמה (ערכים שווים מבטלים). כשלא ניתן להביא את מזג האוויר, מזג האוויר האחרון נשאר על המסך, עם הסיבה בשורת המצב ושעתו מסומנת כישנה (באדום, או בסימן אזהרה במסכי שחור-לבן), למשך הזמן שנבחר למעלה; אחרי זה מסך שגיאה מחליף אותו. לחיצה על כפתור תמיד מציגה את השגיאה.',
   'Partly Cloudy': 'מעונן חלקית',
   'Humidity Dew Point Air Quality (EPA) 12am 3am 6am 9am 0.1in': 'לחות נקודת טל איכות אוויר 00:00 03:00 06:00 09:00 1 מ"מ',
   'Only fonts compiled into this firmware are listed (see FONT_INCLUDE_ in config.h). The small text font covers everything under 11 pt: widget labels, the graph axis, source tags. A sans like FreeSans stays crisper there than a serif. The preview uses the web version of the fonts and needs internet access; the display draws its own bitmap copies.':
@@ -1903,7 +1908,7 @@ function populate() {
   el('s_bed').value = cfg.sleep?.bed_time_hour ?? 0;
   el('s_wake').value = cfg.sleep?.wake_time_hour ?? 5;
   el('s_retry').value = cfg.sleep?.wifi_retry_interval_minutes ?? 15;
-  el('s_grace').value = cfg.sleep?.outage_grace_minutes ?? 180;
+  setGraceChoice(cfg.sleep?.outage_grace_minutes ?? -1);
   el('s_graph').value = cfg.sleep?.hourly_graph_max ?? 24;
   el('s_fdays').value = String(cfg.forecast_days ?? 5);
   el('s_wrows').value = String(cfg.widget_rows ?? 5);
@@ -2623,6 +2628,23 @@ function t(s) {
   if (LANG === 'he') { const v = I18N_HE[s]; if (v !== undefined) return v; }
   return s;
 }
+// A value typed into config.json by hand (90 minutes, say) keeps its own
+// choice rather than turning into the nearest preset.
+function setGraceChoice(v) {
+  const s = el('s_grace');
+  v = Math.round(+v);
+  if (!Number.isFinite(v)) v = -1;
+  if (![...s.options].some(o => +o.value === v)) {
+    const o = document.createElement('option');
+    o.value = String(v);
+    o.textContent = LANG === 'he'
+      ? '\u05DC\u05D4\u05E9\u05D0\u05D9\u05E8 ' + v + ' \u05D3\u05E7\u05D5\u05EA'
+      : 'Keep it ' + v + ' minutes';
+    s.appendChild(o);
+  }
+  s.value = String(v);
+}
+
 function translatePage() {
   document.documentElement.lang = 'he';
   document.documentElement.dir = 'rtl';
