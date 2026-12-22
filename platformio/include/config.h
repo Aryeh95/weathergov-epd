@@ -235,6 +235,28 @@
   //  PLATFORMIO_BUILD_FLAGS="-D LOCALE=he_IL" pio run)
   #define LOCALE en_US
 #endif
+// LANGUAGES
+// 1: the firmware carries every language above, LOCALE is only the one it
+// starts in, and the portal's Language (config.json "language") chooses.
+// 0: only LOCALE, for boards with a 4 MB flash and for the 7.09" panel,
+// whose layout is worded in English.
+#ifndef LANGUAGES_ALL
+  #if defined(BOARD_RETERMINAL_E1002) || defined(BOARD_XIAO_EE05) \
+      || defined(BOARD_XIAO_EE04)
+    #define LANGUAGES_ALL 1
+  #else
+    #define LANGUAGES_ALL 0
+  #endif
+#endif
+#if LANGUAGES_ALL
+  // the families that carry the Hebrew and the Central European letters
+  #ifndef FONT_INCLUDE_Heebo
+    #define FONT_INCLUDE_Heebo 1
+  #endif
+  #ifndef FONT_INCLUDE_Lato_CE
+    #define FONT_INCLUDE_Lato_CE 1
+  #endif
+#endif
 // Each locale may carry build defaults of its own -- the units its country
 // uses, the font family its script needs -- in locales/locale_<code>.defaults.h,
 // applied here unless the command line or this file chose otherwise (so

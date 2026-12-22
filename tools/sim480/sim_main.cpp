@@ -341,7 +341,7 @@ static int mainKrakow(const std::string &outDir)
   CURRENT_SOURCE = "open-meteo";
   for (int i = 0; i < FONT_FAMILY_NAME_COUNT; ++i)
   {
-    if (FONT_FAMILY_ENCODING[i] == LOCALE_FONT_ENCODING) { FONT_FAMILY_INDEX = FONT_SMALL_FAMILY_INDEX = i; break; }
+    if (FONT_FAMILY_ENCODING[i] == LC_FONT_ENCODING) { FONT_FAMILY_INDEX = FONT_SMALL_FAMILY_INDEX = i; break; }
   }
   printf("font %s\n", FONT_FAMILY_NAMES[FONT_FAMILY_INDEX]);
 
@@ -717,11 +717,18 @@ int main(int argc, char **argv)
     return 0;
   }
 #endif
-  if (strcmp(LOCALE_STR(LOCALE), "pl_PL") == 0)
+  // SIM480_LANGUAGE: switched to while running, as the setting does it,
+  // rather than built in (--locale)
+  if (getenv("SIM480_LANGUAGE") && !setLocale(getenv("SIM480_LANGUAGE")))
+  {
+    fprintf(stderr, "this build has no such language\n");
+    return 1;
+  }
+  if (strcmp(localeCode(), "pl_PL") == 0)
   {
     return mainKrakow(outDir);
   }
-  if (strcmp(LOCALE_STR(LOCALE), "en_US") == 0)
+  if (strcmp(localeCode(), "he_IL") != 0)
   {
     return mainUS(outDir);
   }
@@ -743,7 +750,7 @@ int main(int argc, char **argv)
   // the family with the locale's code page, as settings.cpp would pick it
   for (int i = 0; i < FONT_FAMILY_NAME_COUNT; ++i)
   {
-    if (FONT_FAMILY_ENCODING[i] == LOCALE_FONT_ENCODING) { FONT_FAMILY_INDEX = FONT_SMALL_FAMILY_INDEX = i; break; }
+    if (FONT_FAMILY_ENCODING[i] == LC_FONT_ENCODING) { FONT_FAMILY_INDEX = FONT_SMALL_FAMILY_INDEX = i; break; }
   }
   printf("font %s\n", FONT_FAMILY_NAMES[FONT_FAMILY_INDEX]);
   const bool dashboard = getenv("SIM480_HE_DASHBOARD") != nullptr;

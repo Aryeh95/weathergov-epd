@@ -24,60 +24,65 @@
 #include "conversions.h"
 
 #if defined(UNITS_TEMP_KELVIN)
-temp_unit_t UNIT_TEMP = TEMP_KELVIN;
+static const temp_unit_t BUILD_TEMP = TEMP_KELVIN;
 #elif defined(UNITS_TEMP_CELSIUS)
-temp_unit_t UNIT_TEMP = TEMP_CELSIUS;
+static const temp_unit_t BUILD_TEMP = TEMP_CELSIUS;
 #else
-temp_unit_t UNIT_TEMP = TEMP_FAHRENHEIT;
+static const temp_unit_t BUILD_TEMP = TEMP_FAHRENHEIT;
 #endif
+temp_unit_t UNIT_TEMP = BUILD_TEMP;
 
 #if defined(UNITS_SPEED_METERSPERSECOND)
-speed_unit_t UNIT_SPEED = SPEED_MS;
+static const speed_unit_t BUILD_SPEED = SPEED_MS;
 #elif defined(UNITS_SPEED_FEETPERSECOND)
-speed_unit_t UNIT_SPEED = SPEED_FTS;
+static const speed_unit_t BUILD_SPEED = SPEED_FTS;
 #elif defined(UNITS_SPEED_KILOMETERSPERHOUR)
-speed_unit_t UNIT_SPEED = SPEED_KMH;
+static const speed_unit_t BUILD_SPEED = SPEED_KMH;
 #elif defined(UNITS_SPEED_KNOTS)
-speed_unit_t UNIT_SPEED = SPEED_KNOTS;
+static const speed_unit_t BUILD_SPEED = SPEED_KNOTS;
 #elif defined(UNITS_SPEED_BEAUFORT)
-speed_unit_t UNIT_SPEED = SPEED_BEAUFORT;
+static const speed_unit_t BUILD_SPEED = SPEED_BEAUFORT;
 #else
-speed_unit_t UNIT_SPEED = SPEED_MPH;
+static const speed_unit_t BUILD_SPEED = SPEED_MPH;
 #endif
+speed_unit_t UNIT_SPEED = BUILD_SPEED;
 
 #if defined(UNITS_PRES_HECTOPASCALS)
-pressure_unit_t UNIT_PRESSURE = PRES_HPA;
+static const pressure_unit_t BUILD_PRESSURE = PRES_HPA;
 #elif defined(UNITS_PRES_PASCALS)
-pressure_unit_t UNIT_PRESSURE = PRES_PA;
+static const pressure_unit_t BUILD_PRESSURE = PRES_PA;
 #elif defined(UNITS_PRES_MILLIMETERSOFMERCURY)
-pressure_unit_t UNIT_PRESSURE = PRES_MMHG;
+static const pressure_unit_t BUILD_PRESSURE = PRES_MMHG;
 #elif defined(UNITS_PRES_INCHESOFMERCURY)
-pressure_unit_t UNIT_PRESSURE = PRES_INHG;
+static const pressure_unit_t BUILD_PRESSURE = PRES_INHG;
 #elif defined(UNITS_PRES_ATMOSPHERES)
-pressure_unit_t UNIT_PRESSURE = PRES_ATM;
+static const pressure_unit_t BUILD_PRESSURE = PRES_ATM;
 #elif defined(UNITS_PRES_GRAMSPERSQUARECENTIMETER)
-pressure_unit_t UNIT_PRESSURE = PRES_GCM2;
+static const pressure_unit_t BUILD_PRESSURE = PRES_GCM2;
 #elif defined(UNITS_PRES_POUNDSPERSQUAREINCH)
-pressure_unit_t UNIT_PRESSURE = PRES_PSI;
+static const pressure_unit_t BUILD_PRESSURE = PRES_PSI;
 #else
-pressure_unit_t UNIT_PRESSURE = PRES_MBAR;
+static const pressure_unit_t BUILD_PRESSURE = PRES_MBAR;
 #endif
+pressure_unit_t UNIT_PRESSURE = BUILD_PRESSURE;
 
 #if defined(UNITS_DIST_KILOMETERS)
-distance_unit_t UNIT_DISTANCE = DIST_KM;
+static const distance_unit_t BUILD_DISTANCE = DIST_KM;
 #else
-distance_unit_t UNIT_DISTANCE = DIST_MILES;
+static const distance_unit_t BUILD_DISTANCE = DIST_MILES;
 #endif
+distance_unit_t UNIT_DISTANCE = BUILD_DISTANCE;
 
 #if defined(UNITS_DAILY_PRECIP_POP)
-precip_unit_t UNIT_PRECIP = PRECIP_CHANCE;
+static const precip_unit_t BUILD_PRECIP = PRECIP_CHANCE;
 #elif defined(UNITS_DAILY_PRECIP_MILLIMETERS)
-precip_unit_t UNIT_PRECIP = PRECIP_MM;
+static const precip_unit_t BUILD_PRECIP = PRECIP_MM;
 #elif defined(UNITS_DAILY_PRECIP_CENTIMETERS)
-precip_unit_t UNIT_PRECIP = PRECIP_CM;
+static const precip_unit_t BUILD_PRECIP = PRECIP_CM;
 #else
-precip_unit_t UNIT_PRECIP = PRECIP_IN;
+static const precip_unit_t BUILD_PRECIP = PRECIP_IN;
 #endif
+precip_unit_t UNIT_PRECIP = BUILD_PRECIP;
 
 float tempInUnit(float kelvin)
 {
@@ -247,6 +252,13 @@ const char *unitName(int key)
   const int used[UNIT_KEY_COUNT] = {UNIT_TEMP, UNIT_SPEED, UNIT_PRESSURE,
                                     UNIT_DISTANCE, UNIT_PRECIP};
   return NAMES[key][used[key]];
+}
+
+const char *buildUnitName(int key)
+{
+  const int built[UNIT_KEY_COUNT] = {BUILD_TEMP, BUILD_SPEED, BUILD_PRESSURE,
+                                     BUILD_DISTANCE, BUILD_PRECIP};
+  return NAMES[key][built[key]];
 }
 
 bool unitKnown(int key, const char *name)

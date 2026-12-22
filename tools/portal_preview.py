@@ -68,6 +68,7 @@ def info(board, locale="en_US"):
     d = {"mode": "hotspot", "ssid": "WeatherEPD-Setup", "ap_password": "weatherepd",
          "ip": "192.168.4.1", "timeout_minutes": 10,
          "build": "main (preview)", "locale": locale, "rtl": locale.startswith("he"),
+         "languages": LANGUAGES,
          "units": UNITS["he" if locale.startswith("he") else "en"],
          "heat_stress_default": locale.startswith("he"),
          "default_timezone": ("IST-2IDT,M3.4.4/26,M10.5.0" if locale.startswith("he")
@@ -84,6 +85,16 @@ def info(board, locale="en_US"):
     d["ota_limit"] = {"red": 0x1E0000, "e1002": 0x300000, "bw": 0x300000}.get(board, 0x600000)
     d["target"] += "/" + panel
     return d
+
+
+# (a few of the firmware's)
+LANGUAGES = [{"code": c, "name": n, "units": u} for c, n, u in (
+    ("en_US", "English (US)", {"temperature": "fahrenheit", "wind": "mph", "pressure": "mbar",
+                               "distance": "miles", "precipitation": "in"}),
+    ("de_DE", "Deutsch", {"temperature": "celsius", "wind": "km/h", "pressure": "hPa",
+                          "distance": "km", "precipitation": "mm"}),
+    ("he_IL", "\u05e2\u05d1\u05e8\u05d9\u05ea", {"temperature": "celsius", "wind": "km/h", "pressure": "hPa",
+                        "distance": "km", "precipitation": "mm"}))]
 
 
 SCAN = {"status": "done", "networks": [

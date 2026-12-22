@@ -351,40 +351,48 @@ static void handleGetInfo()
 #endif
   doc["target"] = ownTarget();
   diagToJson(doc);
-  // the locale compiled in, so the page can show its defaults (a Hebrew
-  // build places the heat stress widget where the dew point was)
-  doc["locale"] = PORTAL_STR(LOCALE);
+  // the language in use, so the page can show its defaults (Hebrew places
+  // the heat stress widget where the dew point was), and those to choose
+  // from with the units each starts with
+  doc["locale"] = localeCode();
+  JsonArray languages = doc["languages"].to<JsonArray>();
+  for (int i = 0; i < localeCount(); ++i)
+  {
+    JsonObject l = languages.add<JsonObject>();
+    l["code"] = localeCodeAt(i);
+    l["name"] = localeNameAt(i);
+    for (int k = 0; k < UNIT_KEY_COUNT; ++k)
+    {
+      l["units"][UNIT_KEYS[k]] = localeUnitAt(i, k);
+    }
+  }
   doc["rtl"] = LC_RTL;
   doc["heat_stress_default"] = LC_PREFER_HEAT_STRESS;
-  doc["default_timezone"] = DEFAULT_TIMEZONE;
+  doc["default_timezone"] = LC_TIMEZONE;
   for (int i = 0; i < UNIT_KEY_COUNT; ++i)
   { // those in use now
     doc["units"][UNIT_KEYS[i]] = unitName(i);
   }
-  doc["default_forecast_source"] = DEFAULT_FORECAST_SOURCE;
-  // font families compiled into this firmware, for the Font dropdown
+  doc["default_forecast_source"] = LC_FORECAST_SOURCE;
+  // font families for the Font dropdown: those compiled in that carry the
+  // language's letters, Bitter first in the grey layout
   JsonArray fonts = doc["fonts"].to<JsonArray>();
+  for (int pass = 0; pass < 2; ++pass)
+  {
+    for (int i = 0; i < FONT_FAMILY_NAME_COUNT; ++i)
+    {
 #if defined(GREYS_75)
-  for (int i = 0; i < FONT_FAMILY_NAME_COUNT; ++i)
-  {
-    if (strcmp(FONT_FAMILY_NAMES[i], "Bitter") == 0)
-    {
-      fonts.add(FONT_FAMILY_NAMES[i]);
-    }
-  }
-  for (int i = 0; i < FONT_FAMILY_NAME_COUNT; ++i)
-  {
-    if (strcmp(FONT_FAMILY_NAMES[i], "Bitter") != 0)
-    {
-      fonts.add(FONT_FAMILY_NAMES[i]);
-    }
-  }
+      const bool first = strcmp(FONT_FAMILY_NAMES[i], "Bitter") == 0;
 #else
-  for (int i = 0; i < FONT_FAMILY_NAME_COUNT; ++i)
-  {
-    fonts.add(FONT_FAMILY_NAMES[i]);
-  }
+      const bool first = true;
 #endif
+      if (first == (pass == 0)
+          && FONT_FAMILY_ENCODING[i] == LC_FONT_ENCODING)
+      {
+        fonts.add(FONT_FAMILY_NAMES[i]);
+      }
+    }
+  }
   String out;
   serializeJson(doc, out);
   server.send(200, "application/json", out);

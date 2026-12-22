@@ -65,55 +65,10 @@
 #include "sun.h"
 #include "smooth.h"
 
-#if defined(FONT_INCLUDE_Heebo)
-// a Hebrew build: Heebo, whose high slots carry the Hebrew alphabet, in
-// Bitter's place at every size
-#include "fonts/Heebo/Heebo_8pt8b.h"
-#include "fonts/Heebo/Heebo_9pt8b.h"
-#include "fonts/Heebo/Heebo_10pt8b.h"
-#include "fonts/Heebo/Heebo_11pt8b.h"
-#include "fonts/Heebo/Heebo_12pt8b.h"
-#include "fonts/Heebo/Heebo_14pt8b.h"
-#include "fonts/Heebo/Heebo_16pt8b.h"
-#include "fonts/Heebo/Heebo_18pt8b.h"
-#include "fonts/Heebo/Heebo_20pt8b.h"
-#include "fonts/Heebo/Heebo_26pt8b.h"
-#include "fonts/Heebo/Heebo_48pt8b_temperature.h"
-#define Bitter_8pt8b Heebo_8pt8b
-#define Bitter_9pt8b Heebo_9pt8b
-#define Bitter_10pt8b Heebo_10pt8b
-#define Bitter_11pt8b Heebo_11pt8b
-#define Bitter_12pt8b Heebo_12pt8b
-#define Bitter_14pt8b Heebo_14pt8b
-#define Bitter_16pt8b Heebo_16pt8b
-#define Bitter_18pt8b Heebo_18pt8b
-#define Bitter_20pt8b Heebo_20pt8b
-#define Bitter_26pt8b Heebo_26pt8b
-#define Bitter_48pt8b_temperature Heebo_48pt8b_temperature
-#elif defined(FONT_INCLUDE_Lato_CE)
-#include "fonts/Lato_CE/Lato_CE_8pt8b.h"
-#include "fonts/Lato_CE/Lato_CE_9pt8b.h"
-#include "fonts/Lato_CE/Lato_CE_10pt8b.h"
-#include "fonts/Lato_CE/Lato_CE_11pt8b.h"
-#include "fonts/Lato_CE/Lato_CE_12pt8b.h"
-#include "fonts/Lato_CE/Lato_CE_14pt8b.h"
-#include "fonts/Lato_CE/Lato_CE_16pt8b.h"
-#include "fonts/Lato_CE/Lato_CE_18pt8b.h"
-#include "fonts/Lato_CE/Lato_CE_20pt8b.h"
-#include "fonts/Lato_CE/Lato_CE_26pt8b.h"
-#include "fonts/Lato_CE/Lato_CE_48pt8b_temperature.h"
-#define Bitter_8pt8b Lato_CE_8pt8b
-#define Bitter_9pt8b Lato_CE_9pt8b
-#define Bitter_10pt8b Lato_CE_10pt8b
-#define Bitter_11pt8b Lato_CE_11pt8b
-#define Bitter_12pt8b Lato_CE_12pt8b
-#define Bitter_14pt8b Lato_CE_14pt8b
-#define Bitter_16pt8b Lato_CE_16pt8b
-#define Bitter_18pt8b Lato_CE_18pt8b
-#define Bitter_20pt8b Lato_CE_20pt8b
-#define Bitter_26pt8b Lato_CE_26pt8b
-#define Bitter_48pt8b_temperature Lato_CE_48pt8b_temperature
-#else
+// Bitter, or in its place at every size the family whose high slots carry
+// the language's letters: Heebo the Hebrew ones, Lato CE the Central
+// European ones. FACE(10pt8b) is the 10 pt face of the one in use.
+#if LANGUAGES_ALL || LOCALE_FONT_ENCODING == 0
 #include "fonts/Bitter/Bitter_8pt8b.h"
 #include "fonts/Bitter/Bitter_9pt8b.h"
 #include "fonts/Bitter/Bitter_10pt8b.h"
@@ -125,6 +80,46 @@
 #include "fonts/Bitter/Bitter_20pt8b.h"
 #include "fonts/Bitter/Bitter_26pt8b.h"
 #include "fonts/Bitter/Bitter_48pt8b_temperature.h"
+#endif
+#if LANGUAGES_ALL || LOCALE_FONT_ENCODING == 1
+#include "fonts/Heebo/Heebo_8pt8b.h"
+#include "fonts/Heebo/Heebo_9pt8b.h"
+#include "fonts/Heebo/Heebo_10pt8b.h"
+#include "fonts/Heebo/Heebo_11pt8b.h"
+#include "fonts/Heebo/Heebo_12pt8b.h"
+#include "fonts/Heebo/Heebo_14pt8b.h"
+#include "fonts/Heebo/Heebo_16pt8b.h"
+#include "fonts/Heebo/Heebo_18pt8b.h"
+#include "fonts/Heebo/Heebo_20pt8b.h"
+#include "fonts/Heebo/Heebo_26pt8b.h"
+#include "fonts/Heebo/Heebo_48pt8b_temperature.h"
+#endif
+#if LANGUAGES_ALL || LOCALE_FONT_ENCODING == 2
+#include "fonts/Lato_CE/Lato_CE_8pt8b.h"
+#include "fonts/Lato_CE/Lato_CE_9pt8b.h"
+#include "fonts/Lato_CE/Lato_CE_10pt8b.h"
+#include "fonts/Lato_CE/Lato_CE_11pt8b.h"
+#include "fonts/Lato_CE/Lato_CE_12pt8b.h"
+#include "fonts/Lato_CE/Lato_CE_14pt8b.h"
+#include "fonts/Lato_CE/Lato_CE_16pt8b.h"
+#include "fonts/Lato_CE/Lato_CE_18pt8b.h"
+#include "fonts/Lato_CE/Lato_CE_20pt8b.h"
+#include "fonts/Lato_CE/Lato_CE_26pt8b.h"
+#include "fonts/Lato_CE/Lato_CE_48pt8b_temperature.h"
+#endif
+#if LANGUAGES_ALL
+static const GFXfont *face(const GFXfont *latin1, const GFXfont *hebrew,
+                           const GFXfont *latin2)
+{
+  return LC_FONT_ENCODING == 1 ? hebrew : LC_FONT_ENCODING == 2 ? latin2 : latin1;
+}
+#define FACE(size) face(&Bitter_##size, &Heebo_##size, &Lato_CE_##size)
+#elif LOCALE_FONT_ENCODING == 1
+#define FACE(size) (&Heebo_##size)
+#elif LOCALE_FONT_ENCODING == 2
+#define FACE(size) (&Lato_CE_##size)
+#else
+#define FACE(size) (&Bitter_##size)
 #endif
 
 #include "icons/icons_24x24.h"
@@ -809,7 +804,7 @@ static void drawHeader(const String &city, const String &date, int page)
 {
   const uint16_t ink = pal().headerInk;
   g->fillRect(0, 0, DISP_WIDTH, HEADER_H, pal().header);
-  g->setFont(&Bitter_18pt8b);
+  g->setFont(FACE(18pt8b));
   // right to left (LC_RTL) the page is mirrored: the city at the right
   if (LC_RTL)
   {
@@ -837,7 +832,7 @@ static void drawHeader(const String &city, const String &date, int page)
 #else
   (void)page;
 #endif
-  g->setFont(&Bitter_11pt8b);
+  g->setFont(FACE(11pt8b));
   if (LC_RTL)
   {
     drawString(14, 23, date, LEFT, ink);
@@ -855,7 +850,7 @@ static void drawHeader(const String &city, const String &date, int page)
 static void drawStatus(const String &statusStr, const String &refreshTime,
                        uint32_t batVoltage, bool stale)
 {
-  g->setFont(&Bitter_9pt8b);
+  g->setFont(FACE(9pt8b));
   const uint16_t ink = pal().headerInk;
   const int y = 46;
   const int tw = getStringWidth(refreshTime);
@@ -1060,33 +1055,33 @@ static int tileValue(int16_t x, int16_t y, const String &value, int maxW,
   if (sp > 0)
   {
     const String num = value.substring(0, sp), unit = value.substring(sp + 1);
-    g->setFont(&Bitter_20pt8b);
+    g->setFont(FACE(20pt8b));
     const int nw = getStringWidth(num);
-    g->setFont(&Bitter_12pt8b);
+    g->setFont(FACE(12pt8b));
     const int uw = getStringWidth(unit);
     if (nw + gap + uw <= maxW)
     {
       if (draw && LC_RTL)
       { // read from the right: the number, then its unit to its left
-        g->setFont(&Bitter_12pt8b);
+        g->setFont(FACE(12pt8b));
         drawString(x + uw, y, unit, RIGHT, ink);   // by its ink: no overhang
-        g->setFont(&Bitter_20pt8b);
+        g->setFont(FACE(20pt8b));
         drawString(x + uw + gap, y, num, LEFT, ink);
       }
       else if (draw)
       {
-        g->setFont(&Bitter_20pt8b);
+        g->setFont(FACE(20pt8b));
         drawString(x, y, num, LEFT, ink);
-        g->setFont(&Bitter_12pt8b);
+        g->setFont(FACE(12pt8b));
         drawString(x + nw + gap, y, unit, LEFT, ink);
       }
       return nw + gap + uw;
     }
   }
-  g->setFont(&Bitter_20pt8b);
+  g->setFont(FACE(20pt8b));
   if (getStringWidth(value) > maxW)
   {
-    g->setFont(&Bitter_16pt8b);
+    g->setFont(FACE(16pt8b));
   }
   const String v = fitted(value, maxW);
   if (draw)
@@ -1125,7 +1120,10 @@ static void homeTile(int16_t x, int16_t y, const String &title,
 #else
   (void)level;
 #endif
-  g->setFont(&Bitter_10pt8b);
+  // the title at 10 pt, or smaller where a language's is too wide
+  g->setFont(FACE(10pt8b));
+  if (getStringWidth(title) > w - 10) g->setFont(FACE(9pt8b));
+  if (getStringWidth(title) > w - 10) g->setFont(FACE(8pt8b));
   drawString(cx, y + 25, fitted(title, w - 10), CENTER, ink);
   const bool arrow = trend == TREND_RISING || trend == TREND_STEADY
                      || trend == TREND_FALLING;
@@ -1141,10 +1139,10 @@ static void homeTile(int16_t x, int16_t y, const String &title,
   for (int k = 0; k < 2; ++k)
   {
     const String &t = k ? sub2 : sub1;
-    g->setFont(&Bitter_9pt8b);
+    g->setFont(FACE(9pt8b));
     if (getStringWidth(t) > w - 10)
     {
-      g->setFont(&Bitter_8pt8b);
+      g->setFont(FACE(8pt8b));
     }
     drawString(cx, y + (k ? 117 : subY0), fitted(t, w - 10), CENTER, subInk);
   }
@@ -1230,7 +1228,7 @@ static void drawHomeTile(int slot, const String &key,
     sub1 = getCompassPointNotation(current.wind_deg);
     if (current.wind_gust > current.wind_speed + 0.5f)
     {
-      sub2 = String(TXT426_GUSTS) + " " + speed(current.wind_gust);
+      sub2 = String(TXT_GUSTS) + " " + speed(current.wind_gust);
     }
   }
   else if (key == "air_quality")
@@ -1249,7 +1247,7 @@ static void drawHomeTile(int slot, const String &key,
   }
   else if (key == "indoor")
   {
-    title = TXT426_INDOOR;
+    title = TXT_INDOOR;
     value = deg(celsius_to_kelvin(inTemp));
     trend = INDOOR_TREND_426;
     if (!std::isnan(inHumidity))
@@ -1259,7 +1257,7 @@ static void drawHomeTile(int slot, const String &key,
   }
   else if (key == "intemp")
   {
-    title = TXT426_INDOOR;
+    title = TXT_INDOOR;
     if (!std::isnan(inTemp))
     {
       value = deg(celsius_to_kelvin(inTemp));
@@ -1269,7 +1267,7 @@ static void drawHomeTile(int slot, const String &key,
   }
   else if (key == "inhumidity")
   {
-    title = TXT426_INDOOR;
+    title = TXT_INDOOR;
     if (!std::isnan(inHumidity))
     {
       value = pct(inHumidity);
@@ -1366,7 +1364,7 @@ static void drawHomeTile(int slot, const String &key,
       tile(x, y, 124, 128);
       drawPhotoMoon(x + 62, y + 50, moonPhaseFraction(
                     static_cast<int64_t>(pageTime())), LAT.toFloat() < 0);
-      g->setFont(&Bitter_16pt8b);
+      g->setFont(FACE(16pt8b));
       drawString(x + 62, y + 121, value, CENTER, K);
       return;
     }
@@ -1408,14 +1406,14 @@ void drawCurrentConditions(const owm_current_t &current,
                  ? String("--")
                  : String(static_cast<int>(std::lround(
                           tempInUnit(current.temp))));
-  g->setFont(&Bitter_14pt8b);
+  g->setFont(FACE(14pt8b));
   const int uw = getStringWidth(tempUnitText());
-  g->setFont(&Bitter_48pt8b_temperature);
+  g->setFont(FACE(48pt8b_temperature));
   const int xt = rtl ? DISP_WIDTH - 146 - getStringWidth(t) - 4 - uw : 146;
   drawString(xt, 140 + dy, t, LEFT, K);
-  g->setFont(&Bitter_14pt8b);
+  g->setFont(FACE(14pt8b));
   drawString(g->getCursorX() + 2, 92 + dy, tempUnitText(), LEFT, K);
-  g->setFont(&Bitter_11pt8b);
+  g->setFont(FACE(11pt8b));
   const String feels = String(TXT_FEELS_LIKE) + " " + deg(current.feels_like);
 #if defined(COLOR_426)
   const int fy = 166;   // with the high/low at 192: clear of an alert band
@@ -1425,8 +1423,10 @@ void drawCurrentConditions(const owm_current_t &current,
   drawString(rtl ? DISP_WIDTH - 150 : 150, fy + dy, feels, rtl ? RIGHT : LEFT,
              K);
 #if defined(COLOR_426)
-  const String hs = String(TXT426_HIGH) + " " + deg(today.temp.max);
-  const String ls = String(TXT426_LOW) + " " + deg(today.temp.min);
+  // "H 50° L 47°" in English, elsewhere the two figures alone, as in Hebrew
+  const bool en = localeIsEnglish();
+  const String hs = (en ? TXT426_HIGH " " : "") + deg(today.temp.max);
+  const String ls = (en ? TXT426_LOW " " : "") + deg(today.temp.min);
   const String hu = String(current.humidity) + "%";
   int hx;   // the drop's middle
   if (rtl)
@@ -1444,7 +1444,8 @@ void drawCurrentConditions(const owm_current_t &current,
   else
   {
     drawString(150, 192 + dy, hs, LEFT, C_HI);
-    drawString(g->getCursorX() + 18, 192 + dy, ls, LEFT, C_LO);
+    if (!en) drawString(g->getCursorX(), 192 + dy, " / ", LEFT, K);
+    drawString(g->getCursorX() + (en ? 18 : 0), 192 + dy, ls, LEFT, C_LO);
     // and the humidity outside, after a drop
     hx = g->getCursorX() + 24;
     drawString(hx + 11, 192 + dy, hu, LEFT, K);
@@ -1453,8 +1454,10 @@ void drawCurrentConditions(const owm_current_t &current,
   g->fillCircle(hx, 186 + dy, 6, GxEPD_BLUE);
   g->fillTriangle(hx - 6, 185 + dy, hx + 6, 185 + dy, hx, 172 + dy, GxEPD_BLUE);
 #else
-  drawString(150, 196 + dy, "H " + deg(today.temp.max) + "   L "
-             + deg(today.temp.min), LEFT, K);
+  drawString(rtl ? DISP_WIDTH - 150 : 150, 196 + dy, localeIsEnglish()
+                 ? "H " + deg(today.temp.max) + "   L " + deg(today.temp.min)
+                 : deg(today.temp.max) + " / " + deg(today.temp.min),
+             rtl ? RIGHT : LEFT, K);
 #endif
 
   // the three tiles chosen in the portal
@@ -1554,13 +1557,13 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
   // its dot, which is never far below the top. Where the two would meet the
   // legend goes to the top right instead, and where the high is in the way
   // there too, the scale gains a step at the top to bring the dot down.
-  g->setFont(&Bitter_9pt8b);
+  g->setFont(FACE(9pt8b));
   // the dew point's line and its entry only where the portal shows it
   // (graph_dewpoint)
   const int legendW = 34 + getStringWidth(TXT_TEMPERATURE) + 22 + 40
                     + (GRAPH_DEWPOINT
                        ? 34 + getStringWidth(TXT_DEWPOINT) + 22 : 0);
-  g->setFont(&Bitter_11pt8b);
+  g->setFont(FACE(11pt8b));
   const int hiW = getStringWidth(deg(hourly[iHi].temp));
   const int hiX = std::max(GX0 + 22, std::min(GX1 - 22,
                   GX0 + static_cast<int>((iHi + 0.5f) * perHour)));
@@ -1641,14 +1644,14 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
       g->drawRect(x0, GY1 - bh, x1 - x0, bh, K);
     }
   }
-  g->setFont(&Bitter_8pt8b);
+  g->setFont(FACE(8pt8b));
   for (int v = 0; v <= 100; v += 50)
   {
     drawString(GX1 + 6, GY1 - (GY1 - gy0()) * v / 100 + 5, String(v) + "%",
                LEFT, K);
   }
   // the scale
-  g->setFont(&Bitter_9pt8b);
+  g->setFont(FACE(9pt8b));
   for (int t = yLo; t <= yHi; t += step)
   {
     const int y = Y(t);
@@ -1671,7 +1674,7 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
   g->drawFastHLine(GX0, GY1, n, K);
   g->drawFastHLine(GX0, GY1 + 1, n, K);
   // the day's highest and lowest
-  g->setFont(&Bitter_11pt8b);
+  g->setFont(FACE(11pt8b));
   for (int k = 0; k < 2; ++k)
   {
     const int i = k ? iLo : iHi;
@@ -1696,7 +1699,7 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
   }
   // the hours: a tick each, a time every three (or six on wider spans)
   const int labelStep = (hours > 30) ? 6 : 3;
-  g->setFont(&Bitter_9pt8b);
+  g->setFont(FACE(9pt8b));
   for (int i = 0; i <= hours; ++i)
   {
     const int x = GX0 + static_cast<int>(i * perHour);
@@ -1711,7 +1714,7 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
   }
   // what the lines are (on the grey page an alert is drawn over this; in
   // colour it has its own place under the header)
-  g->setFont(&Bitter_9pt8b);
+  g->setFont(FACE(9pt8b));
   int lx = legendX;
 #if defined(COLOR_426)
   g->fillRect(lx, gy0() - 18, 28, 4, C_HI);
@@ -1758,8 +1761,8 @@ static void dayName(int16_t x, int16_t y, int64_t dt, alignment_t align,
                     int maxW)
 {
   const String name = clockTime(dt, "%A");
-  static const GFXfont *const SIZES[4] = {&Bitter_12pt8b, &Bitter_11pt8b,
-                                          &Bitter_10pt8b, &Bitter_9pt8b};
+  const GFXfont *const SIZES[4] = {FACE(12pt8b), FACE(11pt8b),
+                                          FACE(10pt8b), FACE(9pt8b)};
   for (const GFXfont *f : SIZES)
   {
     g->setFont(f);
@@ -1769,7 +1772,7 @@ static void dayName(int16_t x, int16_t y, int64_t dt, alignment_t align,
     }
   }
   drawString(x, y, fitted(name, maxW), align, K);
-  g->setFont(&Bitter_12pt8b);
+  g->setFont(FACE(12pt8b));
 }
 #endif
 
@@ -1801,7 +1804,8 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
      */
     const int iy = y0 + 26, ty = y0 + 54, py = y0 + 72;
     const uint8_t *ci = conditionIcon426(d.weather.id, true, 48);
-    const String hi = deg(d.temp.max), sep = " / ", lo = deg(d.temp.min);
+    const String hi = deg(d.temp.max), lo = deg(d.temp.min);
+    String sep = " / ";
     if (LC_RTL)
     {
       dayName(x0 + cw - 10, y0 + 20, d.dt, RIGHT, cw - 20);
@@ -1810,7 +1814,7 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
         drawColorIcon426(x0 + cw - 56, iy, ci, 48, 48);
       }
       const int xr = x0 + cw - 68;
-      g->setFont(&Bitter_12pt8b);
+      g->setFont(FACE(12pt8b));
       const int xl = xr - getStringWidth(hi) - getStringWidth(sep)
                      - getStringWidth(lo);
       drawString(xl, ty, lo, LEFT, C_LO);
@@ -1819,7 +1823,7 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
       const int pop = static_cast<int>(std::lround(d.pop * 100));
       if (pop >= 10)
       {
-        g->setFont(&Bitter_8pt8b);
+        g->setFont(FACE(8pt8b));
         drawString(xr, py, String(pop) + "%", RIGHT, K);
       }
       continue;
@@ -1829,14 +1833,15 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     {
       drawColorIcon426(x0 + 8, iy, ci, 48, 48);
     }
-    g->setFont(&Bitter_12pt8b);
+    g->setFont(FACE(12pt8b));
+    if (getStringWidth(hi + sep + lo) > cw - 66) sep = "/";
     drawString(x0 + 64, ty, hi, LEFT, C_HI);
     drawString(g->getCursorX(), ty, sep, LEFT, K);
     drawString(g->getCursorX(), ty, lo, LEFT, C_LO);
     const int pop = static_cast<int>(std::lround(d.pop * 100));
     if (pop >= 10)
     {
-      g->setFont(&Bitter_8pt8b);
+      g->setFont(FACE(8pt8b));
       drawString(x0 + 64, py, String(pop) + "%", LEFT, K);
     }
     continue;
@@ -1847,14 +1852,15 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
       g->fillRect(x0, y0, cw, DISP_HEIGHT - y0, pal().dayAlt);
     }
     drawIcon(x0 + 8, y0 + 10, getDailyForecastBitmap48(d), 48, 48, K);
-    g->setFont(&Bitter_12pt8b);
+    g->setFont(FACE(12pt8b));
     drawString(x0 + 64, y0 + 24, clockTime(d.dt, "%a"), LEFT, K);
-    drawString(x0 + 64, y0 + 52, deg(d.temp.max) + " / " + deg(d.temp.min),
-               LEFT, K);
+    String hl = deg(d.temp.max) + " / " + deg(d.temp.min);
+    if (getStringWidth(hl) > cw - 66) hl.replace(" / ", "/");
+    drawString(x0 + 64, y0 + 52, hl, LEFT, K);
     const int pop = static_cast<int>(std::lround(d.pop * 100));
     if (pop >= 10)
     {
-      g->setFont(&Bitter_8pt8b);
+      g->setFont(FACE(8pt8b));
       drawString(x0 + 64, y0 + 70, String(pop) + "%", LEFT, K);
     }
 #endif
@@ -1934,7 +1940,7 @@ void drawAlerts(std::vector<owm_alerts_t> &alerts, const String &city,
   {
     title += "  (+" + String(extra) + ")";
   }
-  g->setFont(&Bitter_11pt8b);
+  g->setFont(FACE(11pt8b));
   if (LC_RTL)
   {
     drawString(DISP_WIDTH - 46, tb, fitted(title, DISP_WIDTH - 60), RIGHT,
@@ -1963,21 +1969,21 @@ static void drawHoursPage(const owm_hourly_t *hourly)
     {
       g->drawFastVLine(x0, y0 + 10, rh - 20, K);
     }
-    g->setFont(&Bitter_11pt8b);
+    g->setFont(FACE(11pt8b));
     drawString(cx, y0 + 26, clockTime(h.dt, HOUR_FORMAT), CENTER, K);
     drawIcon(cx - 24, y0 + 32, getHourlyForecastBitmap48(h), 48, 48, K);
-    g->setFont(&Bitter_20pt8b);
+    g->setFont(FACE(20pt8b));
     drawString(cx, y0 + 114, deg(h.temp), CENTER, K);
-    g->setFont(&Bitter_9pt8b);
+    g->setFont(FACE(9pt8b));
     drawString(cx, y0 + 138, fitted(String(TXT_FEELS_LIKE) + " "
                + deg(h.feels_like), cw - 8), CENTER, K);
     // the chance of rain, 0 % included
     const String p = String(static_cast<int>(std::lround(h.pop * 100))) + "%";
-    g->setFont(&Bitter_10pt8b);
+    g->setFont(FACE(10pt8b));
     const int pw = getStringWidth(p) + 26;
     drawIcon(cx - pw / 2, y0 + 147, wi_umbrella_24x24, 24, 24, K);
     drawString(cx - pw / 2 + 26, y0 + 166, p, LEFT, K);
-    g->setFont(&Bitter_9pt8b);
+    g->setFont(FACE(9pt8b));
     drawString(cx, y0 + 194, fitted(speed(h.wind_speed) + " "
                + getCompassPointNotation(h.wind_deg), cw - 8), CENTER, K);
   }
@@ -2009,10 +2015,10 @@ static void drawWeekPage(const owm_daily_t *daily)
     {
       g->drawFastHLine(10, y0, DISP_WIDTH - 20, K);
     }
-    g->setFont(&Bitter_14pt8b);
+    g->setFont(FACE(14pt8b));
     drawString(16, base + 2, clockTime(d.dt, "%a"), LEFT, K);
     drawIcon(96, y0 + (rh - 48) / 2, getDailyForecastBitmap48(d), 48, 48, K);
-    g->setFont(&Bitter_11pt8b);
+    g->setFont(FACE(11pt8b));
     const int pop = static_cast<int>(std::lround(d.pop * 100));
     if (pop >= 5)
     {
@@ -2022,15 +2028,15 @@ static void drawWeekPage(const owm_daily_t *daily)
     drawIcon(244, y0 + (rh - 24) / 2, wi_strong_wind_24x24, 24, 24, K);
     drawString(274, base, fitted(speed(d.wind_speed) + " "
                + getCompassPointNotation(d.wind_deg), 110), LEFT, K);
-    g->setFont(&Bitter_14pt8b);
+    g->setFont(FACE(14pt8b));
     const String lo = deg(d.temp.min);
     drawString(bx0 - 14, base + 2, lo, RIGHT, K);
     if (dailyAmounts() && d.rain + d.snow > 0.0f)
     { // ends a little before the low, however wide the low is
       const int amountRight = bx0 - 14 - getStringWidth(lo) - 14;
-      g->setFont(&Bitter_11pt8b);
+      g->setFont(FACE(11pt8b));
       drawString(amountRight, base, precip(d.rain + d.snow), RIGHT, K);
-      g->setFont(&Bitter_14pt8b);
+      g->setFont(FACE(14pt8b));
     }
     drawString(bx1 + 14, base + 2, deg(d.temp.max), LEFT, K);
     // the week's range as a rule, the day's as a bar along it
@@ -2107,7 +2113,7 @@ static void hourAxis(const owm_hourly_t *hourly, int x0, int x1, int y,
                      int labelY)
 {
   const float per = (x1 - x0) / static_cast<float>(HN);
-  g->setFont(&Bitter_9pt8b);
+  g->setFont(FACE(9pt8b));
   for (int i = 0; i <= HN; ++i)
   {
     const int x = x0 + static_cast<int>(i * per);
@@ -2131,7 +2137,7 @@ static void drawHoursTable(const owm_hourly_t *hourly)
     const int x = t * 400 + 8;
     // the column heads: icons and a word where there is room
     drawIcon(x + 92 + 15, top + 3, wi_thermometer_24x24, 24, 24, K);
-    g->setFont(&Bitter_8pt8b);
+    g->setFont(FACE(8pt8b));
     drawString(x + 186, top + 20, TXT_FEELS_LIKE, CENTER, K);
     drawIcon(x + 240, top + 3, wi_umbrella_24x24, 24, 24, K);
     drawIcon(x + 316, top + 3, wi_strong_wind_24x24, 24, 24, K);
@@ -2140,17 +2146,17 @@ static void drawHoursTable(const owm_hourly_t *hourly)
     {
       const owm_hourly_t &h = hourly[t * 12 + r];
       const int y = top + headH + r * rh, base = y + 22;
-      g->setFont(&Bitter_11pt8b);
+      g->setFont(FACE(11pt8b));
       drawString(x + 52, base, clockTime(h.dt, HOUR_FORMAT), RIGHT, K);
       drawIcon(x + 60, y, getHourlyForecastBitmap32(h, NO_DAY), 32, 32, K);
-      g->setFont(&Bitter_12pt8b);
+      g->setFont(FACE(12pt8b));
       drawString(x + 146, base + 1, deg(h.temp), RIGHT, K);
-      g->setFont(&Bitter_11pt8b);
+      g->setFont(FACE(11pt8b));
       drawString(x + 210, base, deg(h.feels_like), RIGHT, K);
       drawString(x + 276, base, String(static_cast<int>(std::lround(h.pop * 100))) + "%",
                  RIGHT, K);
       drawIcon(x + 290, y + 4, getWindBitmap24(h.wind_deg), 24, 24, K);
-      g->setFont(&Bitter_10pt8b);
+      g->setFont(FACE(10pt8b));
       drawString(x + 318, base, speed(h.wind_speed), LEFT, K);
       if (r < 11)
       {
@@ -2183,7 +2189,7 @@ static void drawHoursGraphs(const owm_hourly_t *hourly)
   niceRange(lo, hi, 10, a, b, 20);
   const int t0 = 88, t1 = 206;
   auto YT = [&](float v) { return static_cast<int16_t>(std::lround(t1 - (t1 - t0) * (v - a) / float(b - a))); };
-  g->setFont(&Bitter_9pt8b);
+  g->setFont(FACE(9pt8b));
   for (int v = a; v <= b; v += 10)
   {
     dottedLine(x0, x1, YT(v), K);
@@ -2199,7 +2205,7 @@ static void drawHoursGraphs(const owm_hourly_t *hourly)
     if (temp[i] > temp[iHi]) {iHi = i;}
     if (temp[i] < temp[iLo]) {iLo = i;}
   }
-  g->setFont(&Bitter_10pt8b);
+  g->setFont(FACE(10pt8b));
   for (int k = 0; k < 2; ++k)
   {
     const int i = k ? iLo : iHi;
@@ -2208,7 +2214,7 @@ static void drawHoursGraphs(const owm_hourly_t *hourly)
     drawString(std::max(x0 + 20, std::min(x1 - 20, x)),
                k && y + 26 < t1 ? y + 24 : y - 10, deg(hourly[i].temp), CENTER, K);
   }
-  g->setFont(&Bitter_9pt8b);
+  g->setFont(FACE(9pt8b));
   g->fillRect(x0, 70, 28, 4, K);
   drawString(x0 + 34, 78, TXT_TEMPERATURE, LEFT, K);
   int lx = g->getCursorX() + 22;
@@ -2235,7 +2241,7 @@ static void drawHoursGraphs(const owm_hourly_t *hourly)
   }
   g->drawFastHLine(x0, r1, w, K);
   dottedLine(x0, x1, r0, K);
-  g->setFont(&Bitter_8pt8b);
+  g->setFont(FACE(8pt8b));
   drawString(x1 + 6, r0 + 5, "100%", LEFT, K);
   drawString(x1 + 6, r1 + 3, "0%", LEFT, K);
   int iPop = 0;
@@ -2245,7 +2251,7 @@ static void drawHoursGraphs(const owm_hourly_t *hourly)
   }
   if (pop[iPop] >= 10)
   {
-    g->setFont(&Bitter_9pt8b);
+    g->setFont(FACE(9pt8b));
     drawString(x0 + static_cast<int>((iPop + 0.5f) * per),
                r1 - static_cast<int>(pop[iPop] * (r1 - r0) / 100.0f) - 5,
                String(static_cast<int>(std::lround(pop[iPop]))) + "%", CENTER, K);
@@ -2262,7 +2268,7 @@ static void drawHoursGraphs(const owm_hourly_t *hourly)
   auto YW = [&](float v) { return static_cast<int16_t>(std::lround(w1 - (w1 - w0) * v / float(wTop))); };
   drawIcon(x0 - 46, w0 + 18, wi_strong_wind_24x24, 24, 24, K);
   dottedLine(x0, x1, w0, K);
-  g->setFont(&Bitter_8pt8b);
+  g->setFont(FACE(8pt8b));
   drawString(x1 + 6, w0 + 5, String(wTop), LEFT, K);
   drawString(x1 + 6, w1 + 3, "0", LEFT, K);
   columns(wind, HN, w, ys, YW);
@@ -2296,7 +2302,7 @@ static void drawHoursCombo(const owm_hourly_t *hourly)
   niceRange(lo, hi, 10, a, b, 20);
   const int t0 = 88, t1 = 230;
   auto YT = [&](float v) { return static_cast<int16_t>(std::lround(t1 - (t1 - t0) * (v - a) / float(b - a))); };
-  g->setFont(&Bitter_9pt8b);
+  g->setFont(FACE(9pt8b));
   for (int v = a; v <= b; v += 10)
   {
     dottedLine(x0, x1, YT(v), K);
@@ -2313,7 +2319,7 @@ static void drawHoursCombo(const owm_hourly_t *hourly)
     if (temp[i] > temp[iHi]) {iHi = i;}
     if (temp[i] < temp[iLo]) {iLo = i;}
   }
-  g->setFont(&Bitter_10pt8b);
+  g->setFont(FACE(10pt8b));
   for (int k = 0; k < 2; ++k)
   {
     const int i = k ? iLo : iHi;
@@ -2322,7 +2328,7 @@ static void drawHoursCombo(const owm_hourly_t *hourly)
     drawString(std::max(x0 + 20, std::min(x1 - 20, x)),
                k && y + 26 < t1 ? y + 24 : y - 10, deg(hourly[i].temp), CENTER, K);
   }
-  g->setFont(&Bitter_9pt8b);
+  g->setFont(FACE(9pt8b));
   g->fillRect(x0, 70, 28, 4, K);
   drawString(x0 + 34, 78, TXT_TEMPERATURE, LEFT, K);
   int lx = g->getCursorX() + 22;
@@ -2342,7 +2348,7 @@ static void drawHoursCombo(const owm_hourly_t *hourly)
     {
       g->drawFastVLine(cx0, cy + 6, DISP_HEIGHT - cy - 12, K);
     }
-    g->setFont(&Bitter_10pt8b);
+    g->setFont(FACE(10pt8b));
     drawString(cx, cy + 22, clockTime(hourly[k * 3].dt, HOUR_FORMAT), CENTER, K);
     drawIcon(cx - 24, cy + 30, getHourlyForecastBitmap48(h), 48, 48, K);
     int p = 0;
@@ -2351,7 +2357,7 @@ static void drawHoursCombo(const owm_hourly_t *hourly)
       p = std::max(p, static_cast<int>(std::lround(hourly[i].pop * 100)));
     }
     const String ps = String(p) + "%";
-    g->setFont(&Bitter_12pt8b);
+    g->setFont(FACE(12pt8b));
     const int pw = getStringWidth(ps) + 26;
     drawIcon(cx - pw / 2, cy + 92, wi_umbrella_24x24, 24, 24, K);
     drawString(cx - pw / 2 + 26, cy + 112, ps, LEFT, K);
@@ -2360,7 +2366,7 @@ static void drawHoursCombo(const owm_hourly_t *hourly)
     g->drawRect(cx - bw / 2, cy + 122, bw, 10, K);
     g->fillRect(cx - bw / 2 + 1, cy + 123, (bw - 2) * p / 100, 8, T_LGW);
     drawIcon(cx - 12, cy + 142, getWindBitmap24(h.wind_deg), 24, 24, K);
-    g->setFont(&Bitter_10pt8b);
+    g->setFont(FACE(10pt8b));
     drawString(cx, cy + 190, speed(h.wind_speed), CENTER, K);
   }
   g->drawFastVLine(x0 - 1, cy + 6, DISP_HEIGHT - cy - 12, K);
@@ -2409,8 +2415,8 @@ void drawConfigPortalScreen(const String &line1, const String &line2,
                             const String &line3)
 {
   drawIcon((DISP_WIDTH - 196) / 2, 10, wifi_196x196, 196, 196, K);
-  g->setFont(&Bitter_26pt8b);
-  drawString(DISP_WIDTH / 2, 262, TXT426_SETUP, CENTER, K);
+  g->setFont(FACE(26pt8b));
+  drawString(DISP_WIDTH / 2, 262, TXT_SETUP_MODE, CENTER, K);
   const String lines[3] = {line1, line2, line3};
   int y = 318;
   for (int i = 0; i < 3; ++i)
@@ -2419,10 +2425,10 @@ void drawConfigPortalScreen(const String &line1, const String &line2,
     {
       continue;
     }
-    g->setFont(&Bitter_16pt8b);
+    g->setFont(FACE(16pt8b));
     if (getStringWidth(lines[i]) > DISP_WIDTH - 16)
     {
-      g->setFont(&Bitter_12pt8b);
+      g->setFont(FACE(12pt8b));
     }
     drawString(DISP_WIDTH / 2, y, lines[i], CENTER, K);
     y += 46;
@@ -2433,7 +2439,7 @@ void drawError(const uint8_t *bitmap_196x196, const String &errMsgLn1,
                const String &errMsgLn2, bool mono)
 {
   (void)mono;
-  g->setFont(&Bitter_26pt8b);
+  g->setFont(FACE(26pt8b));
   if (!errMsgLn2.isEmpty())
   {
     drawString(DISP_WIDTH / 2, DISP_HEIGHT / 2 + 196 / 2 + 21, errMsgLn1,
@@ -2465,12 +2471,12 @@ void drawTestCard426()
   static const uint16_t LEVEL[4] = {K, DG, LG, W};
   static const char *const NAME[4] = {"black", "dark grey", "light grey",
                                       "white"};
-  g->setFont(&Bitter_9pt8b);
+  g->setFont(FACE(9pt8b));
   drawString(8, 18, "top left", LEFT, K);
   drawString(DISP_WIDTH - 8, 18, "top right", RIGHT, K);
   drawString(8, DISP_HEIGHT - 6, "bottom left", LEFT, K);
   drawString(DISP_WIDTH - 8, DISP_HEIGHT - 6, "bottom right", RIGHT, K);
-  g->setFont(&Bitter_11pt8b);
+  g->setFont(FACE(11pt8b));
   drawString(DISP_WIDTH / 2, 20, "EE05 4.26in: the four greys", CENTER, K);
 
   // the levels: 4 patches 180 x 130, white with an outline
@@ -2482,7 +2488,7 @@ void drawTestCard426()
     {
       g->drawRect(x - 1, y - 1, 182, 132, K);
     }
-    g->setFont(&Bitter_9pt8b);
+    g->setFont(FACE(9pt8b));
     drawString(x + 90, y + 148, String(i) + "  " + NAME[i], CENTER, K);
   }
 
@@ -2499,7 +2505,7 @@ void drawTestCard426()
         g->drawPixel(x + i, y + j, LEVEL[PAIR[p][(i + j) & 1]]);
       }
     }
-    g->setFont(&Bitter_8pt8b);
+    g->setFont(FACE(8pt8b));
     drawString(x + 58, y + 106, String(PAIR[p][0]) + " + " + String(PAIR[p][1]),
                CENTER, K);
   }
@@ -2510,10 +2516,10 @@ void drawTestCard426()
     const int x = 20 + i * 192, y = 322;
     g->fillRect(x, y, 180, 128, LEVEL[i]);
     g->drawRect(x - 1, y - 1, 182, 130, K);
-    g->setFont(&Bitter_14pt8b);
+    g->setFont(FACE(14pt8b));
     drawString(x + 8, y + 30, "Rain 72\260", LEFT, K);
     drawString(x + 8, y + 62, "Rain 72\260", LEFT, W);
-    g->setFont(&Bitter_8pt8b);
+    g->setFont(FACE(8pt8b));
     drawString(x + 8, y + 84, "small 8pt black", LEFT, K);
     drawString(x + 8, y + 102, "small 8pt white", LEFT, W);
     for (int k = 0; k < 4; ++k)

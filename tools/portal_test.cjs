@@ -403,6 +403,47 @@ print(json.dumps(result))
     await page.click('#save');
     await page.waitForSelector('#status.ok');
     assert.deepEqual(posts[0].units, { ...fixtures.e1002.units, wind: 'm/s' });
+    // Language: the units, clock and date style follow it, but not those
+    // chosen by hand; it is saved, and discarded with the rest.
+    const look = () => page.evaluate(() =>
+      ['s_lang', 'u_temperature', 'u_wind', 't_clock', 't_date', 't_tz'].map((id) => el(id).value));
+    await drawing('e1002');
+    const start = await look();
+    assert.deepEqual(start.slice(0, 5), ['en_US', 'fahrenheit', 'mph', '12', '%a, %B %e']);
+    await page.selectOption('#s_lang', 'de_DE');
+    assert.deepEqual(await look(), ['de_DE', 'celsius', 'km/h', '24', '%A, %e %B', start[5]]);
+    await page.waitForTimeout(100);
+    assert.equal(asked.temperature, 'celsius');
+    await page.selectOption('#s_lang', 'en_US');
+    assert.deepEqual(await look(), start);
+    await page.selectOption('#u_wind', 'knots');
+    await page.selectOption('#s_lang', 'he_IL');
+    assert.deepEqual((await look()).slice(0, 3), ['he_IL', 'fahrenheit', 'knots']);
+    posts = [];
+    await page.click('#save');
+    await page.waitForSelector('#status.ok');
+    assert.equal(posts[0].language, 'he_IL');
+    await drawing('e1002');
+    await page.selectOption('#s_lang', 'de_DE');
+    await page.click('#discard');
+    assert.deepEqual(await look(), start);
+    // the zones of the language's country come first, the others in a group
+    const zones = () => page.evaluate(() => [...el('t_tz').children].map((o) => o.value ?? o.children.length));
+    assert.equal((await zones()).length, 9);
+    assert.equal((await zones())[8] > 10, true);
+    await drawing('he');
+    assert.equal((await look())[0], 'he_IL');
+    assert.equal((await zones())[0], 'IST-2IDT,M3.4.4/26,M10.5.0');
+    assert.equal((await zones()).length, 2);
+    // a firmware with one language has nothing to choose, and saves none
+    fixtures.e1002.languages.length = 1;
+    await drawing('e1002');
+    assert.equal(await page.isVisible('#langbox'), false);
+    await page.selectOption('#u_wind', 'm/s');
+    posts = [];
+    await page.click('#save');
+    await page.waitForSelector('#status.ok');
+    assert.equal('language' in posts[0], false);
     weather = {};
     console.log('weather ok');
     key = 'ee04';

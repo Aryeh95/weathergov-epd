@@ -22,9 +22,18 @@
  * <https://github.com/lmarzen/esp32-weather-epd/issues>
  */
 
-#include "_locale.h"
-#include <vector>
-#include <Arduino.h>
+
+// THIS LANGUAGE
+// Its name in the portal's list, the code page its letters need (fonts/
+// font_encoding.h: 0 Latin-1, 1 Hebrew, 2 Central European), and what a
+// device set to it starts with until its settings say otherwise: units
+// (temperature, wind, pressure, distance, precipitation, named as in
+// units.cpp), time zone and forecast source.
+constexpr const char *LC_NAME = "Português (Brasil)";
+const int LC_FONT_ENCODING = 0;
+const char *const LC_UNITS[5] = {"celsius", "km/h", "hPa", "km", "mm"};
+constexpr const char *LC_TIMEZONE = "<-03>3";
+constexpr const char *LC_FORECAST_SOURCE = "open-meteo";
 
 // LC_TIME
 // locale-based information,
@@ -38,189 +47,194 @@
 //   LC_TIME category.
 //   https://www.gnu.org/software/libc/sources.html
 // D_T_FMT                 string for formatting date and time
-const char *LC_D_T_FMT     = "%a %d %b %Y %T";
+const char *const LC_D_T_FMT     = "%a %d %b %Y %T";
 // D_FMT                   date format string
-const char *LC_D_FMT       = "%d/%m/%Y";
+const char *const LC_D_FMT       = "%d/%m/%Y";
 // T_FMT                   time format string
-const char *LC_T_FMT       = "%T";
+const char *const LC_T_FMT       = "%T";
 // T_FMT_AMPM              a.m. or p.m. time format string
-const char *LC_T_FMT_AMPM  = "%I:%M:%S %p";
+const char *const LC_T_FMT_AMPM  = "%I:%M:%S %p";
 // AM_STR                  Ante Meridian affix
-const char *LC_AM_STR      = "AM";
+const char *const LC_AM_STR      = "AM";
 // PM_STR                  Post Meridian affix
-const char *LC_PM_STR      = "PM";
+const char *const LC_PM_STR      = "PM";
 // DAY_{1-7}               name of the n-th day of the week
-const char *LC_DAY[7]      = {"Domingo",      "Segunda-feira", "Ter\347a-feira", "Quarta-feira",
-                              "Quinta-feira", "Sexta-feira",   "S\341bado"};
+const char *const LC_DAY[7]      = {"Domingo",      "Segunda-feira", "Terça-feira", "Quarta-feira",
+                              "Quinta-feira", "Sexta-feira",   "Sábado"};
 // ABDAY_{1-7}             abbreviated name of the n-th day of the week
-const char *LC_ABDAY[7]    = {"Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "S\341b"};
+const char *const LC_ABDAY[7]    = {"Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"};
 // MON_{1-12}              name of the n-th month of the year
-const char *LC_MON[12]     = {"Janeiro",   "Fevereiro", "Mar\347o", "Abril",
+const char *const LC_MON[12]     = {"Janeiro",   "Fevereiro", "Março", "Abril",
                               "Maio",      "Junho",     "Julho",    "Agosto",
                               "Setembro",  "Outubro",   "Novembro", "Dezembro"};
 // ABMON_{1-12}            abbreviated name of the n-th month of the year
-const char *LC_ABMON[12]   = {"Jan", "Fev", "Mar", "Abr", "Mai", "Jun",
+const char *const LC_ABMON[12]   = {"Jan", "Fev", "Mar", "Abr", "Mai", "Jun",
                               "Jul", "Ago", "Set", "Out", "Nov", "Dez"};
 // ERA                     era description segments
-const char *LC_ERA         = "";
+const char *const LC_ERA         = "";
 // ERA_D_FMT               era date format string
-const char *LC_ERA_D_FMT   = "";
+const char *const LC_ERA_D_FMT   = "";
 // ERA_D_T_FMT             era date and time format string
-const char *LC_ERA_D_T_FMT = "";
+const char *const LC_ERA_D_T_FMT = "";
 // ERA_T_FMT               era time format string
-const char *LC_ERA_T_FMT   = "";
+const char *const LC_ERA_T_FMT   = "";
 
 // OWM LANGUAGE
 // For full list of languages, see
 // https://openweathermap.org/api/one-call-api#multi
 // Note: "[only] The contents of the 'description' field will be translated."
-const String OWM_LANG = "pt_br";
+constexpr const char *OWM_LANG = "pt_br";
 const bool LC_RTL = false;
-const char *LC_HEB_MON[14] = {"Tishrei", "Cheshvan", "Kislev", "Tevet", "Shevat", "Adar", "Adar I",
+const char *const LC_HEB_MON[14] = {"Tishrei", "Cheshvan", "Kislev", "Tevet", "Shevat", "Adar", "Adar I",
                               "Adar II", "Nisan", "Iyar", "Sivan", "Tammuz", "Av", "Elul"};
 const bool  LC_HEBCAL_LETTERS = false;
-const char *LC_HEBCAL_MONTH_PREFIX = "";
+const char *const LC_HEBCAL_MONTH_PREFIX = "";
 const bool  LC_PREFER_HEAT_STRESS = false;
-const char *LC_HEB_HOLIDAYS[25] = {
+const char *const LC_HEB_HOLIDAYS[25] = {
   "Rosh Hashanah", "Tzom Gedaliah", "Yom Kippur", "Sukkot", "Chol HaMoed Sukkot",
   "Hoshana Rabbah", "Simchat Torah", "Hanukkah", "Asara BeTevet", "Tu BiShvat",
   "Taanit Esther", "Purim", "Shushan Purim", "Pesach", "Chol HaMoed Pesach",
   "Shvii shel Pesach", "Yom HaShoah", "Yom HaZikaron", "Yom HaAtzmaut", "Lag BaOmer",
   "Yom Yerushalayim", "Shavuot", "Shiva Asar BeTammuz", "Tisha BeAv", "Tu BeAv"};
-const char *TXT_CANDLE_LIGHTING = "Candle lighting";
-const char *TXT_SHABBAT_ENDS    = "Shabbat ends";
-const char *TXT_HOLIDAY_ENDS    = "Holiday ends";
+const char *const TXT_CANDLE_LIGHTING = "Candle lighting";
+const char *const TXT_SHABBAT_ENDS    = "Shabbat ends";
+const char *const TXT_HOLIDAY_ENDS    = "Holiday ends";
 const bool  LC_SHABBAT_TIMES = false;
-const char *TXT_IL_AQI[4] = {"Good", "Medium", "Low", "Very Low"};
-const char *TXT_IL_AQI_TAG = "(MoEP)";
-const char *TXT_AQI_TAG_EPA = "(EPA)";
-const char *TXT_AQI_TAG_MODEL = "(model)";
-const char *TXT_PORTAL_ON_WIFI = "Connected to WiFi: ";
-const char *TXT_PORTAL_OPEN = "Open ";
-const char *TXT_PORTAL_OR = "or ";
-const char *TXT_PORTAL_JOIN = "Join WiFi network: ";
-const char *TXT_PORTAL_PASSWORD = "Password: ";
-const char *TXT_PORTAL_THEN_OPEN = "Then open ";
-const char *TXT_PORTAL_PAUSED[3] = {"Setup paused to save power.", "Press the reset (RST) button", "to start the setup hotspot again."};
+const char *const TXT_IL_AQI[4] = {"Good", "Medium", "Low", "Very Low"};
+const char *const TXT_IL_AQI_TAG = "(MoEP)";
+const char *const TXT_AQI_TAG_EPA = "(EPA)";
+const char *const TXT_AQI_TAG_MODEL = "(model)";
+const char *const TXT_PORTAL_ON_WIFI = "Connected to WiFi: ";
+const char *const TXT_PORTAL_OPEN = "Open ";
+const char *const TXT_PORTAL_OR = "or ";
+const char *const TXT_PORTAL_JOIN = "Join WiFi network: ";
+const char *const TXT_PORTAL_PASSWORD = "Password: ";
+const char *const TXT_PORTAL_THEN_OPEN = "Then open ";
+const char *const TXT_PORTAL_PAUSED[3] = {"Setup paused to save power.", "Press the reset (RST) button", "to start the setup hotspot again."};
 
 // CURRENT CONDITIONS
-const char *TXT_FEELS_LIKE         = "Sensa\347\343o t\351rmica";
-const char *TXT_TAB_NOW            = "Agora";
-const char *TXT_TAB_FORECAST       = "Previs\343o";
-const char *TXT_PERIOD_HIGH        = "M\341x";
-const char *TXT_PERIOD_LOW         = "M\355n";
-const char *TXT_UPDATED            = "atualizado";
-const char *TXT_FORECAST_WORDS_NWS_ONLY = "A previs\343o em texto vem do weather.gov (s\363 EUA).";
-const char *TXT_SUNRISE            = "Nascer do Sol";
-const char *TXT_SUNSET             = "P\364r do Sol";
-const char *TXT_MOONRISE           = "Nascer da Lua";
-const char *TXT_MOONSET            = "P\xF4r da Lua";
-const char *TXT_WIND               = "Vento";
-const char *TXT_HUMIDITY           = "Umidade";
-const char *TXT_UV_INDEX           = "\315ndice UV";
-const char *TXT_PRESSURE           = "Press\343o";
-const char *TXT_AIR_QUALITY        = "Qualidade do Ar";
-const char *TXT_AIR_POLLUTION      = "Polui\347\343o do Ar";
-const char *TXT_VISIBILITY         = "Visibilidade";
-const char *TXT_MORE_THAN          = "> ";
-const char *TXT_POLLEN             = "P\363len";
+const char *const TXT_FEELS_LIKE         = "Sensação";
+const char *const TXT_TAB_NOW            = "Agora";
+const char *const TXT_TAB_FORECAST       = "Previsão";
+const char *const TXT_PERIOD_HIGH        = "Máx";
+const char *const TXT_PERIOD_LOW         = "Mín";
+const char *const TXT_UPDATED            = "atualizado";
+const char *const TXT_FORECAST_WORDS_NWS_ONLY = "A previsão em texto vem do weather.gov (só EUA).";
+const char *const TXT_SUNRISE            = "Nascer do Sol";
+const char *const TXT_SUNSET             = "Pôr do Sol";
+const char *const TXT_MOONRISE           = "Nascer da Lua";
+const char *const TXT_MOONSET            = "Pôr da Lua";
+const char *const TXT_WIND               = "Vento";
+const char *const TXT_HUMIDITY           = "Umidade";
+const char *const TXT_UV_INDEX           = "Índice UV";
+const char *const TXT_PRESSURE           = "Pressão";
+const char *const TXT_AIR_QUALITY        = "Qualidade do Ar";
+const char *const TXT_AIR_POLLUTION      = "Poluição do Ar";
+const char *const TXT_VISIBILITY         = "Visibilidade";
+const char *const TXT_MORE_THAN          = "> ";
+const char *const TXT_POLLEN             = "Pólen";
 // Pollen type driving the index, shown as a small tag beside the
 // "Pollen" label. Keep these short -- they must fit the widget cell.
-const char *TXT_POLLEN_TREE        = "arvore";
-const char *TXT_POLLEN_GRASS       = "grama";
-const char *TXT_POLLEN_WEED        = "erva";
-const char *TXT_POLLEN_ALL         = "todos";
-const char *TXT_INDOOR_TEMPERATURE = "Temperatura Interna";
-const char *TXT_INDOOR_HUMIDITY    = "Umidade Interna";
-const char *TXT_DEWPOINT           = "Ponto de orvalho";
-const char *TXT_TEMPERATURE        = "Temperatura";
+const char *const TXT_POLLEN_TREE        = "arvore";
+const char *const TXT_POLLEN_GRASS       = "grama";
+const char *const TXT_POLLEN_WEED        = "erva";
+const char *const TXT_POLLEN_ALL         = "todos";
+const char *const TXT_INDOOR_TEMPERATURE = "Temp. Interna";
+const char *const TXT_INDOOR_HUMIDITY    = "Umidade Interna";
+const char *const TXT_DEWPOINT           = "Ponto de orvalho";
+const char *const TXT_TEMPERATURE        = "Temperatura";
+
+// the 4.26" layout
+const char *const TXT_INDOOR     = "Interior";
+const char *const TXT_GUSTS      = "rajadas";
+const char *const TXT_SETUP_MODE = "Configuração";
 
 // MOON PHASE
-const char *TXT_MOONPHASE       = "Fase lunar";
-const char *TXT_NEW_MOON        = "Lua Nova";
-const char *TXT_WAXING_CRESCENT = "Lua Crescente (C\xF4ncava)";
-const char *TXT_FIRST_QUARTER   = "Quarto Crescente";
-const char *TXT_WAXING_GIBBOUS  = "Lua Gibosa Crescente";
-const char *TXT_FULL_MOON       = "Lua Cheia";
-const char *TXT_WANING_GIBBOUS  = "Lua Gibosa Minguante";
-const char *TXT_THIRD_QUARTER   = "Quarto Minguante";
-const char *TXT_WANING_CRESCENT = "Lua Minguante (C\xF4ncava)";
+const char *const TXT_MOONPHASE       = "Fase lunar";
+const char *const TXT_NEW_MOON        = "Lua Nova";
+const char *const TXT_WAXING_CRESCENT = "Lua Crescente (Côncava)";
+const char *const TXT_FIRST_QUARTER   = "Quarto Crescente";
+const char *const TXT_WAXING_GIBBOUS  = "Lua Gibosa Crescente";
+const char *const TXT_FULL_MOON       = "Lua Cheia";
+const char *const TXT_WANING_GIBBOUS  = "Lua Gibosa Minguante";
+const char *const TXT_THIRD_QUARTER   = "Quarto Minguante";
+const char *const TXT_WANING_CRESCENT = "Lua Minguante (Côncava)";
 
 // UV INDEX
-const char *TXT_UV_LOW       = "Baixo";
-const char *TXT_UV_MODERATE  = "Moderado";
-const char *TXT_UV_HIGH      = "Alto";
-const char *TXT_UV_VERY_HIGH = "Muito Alto";
-const char *TXT_UV_EXTREME   = "Extremo";
+const char *const TXT_UV_LOW       = "Baixo";
+const char *const TXT_UV_MODERATE  = "Moderado";
+const char *const TXT_UV_HIGH      = "Alto";
+const char *const TXT_UV_VERY_HIGH = "Muito Alto";
+const char *const TXT_UV_EXTREME   = "Extremo";
 
 // HEAT STRESS (Israel Meteorological Service discomfort-index levels)
-const char *TXT_HEAT_STRESS = "Heat Stress";
-const char *TXT_HEAT_STRESS_LEVEL[6] = {"None", "Light", "Mild", "Moderate", "Heavy", "Extreme"};
+const char *const TXT_HEAT_STRESS = "Heat Stress";
+const char *const TXT_HEAT_STRESS_LEVEL[6] = {"None", "Light", "Mild", "Moderate", "Heavy", "Extreme"};
 
 // WIFI
-const char *TXT_WIFI_EXCELLENT     = "Excelente";
-const char *TXT_WIFI_GOOD          = "Bom";
-const char *TXT_WIFI_FAIR          = "Regular";
-const char *TXT_WIFI_WEAK          = "Fraco";
-const char *TXT_WIFI_NO_CONNECTION = "Sem Conex\343o";
+const char *const TXT_WIFI_EXCELLENT     = "Excelente";
+const char *const TXT_WIFI_GOOD          = "Bom";
+const char *const TXT_WIFI_FAIR          = "Regular";
+const char *const TXT_WIFI_WEAK          = "Fraco";
+const char *const TXT_WIFI_NO_CONNECTION = "Sem Conexão";
 
 // UNIT SYMBOLS - TEMPERATURE
-const char *TXT_UNITS_TEMP_KELVIN     = "K";
-const char *TXT_UNITS_TEMP_CELSIUS    = "\260C";
-const char *TXT_UNITS_TEMP_FAHRENHEIT = "\260F";
+const char *const TXT_UNITS_TEMP_KELVIN     = "K";
+const char *const TXT_UNITS_TEMP_CELSIUS    = "°C";
+const char *const TXT_UNITS_TEMP_FAHRENHEIT = "°F";
 
 // UNIT SYMBOLS - WIND SPEED
-const char *TXT_UNITS_SPEED_METERSPERSECOND   = "m/s";
-const char *TXT_UNITS_SPEED_FEETPERSECOND     = "ft/s";
-const char *TXT_UNITS_SPEED_KILOMETERSPERHOUR = "km/h";
-const char *TXT_UNITS_SPEED_MILESPERHOUR      = "mph";
-const char *TXT_UNITS_SPEED_KNOTS             = "kt";
-const char *TXT_UNITS_SPEED_BEAUFORT          = "";
+const char *const TXT_UNITS_SPEED_METERSPERSECOND   = "m/s";
+const char *const TXT_UNITS_SPEED_FEETPERSECOND     = "ft/s";
+const char *const TXT_UNITS_SPEED_KILOMETERSPERHOUR = "km/h";
+const char *const TXT_UNITS_SPEED_MILESPERHOUR      = "mph";
+const char *const TXT_UNITS_SPEED_KNOTS             = "kt";
+const char *const TXT_UNITS_SPEED_BEAUFORT          = "";
 // UNIT SYMBOLS - PRESSURE
-const char *TXT_UNITS_PRES_HECTOPASCALS             = "hPa";
-const char *TXT_UNITS_PRES_PASCALS                  = "Pa";
-const char *TXT_UNITS_PRES_MILLIMETERSOFMERCURY     = "mmHg";
-const char *TXT_UNITS_PRES_INCHESOFMERCURY          = "inHg";
-const char *TXT_UNITS_PRES_MILLIBARS                = "mbar";
-const char *TXT_UNITS_PRES_ATMOSPHERES              = "atm";
-const char *TXT_UNITS_PRES_GRAMSPERSQUARECENTIMETER = "g/cm\xB2";
-const char *TXT_UNITS_PRES_POUNDSPERSQUAREINCH      = "lb/in\xB2";
+const char *const TXT_UNITS_PRES_HECTOPASCALS             = "hPa";
+const char *const TXT_UNITS_PRES_PASCALS                  = "Pa";
+const char *const TXT_UNITS_PRES_MILLIMETERSOFMERCURY     = "mmHg";
+const char *const TXT_UNITS_PRES_INCHESOFMERCURY          = "inHg";
+const char *const TXT_UNITS_PRES_MILLIBARS                = "mbar";
+const char *const TXT_UNITS_PRES_ATMOSPHERES              = "atm";
+const char *const TXT_UNITS_PRES_GRAMSPERSQUARECENTIMETER = "g/cm²";
+const char *const TXT_UNITS_PRES_POUNDSPERSQUAREINCH      = "lb/in²";
 // UNITS SYMBOLS - VISIBILITY DISTANCE
-const char *TXT_UNITS_DIST_KILOMETERS = "km";
-const char *TXT_UNITS_DIST_MILES      = "mi";
+const char *const TXT_UNITS_DIST_KILOMETERS = "km";
+const char *const TXT_UNITS_DIST_MILES      = "mi";
 // UNITS SYMBOLS - PRECIPITATION
-const char *TXT_UNITS_PRECIP_MILLIMETERS = "mm";
-const char *TXT_UNITS_PRECIP_CENTIMETERS = "cm";
-const char *TXT_UNITS_PRECIP_INCHES      = "in";
+const char *const TXT_UNITS_PRECIP_MILLIMETERS = "mm";
+const char *const TXT_UNITS_PRECIP_CENTIMETERS = "cm";
+const char *const TXT_UNITS_PRECIP_INCHES      = "in";
 
 // MISCELLANEOUS MESSAGES
 // Title Case
-const char *TXT_LOW_BATTERY = "Bateria Baixa";
-const char *TXT_NETWORK_NOT_AVAILABLE = "Rede N\343o Dispon\355vel";
-const char *TXT_TIME_SYNCHRONIZATION_FAILED = "Falha na Sincroniza\347\343o do Tempo";
-const char *TXT_WIFI_CONNECTION_FAILED = "Falha na Conex\343o WiFi";
+const char *const TXT_LOW_BATTERY = "Bateria Baixa";
+const char *const TXT_NETWORK_NOT_AVAILABLE = "Rede Não Disponível";
+const char *const TXT_TIME_SYNCHRONIZATION_FAILED = "Falha na Sincronização do Tempo";
+const char *const TXT_WIFI_CONNECTION_FAILED = "Falha na Conexão WiFi";
 // First Word Capitalized
-const char *TXT_ATTEMPTING_HTTP_REQ = "Tentando Requisi\347\343o HTTP";
-const char *TXT_AWAKE_FOR = "Acordado por";
-const char *TXT_BATTERY_VOLTAGE = "Voltagem da Bateria";
-const char *TXT_CONNECTING_TO = "Conectando a";
-const char *TXT_COULD_NOT_CONNECT_TO = "N\343o foi poss\355vel conectar a";
-const char *TXT_ENTERING_DEEP_SLEEP_FOR = "Entrando em hiberna\347\343o por";
-const char *TXT_READING_FROM = "Lendo de";
-const char *TXT_FAILED  = "Falhou";
-const char *TXT_SUCCESS = "Sucesso";
-const char *TXT_UNKNOWN = "Desconhecido";
+const char *const TXT_ATTEMPTING_HTTP_REQ = "Tentando Requisição HTTP";
+const char *const TXT_AWAKE_FOR = "Acordado por";
+const char *const TXT_BATTERY_VOLTAGE = "Voltagem da Bateria";
+const char *const TXT_CONNECTING_TO = "Conectando a";
+const char *const TXT_COULD_NOT_CONNECT_TO = "Não foi possível conectar a";
+const char *const TXT_ENTERING_DEEP_SLEEP_FOR = "Entrando em hibernação por";
+const char *const TXT_READING_FROM = "Lendo de";
+const char *const TXT_FAILED  = "Falhou";
+const char *const TXT_SUCCESS = "Sucesso";
+const char *const TXT_UNKNOWN = "Desconhecido";
 // All Lowercase
-const char *TXT_NOT_FOUND = "n\343o encontrado";
-const char *TXT_READ_FAILED = "falha na leitura";
+const char *const TXT_NOT_FOUND = "não encontrado";
+const char *const TXT_READ_FAILED = "falha na leitura";
 // Complete Sentences
-const char *TXT_FAILED_TO_GET_TIME = "Falha ao obter o hor\341rio!";
-const char *TXT_HIBERNATING_INDEFINITELY_NOTICE = "Hibernando sem hora de despertar!";
-const char *TXT_REFERENCING_OLDER_TIME_NOTICE = "Falha ao sincronizar o tempo antes da hiberna\347\343o, referenciando tempo anterior.";
-const char *TXT_WAITING_FOR_SNTP = "Aguardando sincroniza\347\343o SNTP.";
-const char *TXT_LOW_BATTERY_VOLTAGE = "Baixa voltagem da bateria!";
-const char *TXT_VERY_LOW_BATTERY_VOLTAGE = "Voltagem da bateria muito baixa!";
-const char *TXT_CRIT_LOW_BATTERY_VOLTAGE = "Voltagem da bateria criticamente baixa!";
+const char *const TXT_FAILED_TO_GET_TIME = "Falha ao obter o horário!";
+const char *const TXT_HIBERNATING_INDEFINITELY_NOTICE = "Hibernando sem hora de despertar!";
+const char *const TXT_REFERENCING_OLDER_TIME_NOTICE = "Falha ao sincronizar o tempo antes da hibernação, referenciando tempo anterior.";
+const char *const TXT_WAITING_FOR_SNTP = "Aguardando sincronização SNTP.";
+const char *const TXT_LOW_BATTERY_VOLTAGE = "Baixa voltagem da bateria!";
+const char *const TXT_VERY_LOW_BATTERY_VOLTAGE = "Voltagem da bateria muito baixa!";
+const char *const TXT_CRIT_LOW_BATTERY_VOLTAGE = "Voltagem da bateria criticamente baixa!";
 
 // ALERTS
 // The display can show up to 2 alerts, but alerts can be unpredictable in
@@ -242,67 +256,66 @@ const char *TXT_CRIT_LOW_BATTERY_VOLTAGE = "Voltagem da bateria criticamente bai
 //
 // Here are a few examples, uncomment the array for your region (or create your
 // own).
-const std::vector<String> ALERT_URGENCY = {"outlook", "statement", "watch", "advisory", "warning", "emergency"}; // US National Weather Service
-// const std::vector<String> ALERT_URGENCY = {"yellow", "amber", "red"};                 // United Kingdom's national weather service (MET Office)
-// const std::vector<String> ALERT_URGENCY = {"minor", "moderate", "severe", "extreme"}; // METEO
-// const std::vector<String> ALERT_URGENCY = {}; // Disable urgency interpretation (algorithm will fallback to only prefer the most recently issued alerts)
+constexpr words_t ALERT_URGENCY = {"outlook", "statement", "watch", "advisory", "warning", "emergency"}; // US National Weather Service
+// constexpr words_t ALERT_URGENCY = {"yellow", "amber", "red"};                 // United Kingdom's national weather service (MET Office)
+// constexpr words_t ALERT_URGENCY = {"minor", "moderate", "severe", "extreme"}; // METEO
+// constexpr words_t ALERT_URGENCY = {}; // Disable urgency interpretation (algorithm will fallback to only prefer the most recently issued alerts)
 
 // ALERT TERMINOLOGY
 // Weather terminology associated with each alert icon
-const std::vector<String> TERM_SMOG =
+constexpr words_t TERM_SMOG =
     {"smog"};
-const std::vector<String> TERM_SMOKE =
+constexpr words_t TERM_SMOKE =
     {"smoke"};
-const std::vector<String> TERM_FOG =
+constexpr words_t TERM_FOG =
     {"fog", "haar"};
-const std::vector<String> TERM_METEOR =
+constexpr words_t TERM_METEOR =
     {"meteor", "asteroid"};
-const std::vector<String> TERM_NUCLEAR =
+constexpr words_t TERM_NUCLEAR =
     {"nuclear", "ionizing radiation"};
-const std::vector<String> TERM_BIOHAZARD =
+constexpr words_t TERM_BIOHAZARD =
     {"biohazard", "biological hazard"};
-const std::vector<String> TERM_EARTHQUAKE =
+constexpr words_t TERM_EARTHQUAKE =
     {"earthquake"};
-const std::vector<String> TERM_FIRE =
+constexpr words_t TERM_FIRE =
     {"fire", "red flag"};
-const std::vector<String> TERM_HEAT =
+constexpr words_t TERM_HEAT =
     {"heat"};
-const std::vector<String> TERM_WINTER =
+constexpr words_t TERM_WINTER =
     {"blizzard", "winter", "ice", "icy", "snow", "sleet", "cold",
      "freezing rain", "wind chill", "freeze", "frost", "hail"};
-const std::vector<String> TERM_TSUNAMI =
+constexpr words_t TERM_TSUNAMI =
     {"tsunami", "surf"};
-const std::vector<String> TERM_LIGHTNING =
+constexpr words_t TERM_LIGHTNING =
     {"thunderstorm", "storm cell", "pulse storm", "squall line", "supercell",
      "lightning"};
-const std::vector<String> TERM_SANDSTORM =
+constexpr words_t TERM_SANDSTORM =
     {"sandstorm", "blowing dust", "dust storm"};
-const std::vector<String> TERM_FLOOD =
+constexpr words_t TERM_FLOOD =
     {"flood", "storm surge", "seiche", "swell", "high seas", "high tides",
      "tidal surge", "hydrologic"};
-const std::vector<String> TERM_VOLCANO =
+constexpr words_t TERM_VOLCANO =
     {"volcanic", "ash", "volcano", "eruption"};
-const std::vector<String> TERM_AIR_QUALITY =
+constexpr words_t TERM_AIR_QUALITY =
     {"air", "stagnation", "pollution"};
-const std::vector<String> TERM_TORNADO =
+constexpr words_t TERM_TORNADO =
     {"tornado"};
-const std::vector<String> TERM_SMALL_CRAFT_ADVISORY =
+constexpr words_t TERM_SMALL_CRAFT_ADVISORY =
     {"small craft", "wind advisory"};
-const std::vector<String> TERM_GALE_WARNING =
+constexpr words_t TERM_GALE_WARNING =
     {"gale"};
-const std::vector<String> TERM_STORM_WARNING =
+constexpr words_t TERM_STORM_WARNING =
     {"storm warning"};
-const std::vector<String> TERM_HURRICANE_WARNING =
+constexpr words_t TERM_HURRICANE_WARNING =
     {"hurricane force wind", "extreme wind", "high wind"};
-const std::vector<String> TERM_HURRICANE =
+constexpr words_t TERM_HURRICANE =
     {"hurricane", "tropical storm", "typhoon", "cyclone"};
-const std::vector<String> TERM_DUST =
+constexpr words_t TERM_DUST =
     {"dust", "sand"};
-const std::vector<String> TERM_STRONG_WIND =
+constexpr words_t TERM_STRONG_WIND =
     {"wind", "monsoon"};
 
 // AIR QUALITY INDEX
-extern "C" {
 // Seemingly every country uses a different scale for Air Quality Index (AQI).
 // I have written a library to calculate many of the most popular AQI scales.
 // Feel free to request the addition of a new AQI scale by opening an Issue.
@@ -314,7 +327,7 @@ extern "C" {
 //   UNITED_STATES_AQI
 const aqi_scale_t AQI_SCALE = UNITED_STATES_AQI;
 
-const char *AUSTRALIA_AQI_TXT[6] =
+const char *const AUSTRALIA_AQI_TXT[6] =
 {
   "Very Good",
   "Good",
@@ -323,14 +336,14 @@ const char *AUSTRALIA_AQI_TXT[6] =
   "Very Poor",
   "Hazardous",
 };
-const char *CANADA_AQHI_TXT[4] =
+const char *const CANADA_AQHI_TXT[4] =
 {
   "Low",
   "Moderate",
   "High",
   "Very High",
 };
-const char *EUROPEAN_UNION_CAQI_TXT[5] =
+const char *const EUROPEAN_UNION_CAQI_TXT[5] =
 {
   "Very Low",
   "Low",
@@ -338,7 +351,7 @@ const char *EUROPEAN_UNION_CAQI_TXT[5] =
   "High",
   "Very High",
 };
-const char *HONG_KONG_AQHI_TXT[5] =
+const char *const HONG_KONG_AQHI_TXT[5] =
 {
   "Low",
   "Moderate",
@@ -346,7 +359,7 @@ const char *HONG_KONG_AQHI_TXT[5] =
   "Very High",
   "Hazardous",
 };
-const char *INDIA_AQI_TXT[6] =
+const char *const INDIA_AQI_TXT[6] =
 {
   "Good",
   "Satisfactory",
@@ -355,7 +368,7 @@ const char *INDIA_AQI_TXT[6] =
   "Very Poor",
   "Severe",
 };
-const char *CHINA_AQI_TXT[6] =
+const char *const CHINA_AQI_TXT[6] =
 {
   "Excellent",
   "Good",
@@ -364,7 +377,7 @@ const char *CHINA_AQI_TXT[6] =
   "Heavily Polluted",
   "Severely Polluted",
 };
-const char *SINGAPORE_PSI_TXT[5] =
+const char *const SINGAPORE_PSI_TXT[5] =
 {
   "Good",
   "Moderate",
@@ -372,46 +385,45 @@ const char *SINGAPORE_PSI_TXT[5] =
   "Very Unhealthy",
   "Hazardous",
 };
-const char *SOUTH_KOREA_CAI_TXT[4] =
+const char *const SOUTH_KOREA_CAI_TXT[4] =
 {
   "Good",
   "Medium",
   "Unhealthy",
   "Very Unhealthy",
 };
-const char *UNITED_KINGDOM_DAQI_TXT[4] =
+const char *const UNITED_KINGDOM_DAQI_TXT[4] =
 {
   "Low",
   "Moderate",
   "High",
   "Very High",
 };
-const char *UNITED_STATES_AQI_TXT[6] =
+const char *const UNITED_STATES_AQI_TXT[6] =
 {
-  "Good",
-  "Moderate",
-  "Unhealthy for Sensitive Groups",
-  "Unhealthy",
-  "Very Unhealthy",
-  "Hazardous",
+  "Boa",
+  "Moderada",
+  "Insalubre para grupos sensíveis",
+  "Insalubre",
+  "Muito insalubre",
+  "Perigosa",
 };
-} // end extern "C"
 /* Short forms of the above, for the AQI widget's badge when the column is
  * too narrow for the full name (see _locale.h).
  */
-const char *UNITED_STATES_AQI_SHORT_TXT[6] =
+const char *const UNITED_STATES_AQI_SHORT_TXT[6] =
 {
-  "Good",
-  "Moderate",
-  "USG",
-  "Unhealthy",
-  "V. Unhealthy",
-  "Hazard",
+  "Boa",
+  "Moderada",
+  "Sensíveis",
+  "Insalubre",
+  "Insal.+",
+  "Perigosa",
 };
 
 
 // COMPASS POINT
-const char *COMPASS_POINT_NOTATION[32] = {
+const char *const COMPASS_POINT_NOTATION[32] = {
 //   0°   11.25°   22.5°   33.75°   45°   56.25°   67.5°   78.75°
    "N",  "NbE",  "NNE",   "NEbN",  "NE", "NEbE",  "ENE",  "EbN",
 //  90°  101.25°  112.5°  123.75°  135°  146.25°  157.5°  168.75°
@@ -423,111 +435,111 @@ const char *COMPASS_POINT_NOTATION[32] = {
 };
 
 // HTTP CLIENT ERRORS
-const char *TXT_HTTPC_ERROR_CONNECTION_REFUSED   = "Conex\343o Recusada";
-const char *TXT_HTTPC_ERROR_SEND_HEADER_FAILED   = "Falha ao Enviar Cabe\347alho";
-const char *TXT_HTTPC_ERROR_SEND_PAYLOAD_FAILED  = "Falha ao Enviar Carga";
-const char *TXT_HTTPC_ERROR_NOT_CONNECTED        = "N\343o Conectado";
-const char *TXT_HTTPC_ERROR_CONNECTION_LOST      = "Conex\343o Perdida";
-const char *TXT_HTTPC_ERROR_NO_STREAM            = "Nenhum Fluxo";
-const char *TXT_HTTPC_ERROR_NO_HTTP_SERVER       = "Nenhum Servidor HTTP";
-const char *TXT_HTTPC_ERROR_TOO_LESS_RAM         = "Pouca Mem\363ria RAM";
-const char *TXT_HTTPC_ERROR_ENCODING             = "Transfer-Encoding N\343o Suportado";
-const char *TXT_HTTPC_ERROR_STREAM_WRITE         = "Erro na Escrita do Fluxo";
-const char *TXT_HTTPC_ERROR_READ_TIMEOUT         = "Tempo de Leitura Excedido";
+const char *const TXT_HTTPC_ERROR_CONNECTION_REFUSED   = "Conexão Recusada";
+const char *const TXT_HTTPC_ERROR_SEND_HEADER_FAILED   = "Falha ao Enviar Cabeçalho";
+const char *const TXT_HTTPC_ERROR_SEND_PAYLOAD_FAILED  = "Falha ao Enviar Carga";
+const char *const TXT_HTTPC_ERROR_NOT_CONNECTED        = "Não Conectado";
+const char *const TXT_HTTPC_ERROR_CONNECTION_LOST      = "Conexão Perdida";
+const char *const TXT_HTTPC_ERROR_NO_STREAM            = "Nenhum Fluxo";
+const char *const TXT_HTTPC_ERROR_NO_HTTP_SERVER       = "Nenhum Servidor HTTP";
+const char *const TXT_HTTPC_ERROR_TOO_LESS_RAM         = "Pouca Memória RAM";
+const char *const TXT_HTTPC_ERROR_ENCODING             = "Transfer-Encoding Não Suportado";
+const char *const TXT_HTTPC_ERROR_STREAM_WRITE         = "Erro na Escrita do Fluxo";
+const char *const TXT_HTTPC_ERROR_READ_TIMEOUT         = "Tempo de Leitura Excedido";
 
 // HTTP RESPONSE STATUS CODES
 // 1xx - Informational Responses
-const char *TXT_HTTP_RESPONSE_100 = "Continuar";
-const char *TXT_HTTP_RESPONSE_101 = "Mudando Protocolos";
-const char *TXT_HTTP_RESPONSE_102 = "Processando";
-const char *TXT_HTTP_RESPONSE_103 = "Dicas Iniciais";
+const char *const TXT_HTTP_RESPONSE_100 = "Continuar";
+const char *const TXT_HTTP_RESPONSE_101 = "Mudando Protocolos";
+const char *const TXT_HTTP_RESPONSE_102 = "Processando";
+const char *const TXT_HTTP_RESPONSE_103 = "Dicas Iniciais";
 // 2xx - Successful Responses
-const char *TXT_HTTP_RESPONSE_200 = "OK";
-const char *TXT_HTTP_RESPONSE_201 = "Criado";
-const char *TXT_HTTP_RESPONSE_202 = "Aceito";
-const char *TXT_HTTP_RESPONSE_203 = "Informa\347\365es N\343o Autorizadas";
-const char *TXT_HTTP_RESPONSE_204 = "Nenhum Conte\372do";
-const char *TXT_HTTP_RESPONSE_205 = "Redefinir Conte\372do";
-const char *TXT_HTTP_RESPONSE_206 = "Conte\372do Parcial";
-const char *TXT_HTTP_RESPONSE_207 = "Status Multi";
-const char *TXT_HTTP_RESPONSE_208 = "J\341 Reportado";
-const char *TXT_HTTP_RESPONSE_226 = "IM Usado";
+const char *const TXT_HTTP_RESPONSE_200 = "OK";
+const char *const TXT_HTTP_RESPONSE_201 = "Criado";
+const char *const TXT_HTTP_RESPONSE_202 = "Aceito";
+const char *const TXT_HTTP_RESPONSE_203 = "Informações Não Autorizadas";
+const char *const TXT_HTTP_RESPONSE_204 = "Nenhum Conteúdo";
+const char *const TXT_HTTP_RESPONSE_205 = "Redefinir Conteúdo";
+const char *const TXT_HTTP_RESPONSE_206 = "Conteúdo Parcial";
+const char *const TXT_HTTP_RESPONSE_207 = "Status Multi";
+const char *const TXT_HTTP_RESPONSE_208 = "Já Reportado";
+const char *const TXT_HTTP_RESPONSE_226 = "IM Usado";
 // 3xx - Redirection Responses
-const char *TXT_HTTP_RESPONSE_300 = "M\372ltiplas Escolhas";
-const char *TXT_HTTP_RESPONSE_301 = "Movido Permanentemente";
-const char *TXT_HTTP_RESPONSE_302 = "Encontrado";
-const char *TXT_HTTP_RESPONSE_303 = "Veja Outros";
-const char *TXT_HTTP_RESPONSE_304 = "N\343o Modificado";
-const char *TXT_HTTP_RESPONSE_305 = "Use Proxy";
-const char *TXT_HTTP_RESPONSE_306 = "Proxy M\363vel";
-const char *TXT_HTTP_RESPONSE_307 = "Redirecionamento Tempor\341rio";
-const char *TXT_HTTP_RESPONSE_308 = "Redirecionamento Permanente";
+const char *const TXT_HTTP_RESPONSE_300 = "Múltiplas Escolhas";
+const char *const TXT_HTTP_RESPONSE_301 = "Movido Permanentemente";
+const char *const TXT_HTTP_RESPONSE_302 = "Encontrado";
+const char *const TXT_HTTP_RESPONSE_303 = "Veja Outros";
+const char *const TXT_HTTP_RESPONSE_304 = "Não Modificado";
+const char *const TXT_HTTP_RESPONSE_305 = "Use Proxy";
+const char *const TXT_HTTP_RESPONSE_306 = "Proxy Móvel";
+const char *const TXT_HTTP_RESPONSE_307 = "Redirecionamento Temporário";
+const char *const TXT_HTTP_RESPONSE_308 = "Redirecionamento Permanente";
 // 4xx - Client Error Responses
-const char *TXT_HTTP_RESPONSE_400 = "Solicita\347\343o Incorreta";
-const char *TXT_HTTP_RESPONSE_401 = "N\343o Autorizado";
-const char *TXT_HTTP_RESPONSE_402 = "Pagamento Necess\341rio";
-const char *TXT_HTTP_RESPONSE_403 = "Proibido";
-const char *TXT_HTTP_RESPONSE_404 = "N\343o Encontrado";
-const char *TXT_HTTP_RESPONSE_405 = "M\351todo N\343o Permitido";
-const char *TXT_HTTP_RESPONSE_406 = "N\343o Aceit\341vel";
-const char *TXT_HTTP_RESPONSE_407 = "Autentica\347\343o de Proxy Necess\341ria";
-const char *TXT_HTTP_RESPONSE_408 = "Tempo Limite de Solicita\347\343o";
-const char *TXT_HTTP_RESPONSE_409 = "Conflito";
-const char *TXT_HTTP_RESPONSE_410 = "Desaparecido";
-const char *TXT_HTTP_RESPONSE_411 = "Comprimento Necess\341rio";
-const char *TXT_HTTP_RESPONSE_412 = "Falha na Pr\351-condi\347\343o";
-const char *TXT_HTTP_RESPONSE_413 = "Solicita\347\343o de Entidade Grande Demais";
-const char *TXT_HTTP_RESPONSE_414 = "URI Muito Longo";
-const char *TXT_HTTP_RESPONSE_415 = "Tipo de M\355dia N\343o Suportado";
-const char *TXT_HTTP_RESPONSE_416 = "Solicita\347\343o de Faixa N\343o Satisfat\363ria";
-const char *TXT_HTTP_RESPONSE_417 = "Falha na Expectativa";
-const char *TXT_HTTP_RESPONSE_418 = "I'm a teapot"; //TODO
-const char *TXT_HTTP_RESPONSE_421 = "Solicita\347\343o Direcionada para Servi\347os";
-const char *TXT_HTTP_RESPONSE_422 = "Entidade N\343o Process\341vel";
-const char *TXT_HTTP_RESPONSE_423 = "Bloqueado";
-const char *TXT_HTTP_RESPONSE_424 = "Falha na Depend\352ncia";
-const char *TXT_HTTP_RESPONSE_425 = "Cole\347\343o N\343o Ordenada";
-const char *TXT_HTTP_RESPONSE_426 = "Atualiza\347\343o Obrigat\363ria";
-const char *TXT_HTTP_RESPONSE_428 = "Pr\351-condi\347\343o Requerida";
-const char *TXT_HTTP_RESPONSE_429 = "Muitas Solicita\347\365es";
-const char *TXT_HTTP_RESPONSE_431 = "Campo de Cabe\347alho de Solicita\347\343o Muito Grande";
-const char *TXT_HTTP_RESPONSE_451 = "Indispon\355vel por Motivos Legais";
+const char *const TXT_HTTP_RESPONSE_400 = "Solicitação Incorreta";
+const char *const TXT_HTTP_RESPONSE_401 = "Não Autorizado";
+const char *const TXT_HTTP_RESPONSE_402 = "Pagamento Necessário";
+const char *const TXT_HTTP_RESPONSE_403 = "Proibido";
+const char *const TXT_HTTP_RESPONSE_404 = "Não Encontrado";
+const char *const TXT_HTTP_RESPONSE_405 = "Método Não Permitido";
+const char *const TXT_HTTP_RESPONSE_406 = "Não Aceitável";
+const char *const TXT_HTTP_RESPONSE_407 = "Autenticação de Proxy Necessária";
+const char *const TXT_HTTP_RESPONSE_408 = "Tempo Limite de Solicitação";
+const char *const TXT_HTTP_RESPONSE_409 = "Conflito";
+const char *const TXT_HTTP_RESPONSE_410 = "Desaparecido";
+const char *const TXT_HTTP_RESPONSE_411 = "Comprimento Necessário";
+const char *const TXT_HTTP_RESPONSE_412 = "Falha na Pré-condição";
+const char *const TXT_HTTP_RESPONSE_413 = "Solicitação de Entidade Grande Demais";
+const char *const TXT_HTTP_RESPONSE_414 = "URI Muito Longo";
+const char *const TXT_HTTP_RESPONSE_415 = "Tipo de Mídia Não Suportado";
+const char *const TXT_HTTP_RESPONSE_416 = "Solicitação de Faixa Não Satisfatória";
+const char *const TXT_HTTP_RESPONSE_417 = "Falha na Expectativa";
+const char *const TXT_HTTP_RESPONSE_418 = "I'm a teapot"; //TODO
+const char *const TXT_HTTP_RESPONSE_421 = "Solicitação Direcionada para Serviços";
+const char *const TXT_HTTP_RESPONSE_422 = "Entidade Não Processável";
+const char *const TXT_HTTP_RESPONSE_423 = "Bloqueado";
+const char *const TXT_HTTP_RESPONSE_424 = "Falha na Dependência";
+const char *const TXT_HTTP_RESPONSE_425 = "Coleção Não Ordenada";
+const char *const TXT_HTTP_RESPONSE_426 = "Atualização Obrigatória";
+const char *const TXT_HTTP_RESPONSE_428 = "Pré-condição Requerida";
+const char *const TXT_HTTP_RESPONSE_429 = "Muitas Solicitações";
+const char *const TXT_HTTP_RESPONSE_431 = "Campo de Cabeçalho de Solicitação Muito Grande";
+const char *const TXT_HTTP_RESPONSE_451 = "Indisponível por Motivos Legais";
 // 5xx - Server Error Responses
-const char *TXT_HTTP_RESPONSE_500 = "Erro Interno do Servidor";
-const char *TXT_HTTP_RESPONSE_501 = "N\343o Implementado";
-const char *TXT_HTTP_RESPONSE_502 = "Porta de Entrada Ruim";
-const char *TXT_HTTP_RESPONSE_503 = "Servi\347o Indispon\355vel";
-const char *TXT_HTTP_RESPONSE_504 = "Tempo Limite do Gateway";
-const char *TXT_HTTP_RESPONSE_505 = "Vers\343o HTTP N\343o Suportada";
-const char *TXT_HTTP_RESPONSE_506 = "Varia\347\343o de Variante Tamb\351m Negocia";
-const char *TXT_HTTP_RESPONSE_507 = "Armazenamento Insuficiente";
-const char *TXT_HTTP_RESPONSE_508 = "Loop Detectado";
-const char *TXT_HTTP_RESPONSE_510 = "N\343o Estendido";
-const char *TXT_HTTP_RESPONSE_511 = "Autentica\347\343o de Rede Necess\341ria";
+const char *const TXT_HTTP_RESPONSE_500 = "Erro Interno do Servidor";
+const char *const TXT_HTTP_RESPONSE_501 = "Não Implementado";
+const char *const TXT_HTTP_RESPONSE_502 = "Porta de Entrada Ruim";
+const char *const TXT_HTTP_RESPONSE_503 = "Serviço Indisponível";
+const char *const TXT_HTTP_RESPONSE_504 = "Tempo Limite do Gateway";
+const char *const TXT_HTTP_RESPONSE_505 = "Versão HTTP Não Suportada";
+const char *const TXT_HTTP_RESPONSE_506 = "Variação de Variante Também Negocia";
+const char *const TXT_HTTP_RESPONSE_507 = "Armazenamento Insuficiente";
+const char *const TXT_HTTP_RESPONSE_508 = "Loop Detectado";
+const char *const TXT_HTTP_RESPONSE_510 = "Não Estendido";
+const char *const TXT_HTTP_RESPONSE_511 = "Autenticação de Rede Necessária";
 
 // ARDUINOJSON DESERIALIZATION ERROR CODES
-const char *TXT_DESERIALIZATION_ERROR_OK               = "Desserializa\347\343o OK";
-const char *TXT_DESERIALIZATION_ERROR_EMPTY_INPUT      = "Entrada Vazia para Desserializa\347\343o";
-const char *TXT_DESERIALIZATION_ERROR_INCOMPLETE_INPUT = "Entrada Incompleta para Desserializa\347\343o";
-const char *TXT_DESERIALIZATION_ERROR_INVALID_INPUT    = "Entrada Inv\341lida para Desserializa\347\343o";
-const char *TXT_DESERIALIZATION_ERROR_NO_MEMORY        = "Sem Mem\363ria para Desserializa\347\343o";
-const char *TXT_DESERIALIZATION_ERROR_TOO_DEEP         = "Desserializa\347\343o Muito Profunda";
+const char *const TXT_DESERIALIZATION_ERROR_OK               = "Desserialização OK";
+const char *const TXT_DESERIALIZATION_ERROR_EMPTY_INPUT      = "Entrada Vazia para Desserialização";
+const char *const TXT_DESERIALIZATION_ERROR_INCOMPLETE_INPUT = "Entrada Incompleta para Desserialização";
+const char *const TXT_DESERIALIZATION_ERROR_INVALID_INPUT    = "Entrada Inválida para Desserialização";
+const char *const TXT_DESERIALIZATION_ERROR_NO_MEMORY        = "Sem Memória para Desserialização";
+const char *const TXT_DESERIALIZATION_ERROR_TOO_DEEP         = "Desserialização Muito Profunda";
 
 // WIFI STATUS
-const char *TXT_WL_NO_SHIELD       = "Sem M\363dulo WiFi";
-const char *TXT_WL_IDLE_STATUS     = "Em Repouso";
-const char *TXT_WL_NO_SSID_AVAIL   = "Nenhuma Rede Dispon\355vel";
-const char *TXT_WL_SCAN_COMPLETED  = "Varredura Completa";
-const char *TXT_WL_CONNECTED       = "Conectado";
-const char *TXT_WL_CONNECT_FAILED  = "Falha na Conex\343o";
-const char *TXT_WL_CONNECTION_LOST = "Conex\343o Perdida";
-const char *TXT_WL_DISCONNECTED    = "Desconectado";
+const char *const TXT_WL_NO_SHIELD       = "Sem Módulo WiFi";
+const char *const TXT_WL_IDLE_STATUS     = "Em Repouso";
+const char *const TXT_WL_NO_SSID_AVAIL   = "Nenhuma Rede Disponível";
+const char *const TXT_WL_SCAN_COMPLETED  = "Varredura Completa";
+const char *const TXT_WL_CONNECTED       = "Conectado";
+const char *const TXT_WL_CONNECT_FAILED  = "Falha na Conexão";
+const char *const TXT_WL_CONNECTION_LOST = "Conexão Perdida";
+const char *const TXT_WL_DISCONNECTED    = "Desconectado";
 
 // WIFI FAILURE DETAILS
 // Shown on the 2nd line of the connection error screen.
-const char *TXT_WIFI_REASON_NO_AP_FOUND    = "Rede n\343o encontrada";
-const char *TXT_WIFI_REASON_AUTH_FAIL      = "Senha possivelmente incorreta";
-const char *TXT_WIFI_REASON_ASSOC_FAIL     = "Conex\343o recusada pelo roteador";
-const char *TXT_WIFI_REASON_BEACON_TIMEOUT = "Sinal fraco";
-const char *TXT_WIFI_REASON_TIMEOUT        = "Sem resposta do roteador";
-const char *TXT_WIFI_REASON_UNKNOWN        = "Motivo desconhecido";
+const char *const TXT_WIFI_REASON_NO_AP_FOUND    = "Rede não encontrada";
+const char *const TXT_WIFI_REASON_AUTH_FAIL      = "Senha possivelmente incorreta";
+const char *const TXT_WIFI_REASON_ASSOC_FAIL     = "Conexão recusada pelo roteador";
+const char *const TXT_WIFI_REASON_BEACON_TIMEOUT = "Sinal fraco";
+const char *const TXT_WIFI_REASON_TIMEOUT        = "Sem resposta do roteador";
+const char *const TXT_WIFI_REASON_UNKNOWN        = "Motivo desconhecido";

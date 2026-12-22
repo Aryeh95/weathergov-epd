@@ -225,7 +225,7 @@ What is **compiled in**, and so needs a rebuild to change, is in [`platformio/in
 | Panel: `DISP_BW_V2`, `DISP_3C_B`, `DISP_7C_F`, `DISP_7C_E6`, `DISP_BW_V1` | `DISP_BW_V2` | DIY build only; the Seeed targets set their own. |
 | Driver board: `DRIVER_DESPI_C02`, `DRIVER_WAVESHARE` | `DRIVER_DESPI_C02` | Keep `DRIVER_DESPI_C02` for a DESPI-C73 too: the setting only sets the length of the reset pulse. Waveshare's HATs (rev 2.2/2.3) are deprecated. |
 | Indoor sensor: `SENSOR_BME280`, `SENSOR_BME680`, `SENSOR_SHT4X`, `SENSOR_NONE` | `SENSOR_BME280` | DIY build only; the Seeed targets set their own. `SENSOR_INIT_DELAY_MS 300` if the BME280 reads nothing. |
-| `LOCALE` | `en_US` | `de_DE`, `en_GB`, `es_ES`, `et_EE`, `fi_FI`, `fr_FR`, `he_IL`, `it_IT`, `nl_BE`, `pl_PL`, `pt_BR`. A locale can bring its own unit and font defaults (`include/locales/locale_<code>.defaults.h`). |
+| `LOCALE` | `en_US` | `de_DE`, `en_GB`, `es_ES`, `et_EE`, `fi_FI`, `fr_FR`, `he_IL`, `it_IT`, `nl_BE`, `pl_PL`, `pt_BR`. The language a device starts in. The E1001, E1002, EE04 and EE05 carry all of them, and **Language** on the settings page switches; the FireBeetle (4 MB) and the 7.09" panel carry only this one. A locale can bring its own unit and font defaults (`include/locales/locale_<code>.defaults.h`). |
 | Temperature: `UNITS_TEMP_FAHRENHEIT`, `_CELSIUS`, `_KELVIN` | Fahrenheit | This and the next four set what a device starts with. **Units** on the settings page changes them without a new build. |
 | Wind: `UNITS_SPEED_MILESPERHOUR`, `_KILOMETERSPERHOUR`, `_METERSPERSECOND`, `_FEETPERSECOND`, `_KNOTS`, `_BEAUFORT` | mph | |
 | Pressure: `UNITS_PRES_MILLIBARS`, `_HECTOPASCALS`, `_INCHESOFMERCURY`, `_MILLIMETERSOFMERCURY`, `_PASCALS`, `_ATMOSPHERES`, … | mbar | |
@@ -333,7 +333,7 @@ What the portal offers:
   - **WiFi** with a scan, and an optional static IP.
   - **Location** with phone GPS.
   - **Time & schedule** for time zone, clock style, dates, refresh interval, active hours, WiFi retries and offline behaviour. Hebrew builds also show Shabbat and holiday settings.
-  - **Display** for units (temperature, wind, pressure, distance and precipitation), graph length, forecast days, fonts, theme and refresh options where supported. The 7.09" panel has orientation and temperature curve settings.
+  - **Display** for language, units (temperature, wind, pressure, distance and precipitation), graph length, forecast days, fonts, theme and refresh options where supported. The 7.09" panel has orientation and temperature curve settings.
   - **Weather sources** for the weather.gov contact, AirNow and Google keys, local relay and data providers.
   - **Widgets** for five or six rows of readings. Selecting a widget already in use swaps the two positions. The 7.09" panel has eight readings and the tile layout has three home tiles. To select **Pollen**, enter a Google key with the Pollen API enabled under **Weather sources**. Removing the key keeps your widget placement.
 
@@ -375,7 +375,7 @@ All runtime settings live in [`platformio/data/config.json`](platformio/data/con
 - `api.forecast_source`: where the forecasts, condition icons and alerts come from.
   - `"nws"` (the default) is weather.gov, US only.
   - `"open-meteo"` is worldwide and keyless, with a 7-day forecast, hourly temperature, humidity, rain chance, wind and condition codes, and daily rain totals. It has no alerts.
-  - `"ims"` is the Israel Meteorological Service: hourly forecasts and regional warnings, Israel only. Replies follow the firmware's language. `api.ims_location_id` picks one of IMS's ~160 locations ([list](https://ims.gov.il/en/locations_info)); `0` takes the nearest. IMS times are Israel time, so set `timezone` to match. The default in a Hebrew build.
+  - `"ims"` is the Israel Meteorological Service: hourly forecasts and regional warnings, Israel only. Replies follow the display's language. `api.ims_location_id` picks one of IMS's ~160 locations ([list](https://ims.gov.il/en/locations_info)); `0` takes the nearest. IMS times are Israel time, so set `timezone` to match. The default in a Hebrew build.
 
   A source that doesn't cover your coordinates is replaced when the settings load: weather.gov outside the US and its territories, IMS outside Israel. The display then uses the one that does cover them, or Open-Meteo. The portal offers each one only for coordinates it covers, and says so when it switches. AirNow and the Ministry's air quality follow the same rule (`aqi_source` goes back to `"auto"`).
 - `api.current_source`: where the current conditions come from.
@@ -433,7 +433,7 @@ All runtime settings live in [`platformio/data/config.json`](platformio/data/con
 <details>
 <summary><b>Languages: Hebrew, Polish and the rest</b></summary>
 
-- **Choosing the language:** set `LOCALE` at build time ([compile-time settings](#compile-time-settings)). Each locale can bring its own defaults: units, time zone and font.
+- **Choosing the language:** **Language** on the settings page (`"language"` in `config.json`) on the E1001, E1002, EE04 and EE05. Units, clock and date style follow it unless you changed them. On the FireBeetle and the 7.09" panel, set `LOCALE` at build time ([compile-time settings](#compile-time-settings)); the 7.09" layout is worded in English. Each locale can bring its own defaults: units, time zone and font.
 - **Hebrew (`he_IL`):**
   - It switches on the Heebo family, and lays each line out right to left, numbers and Latin words keeping their order.
   - The forecast row runs right to left, with day names spelt out where they fit. Units use the Israeli abbreviations.

@@ -377,7 +377,7 @@ void previewWeatherToJson(JsonDocument &doc)
   String wind = getCompassPointNotation(now.wind_deg);
   if (now.wind_gust > now.wind_speed + 0.5f)
   {
-    wind += String(" · ") + TXT426_GUSTS + " "
+    wind += String(" · ") + TXT_GUSTS + " "
           + String(static_cast<int>(std::lround(speedInUnit(now.wind_gust))));
   }
   sub["wind"] = utf8(wind);

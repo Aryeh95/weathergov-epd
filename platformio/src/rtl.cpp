@@ -214,7 +214,7 @@ static uint8_t toLatin2Page(uint32_t c)
 }
 
 /* The locale's strings to the font's page, no reordering: the Central
- * European locales (LOCALE_FONT_ENCODING 2). Bytes that are not valid
+ * European locales (LC_FONT_ENCODING 2). Bytes that are not valid
  * UTF-8 pass through, as in the Hebrew path.
  */
 static String transcodeLatin2(const String &text)
@@ -265,7 +265,7 @@ String shapeText(const String &text)
   }
   if (!LC_RTL)
   {
-    if (LOCALE_FONT_ENCODING == FONT_ENC_ISO8859_2)
+    if (LC_FONT_ENCODING == FONT_ENC_ISO8859_2)
     {
       return transcodeLatin2(text);
     }

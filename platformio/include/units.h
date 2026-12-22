@@ -62,11 +62,13 @@ int   precipDecimals();     // of a day's amount
 
 /* The settings by name, as config.json's "units" has them: UNIT_KEYS are its
  * keys ("temperature", ...). unitName() is the one in use ("fahrenheit");
- * setUnit() changes it, or returns false for a name it does not know.
+ * setUnit() changes it, or returns false for a name it does not know;
+ * buildUnitName() is what the firmware was built with.
  */
 constexpr int UNIT_KEY_COUNT = 5;
 extern const char *const UNIT_KEYS[UNIT_KEY_COUNT];
 const char *unitName(int key);
+const char *buildUnitName(int key);
 bool unitKnown(int key, const char *name);
 bool setUnit(int key, const char *name);
 

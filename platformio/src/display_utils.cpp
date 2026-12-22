@@ -360,7 +360,7 @@ int alertColorSeverity(const owm_alerts_t &alert)
  * Urgency keywords are defined in config.h because they are very regional.
  *   ex: United States - (Watch < Advisory < Warning)
  *
- * The index in vector<String> ALERT_URGENCY indicates the urgency level.
+ * The index in ALERT_URGENCY indicates the urgency level.
  * If an event string matches none of these keywords the urgency is unknown, -1
  * is returned.
  * In the United States example, Watch = 0, Advisory = 1, Warning = 2
@@ -375,9 +375,9 @@ int eventUrgency(const String &event)
     return 100 + color * 2 - (early ? 1 : 0);
   }
   int urgency_lvl = -1;
-  for (int i = 0; i < ALERT_URGENCY.size(); ++i)
+  for (int i = 0; i < static_cast<int>(ALERT_URGENCY.size()); ++i)
   {
-    if (event.indexOf(ALERT_URGENCY[i]) >= 0)
+    if (event.indexOf(ALERT_URGENCY.begin()[i]) >= 0)
     {
       urgency_lvl = i;
     }
@@ -1243,13 +1243,13 @@ const uint8_t *getAlertBitmap48(const owm_alerts_t &alert)
 } // end getAlertBitmap48
 
 /* Returns true of a String, s, contains any of the strings in the terminology
- * vector.
+ * list.
  *
  * Note: This function is case sensitive.
  */
-bool containsTerminology(const String s, const std::vector<String> &terminology)
+bool containsTerminology(const String s, const words_t &terminology)
 {
-  for (const String &term : terminology)
+  for (const char *term : terminology)
   {
     if (s.indexOf(term) >= 0)
     {

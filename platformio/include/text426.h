@@ -18,14 +18,7 @@
 #ifndef __TEXT426_H__
 #define __TEXT426_H__
 
-/* The words this layout adds to the ones the locale files already carry.
- * English, and Hebrew where the locale runs right to left (he_IL, the one
- * such locale): kept together here so that they can move into
- * locales/locale_*.inc in one step once the layout has settled.
- */
-#define TXT426_INDOOR (LC_RTL ? "בבית" : "Indoor")
-#define TXT426_GUSTS  (LC_RTL ? "משבים" : "gusts")
-#define TXT426_SETUP  (LC_RTL ? "מצב הגדרות" : "Setup Mode")
+/* What this layout writes beside the words of the language files. */
 // today's high and low, beside the temperature (in Hebrew the two figures
 // stand alone, "26° / 19°")
 #define TXT426_HIGH   "H"

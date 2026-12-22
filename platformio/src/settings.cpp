@@ -237,6 +237,22 @@ static String unitsProblem(JsonVariantConst units)
   return "";
 }
 
+static String languageProblem(JsonVariantConst v)
+{
+  if (v.isNull()) return "";
+  const char *code = v.as<const char *>();
+  if (!code) return "language must be text";
+#if LANGUAGES_ALL
+  for (int i = 0; i < localeCount(); ++i)
+  {
+    if (strcmp(code, localeCodeAt(i)) == 0) return "";
+  }
+  return "language is not one this firmware has";
+#else // the setting of another board's backup, without effect here
+  return "";
+#endif
+}
+
 String settingsProblem(JsonVariantConst doc)
 {
   if (!doc.is<JsonObjectConst>())
@@ -299,6 +315,7 @@ String settingsProblem(JsonVariantConst doc)
                   240),
     relayProblem(api["local_relay"]),
     unitsProblem(doc["units"]),
+    languageProblem(doc["language"]),
   };
   for (const String &p : problems)
   {
@@ -383,6 +400,23 @@ bool loadSettings()
     }
   }
 
+  // The language comes first: what it starts with (units, time zone,
+  // forecast source) gives way to the settings read below.
+  const char *language = doc["language"] | "";
+  if (language[0] != '\0' && strcmp(language, localeCode()) != 0)
+  {
+    if (setLocale(language))
+    {
+      strlcpy(TIMEZONE, LC_TIMEZONE, sizeof(TIMEZONE));
+      FORECAST_SOURCE = LC_FORECAST_SOURCE;
+    }
+    else
+    {
+      Serial.println("[settings] language " + String(language)
+                     + " is not in this firmware, keeping " + localeCode());
+    }
+  }
+
   JsonObjectConst wifi = doc["wifi"];
   loadStrToCharArray(WIFI_SSID, sizeof(WIFI_SSID), wifi["ssid"]);
   loadStrToCharArray(WIFI_PASSWORD, sizeof(WIFI_PASSWORD), wifi["password"]);
@@ -449,7 +483,7 @@ bool loadSettings()
   GRAPH_DEWPOINT = doc["graph_dewpoint"] | GRAPH_DEWPOINT;
 
   for (int i = 0; i < UNIT_KEY_COUNT; ++i)
-  { // absent or unknown: the build's own
+  { // absent or unknown: what the language starts with
     setUnit(i, doc["units"][UNIT_KEYS[i]].as<const char *>());
   }
 
@@ -490,37 +524,35 @@ bool loadSettings()
   FONT_FAMILY_INDEX       = fontIndex(doc["font"] | "", defaultFont);
   FONT_SMALL_FAMILY_INDEX = fontIndex(doc["font_small"] | "",
                                       FONT_FAMILY_INDEX);
-  // A locale whose strings are UTF-8 Hebrew or Central European text is
-  // transcoded to its code page (rtl.cpp, shapeText), so both families
-  // must carry that page in their high slots; a Latin-1 family there would
-  // draw accented Western letters for every Hebrew or Polish word. Fall
-  // back to the first family compiled in that carries it.
-  if (LOCALE_FONT_ENCODING != FONT_ENC_LATIN1)
+  // The language's text is transcoded to its code page (rtl.cpp,
+  // shapeText), so both families must carry that page in their high slots:
+  // a Latin-1 family would draw accented Western letters for every Hebrew
+  // or Polish word. Fall back to the default if it does, or else to the
+  // first family compiled in that does.
+  auto carries = [](int i) { return FONT_FAMILY_ENCODING[i] == LC_FONT_ENCODING; };
+  int fit = carries(defaultFont) ? defaultFont : -1;
+  for (int i = 0; fit < 0 && i < FONT_FAMILY_NAME_COUNT; ++i)
   {
-    int fit = -1;
-    for (int i = 0; i < FONT_FAMILY_NAME_COUNT; ++i)
+    if (carries(i)) { fit = i; }
+  }
+  if (fit < 0)
+  {
+    Serial.println("[font] WARNING: the language needs a font family with "
+                   "code page " + String(LC_FONT_ENCODING)
+                   + " (fonts/font_encoding.h) and none is compiled in");
+  }
+  else
+  {
+    if (!carries(FONT_FAMILY_INDEX))
     {
-      if (FONT_FAMILY_ENCODING[i] == LOCALE_FONT_ENCODING) { fit = i; break; }
+      Serial.println("[font] " + String(FONT_FAMILY_NAMES[FONT_FAMILY_INDEX])
+                     + " lacks the language's letters, using "
+                     + FONT_FAMILY_NAMES[fit]);
+      FONT_FAMILY_INDEX = fit;
     }
-    if (fit < 0)
+    if (!carries(FONT_SMALL_FAMILY_INDEX))
     {
-      Serial.println("[font] WARNING: the locale needs a font family with "
-                     "code page " + String(LOCALE_FONT_ENCODING)
-                     + " (fonts/font_encoding.h) and none is compiled in");
-    }
-    else
-    {
-      if (FONT_FAMILY_ENCODING[FONT_FAMILY_INDEX] != LOCALE_FONT_ENCODING)
-      {
-        Serial.println("[font] " + String(FONT_FAMILY_NAMES[FONT_FAMILY_INDEX])
-                       + " lacks the locale's letters, using "
-                       + FONT_FAMILY_NAMES[fit]);
-        FONT_FAMILY_INDEX = fit;
-      }
-      if (FONT_FAMILY_ENCODING[FONT_SMALL_FAMILY_INDEX] != LOCALE_FONT_ENCODING)
-      {
-        FONT_SMALL_FAMILY_INDEX = fit;
-      }
+      FONT_SMALL_FAMILY_INDEX = FONT_FAMILY_INDEX;
     }
   }
   Serial.println("[font] " + String(FONT_FAMILY_NAMES[FONT_FAMILY_INDEX])

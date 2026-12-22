@@ -1036,6 +1036,12 @@ option[value="pollen"]:disabled, select.missing-key { color: var(--muted); }
     </div>
   </fieldset>
 
+  <fieldset id="langbox" style="display:none"><legend>Language</legend>
+    <div><label>Display language</label><select id="s_lang"></select></div>
+    <div class="hint">Changes on the display after saving. Units, clock and date
+      style follow the language if you have not changed them.</div>
+  </fieldset>
+
   <fieldset id="unitsbox"><legend>Units</legend>
     <div class="row">
       <div><label>Temperature</label><select id="u_temperature">
@@ -1366,6 +1372,9 @@ const I18N_HE = {
   'Keep it 6 hours': 'להשאיר 6 שעות',
   'Keep it 3 hours': 'להשאיר 3 שעות',
   'Show the error at once': 'להציג שגיאה מיד',
+  'Language': 'שפה', 'Display language': 'שפת המסך', 'Other time zones': 'אזורי זמן אחרים',
+  'Changes on the display after saving. Units, clock and date style follow the language if you have not changed them.':
+    'השפה משתנה במסך לאחר השמירה. היחידות, השעון ותבנית התאריך עוברים עם השפה אם לא שיניתם אותם.',
   'Units': 'יחידות מידה', 'Wind speed': 'מהירות רוח',
   'Air pressure': 'לחץ אוויר', 'Visibility distance': 'מרחק ראות', 'Daily precipitation': 'משקעים יומיים',
   'Fahrenheit (°F)': 'פרנהייט (°F)', 'Celsius (°C)': 'צלזיוס (°C)', 'Kelvin (K)': 'קלווין (K)',
@@ -1713,10 +1722,23 @@ const TIMEZONES = [
   ['AKST9AKDT,M3.2.0,M11.1.0',   'America/Anchorage',   'Alaska'],
   ['HST10',                      'Pacific/Honolulu',    'Hawaii'],
   ['AST4',                       'America/Puerto_Rico', 'Atlantic (PR/USVI)'],
-  ['IST-2IDT,M3.4.4/26,M10.5.0', 'Asia/Jerusalem',      'Israel']];
+  ['IST-2IDT,M3.4.4/26,M10.5.0', 'Asia/Jerusalem',      'Israel'],
+  ['UTC0',                       'UTC',                 'UTC'],
+  ['GMT0BST,M3.5.0/1,M10.5.0',   'Europe/London',       'UK & Ireland'],
+  ['WET0WEST,M3.5.0/1,M10.5.0',  'Europe/Lisbon',       'Portugal'],
+  ['CET-1CEST,M3.5.0,M10.5.0/3', 'Europe/Berlin',       'Central Europe'],
+  ['EET-2EEST,M3.5.0/3,M10.5.0/4', 'Europe/Helsinki',   'Eastern Europe'],
+  ['<+03>-3',                    'Europe/Istanbul',     'Turkey'],
+  ['<-03>3',                     'America/Sao_Paulo',   'Brazil (Brasilia)'],
+  ['IST-5:30',                   'Asia/Kolkata',        'India'],
+  ['CST-8',                      'Asia/Shanghai',       'China'],
+  ['JST-9',                      'Asia/Tokyo',          'Japan'],
+  ['AEST-10AEDT,M10.1.0,M4.1.0/3', 'Australia/Sydney',  'Eastern Australia'],
+  ['NZST-12NZDT,M9.5.0,M4.1.0/3', 'Pacific/Auckland',   'New Zealand']];
+const US_ZONES = 8; // the first of them
 
 const DATE_FORMATS = ['%a, %B %e', '%a, %b %e', '%A, %B %e', '%B %e',
-                      '%e %B', '%m/%d/%Y',
+                      '%A, %e %B', '%a, %e %b', '%e %B', '%m/%d/%Y', '%d/%m/%Y', '%d.%m.%Y',
                       // with the Hebrew calendar date (%K: day and month,
                       // %J: with the year, %L / %N: the same with the
                       // month's preposition; it turns over at sunset)
@@ -1773,11 +1795,16 @@ const ISRAEL_TZ = 'IST-2IDT,M3.4.4/26,M10.5.0';
 function buildTimeSelects() {
   const tz = el('t_tz');
   // the firmware's own default zone (Israel for a Hebrew build) leads the list
-  // only this build's country (Israel in a Hebrew build, else the US); a
-  // configured zone from elsewhere is still added when the page fills in
-  const zones = [...TIMEZONES].filter(z => (z[0] === ISRAEL_TZ) === isIsraelBuild())
+  // the language's own country, then the rest: English may be read anywhere
+  const own = z => isIsraelBuild() ? z[0] === ISRAEL_TZ
+    : (info.locale ?? 'en_US') === 'en_US' ? TIMEZONES.indexOf(z) < US_ZONES
+    : z[0] === info.default_timezone;
+  const zones = [...TIMEZONES]
     .sort((a, b) => (b[0] === info.default_timezone) - (a[0] === info.default_timezone));
-  for (const [posix, iana, label] of zones) {
+  const others = document.createElement('optgroup');
+  others.label = t('Other time zones');
+  for (const zone of zones) {
+    const [posix, iana, label] = zone;
     let now = '';
     try {
       now = ' — ' + t('now') + ' ' + new Date().toLocaleTimeString(
@@ -1787,8 +1814,9 @@ function buildTimeSelects() {
     const o = document.createElement('option');
     o.value = posix;
     o.textContent = t(label) + now;
-    tz.appendChild(o);
+    (own(zone) ? tz : others).appendChild(o);
   }
+  tz.appendChild(others);
   const df = el('t_date');
   // the Hebrew calendar formats belong to the Hebrew firmware, like the
   // Shabbat settings; a configured one still shows as the current value
@@ -1893,6 +1921,25 @@ function buildPanelSlots() {
 }
 
 // the keys of config.json's "units" (units.h)
+
+// What a language starts with, from /info's list: units, and here the clock
+// and the date's order.
+function languageStyle(code) {
+  const us = code === 'en_US', l = info.languages?.find(l => l.code === code);
+  return l && { units: l.units, clock: us ? '12' : '24',
+    date: us ? '%a, %B %e' : code === 'he_IL' ? '%A, %e %B, %K' : '%A, %e %B' };
+}
+let languageShown = '';
+el('s_lang').addEventListener('change', () => {
+  const was = languageStyle(languageShown), now = languageStyle(el('s_lang').value);
+  languageShown = el('s_lang').value;
+  if (!was || !now) return;
+  if (UNITS.every(u => el('u_' + u).value === was.units[u]))
+    for (const u of UNITS) el('u_' + u).value = now.units[u];
+  if (el('t_clock').value === was.clock) el('t_clock').value = now.clock;
+  if (el('t_date').value === was.date) selectOrAppend(el('t_date'), now.date);
+});
+
 const UNITS = ['temperature', 'wind', 'pressure', 'distance', 'precipitation'];
 
 function populateGraphs() {
@@ -1941,6 +1988,8 @@ function populate() {
   el('t_clock').value = (cfg.time?.time_format ?? '').includes('%H') ? '24' : '12';
   selectOrAppend(el('t_date'), cfg.time?.date_format ?? '%a, %B %e');
   for (const u of UNITS) el('u_' + u).value = cfg.units?.[u] ?? info.units?.[u];
+  // the one in use, should the saved one be missing from this firmware
+  el('s_lang').value = languageShown = info.locale ?? 'en_US';
   el('s_dur').value = cfg.sleep?.sleep_duration_minutes ?? 15;
   el('s_bed').value = cfg.sleep?.bed_time_hour ?? 0;
   el('s_wake').value = cfg.sleep?.wake_time_hour ?? 5;
@@ -2011,6 +2060,7 @@ function collect() {
     }
   }
   cfg.time.date_format = el('t_date').value;
+  if (info.languages?.length > 1) cfg.language = el('s_lang').value;
   cfg.units = {...cfg.units};
   for (const u of UNITS) if (el('u_' + u).value) cfg.units[u] = el('u_' + u).value;
   cfg.sleep.sleep_duration_minutes = +el('s_dur').value;
@@ -2768,6 +2818,8 @@ const infoLoaded = fetch('/info').then(r => r.json()).then(i => {
     el('shabbatbox').style.display = '';
   }
 }).catch(() => {}).then(() => {
+  for (const l of info.languages ?? []) addOption(el('s_lang'), l.code, l.name);
+  el('langbox').style.display = info.languages?.length > 1 ? '' : 'none';
   buildWidgetSelects();
   buildTimeSelects();
   if (info.ip) showConnInfo(info);
@@ -2953,6 +3005,7 @@ function setupPortal() {
   const look = group(form, tr('Appearance', 'מראה')),
     chart = group(form, tr('Forecast & graph', 'תחזית וגרף'));
   move(chart, ['s_graph', 's_fdays', 's_dew']);
+  form.prepend(el('langbox'));
   move(look, ['s_dark', 's_fast', 's_font', 's_font_small']);
   look.append(el('fasthint'), el('fontprev'), el('fonthint'));
   el('fixednote').hidden = true;
@@ -3041,7 +3094,7 @@ function setupPortal() {
   wifi.prepend(wifi.querySelector('legend'));
   api.querySelector('legend').textContent = tr('Providers & API keys', 'ספקים ומפתחות API');
   const pages = {
-    display: [look, chart, el('unitsbox')],
+    display: [el('langbox'), look, chart, el('unitsbox')],
     widgets: [widgets],
     network: [wifi],
     pin: [loc],
@@ -3140,7 +3193,7 @@ function setupPortal() {
       .catch(() => {});
   }
   loadWeather();
-  el('unitsbox').addEventListener('change', loadWeather);
+  for (const id of ['unitsbox', 'langbox']) el(id).addEventListener('change', loadWeather);
   document.fonts?.addEventListener('loadingdone', () => repaint(true));
   let oldSlots = [];
   function cache() {

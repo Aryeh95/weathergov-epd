@@ -18,9 +18,31 @@
 #ifndef ___LOCALE_H__
 #define ___LOCALE_H__
 
-#include <vector>
+#include <initializer_list>
 #include <Arduino.h>
 #include <aqi.h>
+
+// a list of words, such as the terms an alert is recognised by
+typedef std::initializer_list<const char *> words_t;
+
+/* LANGUAGES
+ * The names below are the display's language: setLocale() points them at one
+ * of the languages compiled in (config.h: all of them, or only LOCALE on
+ * boards short of flash). Until it is called they are LOCALE's.
+ */
+// Switches to `code` ("de_DE"), and the units (units.h) to those the language
+// starts with. False, changing nothing, if it is not compiled in.
+bool setLocale(const char *code);
+const char *localeCode();         // the one in use
+bool localeIsEnglish();
+int localeCount();                // those compiled in, for the portal's list
+const char *localeCodeAt(int i);
+const char *localeNameAt(int i);
+const char *localeUnitAt(int i, int key); // UNIT_KEYS order
+
+extern int LC_FONT_ENCODING;      // fonts/font_encoding.h
+extern const char *LC_TIMEZONE;   // what a device in this language starts with
+extern const char *LC_FORECAST_SOURCE;
 
 // LC_TIME
 extern const char *LC_D_T_FMT;
@@ -39,13 +61,13 @@ extern const char *LC_ERA_D_T_FMT;
 extern const char *LC_ERA_T_FMT;
 
 // OWM LANGUAGE (also the language code sent to IMS: "en" or "he")
-extern const String OWM_LANG;
+extern String OWM_LANG;
 
 // SCRIPT DIRECTION
 // true for a right-to-left language (Hebrew). The renderer then transcodes
 // UTF-8 text to the Hebrew font family's code page and reorders each line
 // visually (renderer.cpp, shapeText); layout positions do not change.
-extern const bool LC_RTL;
+extern bool LC_RTL;
 
 // HEBREW CALENDAR (_strftime's %K %J %L %N, hebcal.cpp)
 // Month names, Tishrei first, with Adar, Adar I and Adar II separately;
@@ -54,7 +76,7 @@ extern const bool LC_RTL;
 // Hebrew: כ"ד בתשרי, the form of running text; %K and %J leave it off, as
 // calendars and datelines do: כ"ד תשרי).
 extern const char *LC_HEB_MON[14];
-extern const bool  LC_HEBCAL_LETTERS;
+extern bool LC_HEBCAL_LETTERS;
 extern const char *LC_HEBCAL_MONTH_PREFIX;
 
 // ISRAELI AIR QUALITY INDEX (Ministry of Environmental Protection)
@@ -90,13 +112,13 @@ extern const char *TXT_CANDLE_LIGHTING;
 extern const char *TXT_SHABBAT_ENDS;
 extern const char *TXT_HOLIDAY_ENDS;
 // Whether the sunset widget shows them by default (config.json "shabbat").
-extern const bool LC_SHABBAT_TIMES;
+extern bool LC_SHABBAT_TIMES;
 
 // WIDGET DEFAULTS
 // true where heat stress, not the dew point, is the everyday humidity
 // measure (Israel): a config.json that does not place the heat stress
 // widget gets it in the dew point's slot (settings.cpp).
-extern const bool LC_PREFER_HEAT_STRESS;
+extern bool LC_PREFER_HEAT_STRESS;
 
 // CURRENT CONDITIONS
 extern const char *TXT_FEELS_LIKE;
@@ -127,6 +149,11 @@ extern const char *TXT_INDOOR_TEMPERATURE;
 extern const char *TXT_INDOOR_HUMIDITY;
 extern const char *TXT_DEWPOINT;
 extern const char *TXT_TEMPERATURE;
+
+// the 4.26" layout
+extern const char *TXT_INDOOR;
+extern const char *TXT_GUSTS;
+extern const char *TXT_SETUP_MODE;
 
 // MOON PHASE
 extern const char *TXT_MOONPHASE;
@@ -223,36 +250,36 @@ extern const char *TXT_VERY_LOW_BATTERY_VOLTAGE;
 extern const char *TXT_CRIT_LOW_BATTERY_VOLTAGE;
 
 // ALERTS
-extern const std::vector<String> ALERT_URGENCY;
+extern words_t ALERT_URGENCY;
 // ALERT TERMINOLOGY
-extern const std::vector<String> TERM_SMOG;
-extern const std::vector<String> TERM_SMOKE;
-extern const std::vector<String> TERM_FOG;
-extern const std::vector<String> TERM_METEOR;
-extern const std::vector<String> TERM_NUCLEAR;
-extern const std::vector<String> TERM_BIOHAZARD;
-extern const std::vector<String> TERM_EARTHQUAKE;
-extern const std::vector<String> TERM_FIRE;
-extern const std::vector<String> TERM_HEAT;
-extern const std::vector<String> TERM_WINTER;
-extern const std::vector<String> TERM_TSUNAMI;
-extern const std::vector<String> TERM_LIGHTNING;
-extern const std::vector<String> TERM_SANDSTORM;
-extern const std::vector<String> TERM_FLOOD;
-extern const std::vector<String> TERM_VOLCANO;
-extern const std::vector<String> TERM_AIR_QUALITY;
-extern const std::vector<String> TERM_TORNADO;
-extern const std::vector<String> TERM_SMALL_CRAFT_ADVISORY;
-extern const std::vector<String> TERM_GALE_WARNING;
-extern const std::vector<String> TERM_STORM_WARNING;
-extern const std::vector<String> TERM_HURRICANE_WARNING;
-extern const std::vector<String> TERM_HURRICANE;
-extern const std::vector<String> TERM_DUST;
-extern const std::vector<String> TERM_STRONG_WIND;
+extern words_t TERM_SMOG;
+extern words_t TERM_SMOKE;
+extern words_t TERM_FOG;
+extern words_t TERM_METEOR;
+extern words_t TERM_NUCLEAR;
+extern words_t TERM_BIOHAZARD;
+extern words_t TERM_EARTHQUAKE;
+extern words_t TERM_FIRE;
+extern words_t TERM_HEAT;
+extern words_t TERM_WINTER;
+extern words_t TERM_TSUNAMI;
+extern words_t TERM_LIGHTNING;
+extern words_t TERM_SANDSTORM;
+extern words_t TERM_FLOOD;
+extern words_t TERM_VOLCANO;
+extern words_t TERM_AIR_QUALITY;
+extern words_t TERM_TORNADO;
+extern words_t TERM_SMALL_CRAFT_ADVISORY;
+extern words_t TERM_GALE_WARNING;
+extern words_t TERM_STORM_WARNING;
+extern words_t TERM_HURRICANE_WARNING;
+extern words_t TERM_HURRICANE;
+extern words_t TERM_DUST;
+extern words_t TERM_STRONG_WIND;
 
 // AIR QUALITY INDEX
 extern "C" {
-extern const aqi_scale_t AQI_SCALE;
+extern aqi_scale_t AQI_SCALE;
 extern const char *AUSTRALIA_AQI_TXT[6];
 extern const char *CANADA_AQHI_TXT[4];
 extern const char *EUROPEAN_UNION_CAQI_TXT[5];

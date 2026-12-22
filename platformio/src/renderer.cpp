@@ -45,7 +45,7 @@
 static bool dashboard800()
 {
 #if defined(GREYS_75) || defined(DISP_7C_E6) || defined(DISP_3C_B)
-  return LC_RTL || !strncmp(LOCALE_STR(LOCALE), "en_", 3);
+  return LC_RTL || localeIsEnglish();
 #else
   return false;
 #endif
@@ -3695,7 +3695,7 @@ static bool drawAlertsRibbon75(std::vector<owm_alerts_t> &alerts)
   display.fillRect(0, 0, DISP_WIDTH, RIBBON_H - 1, barFill);
   display.drawFastHLine(0, RIBBON_H - 1, DISP_WIDTH, ruleInk);
 
-  const bool textTab = !LC_RTL && strncmp(LOCALE_STR(LOCALE), "en_", 3) == 0;
+  const bool textTab = localeIsEnglish();
   int16_t tabW = 30;
   if (textTab)
   {
