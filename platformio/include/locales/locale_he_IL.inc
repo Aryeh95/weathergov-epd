@@ -51,9 +51,9 @@ const char *const LC_T_FMT       = "%H:%M:%S";
 // T_FMT_AMPM              a.m. or p.m. time format string
 const char *const LC_T_FMT_AMPM  = "%I:%M:%S %p";
 // AM_STR                  Ante Meridian affix
-const char *const LC_AM_STR      = "לפנה\"צ";
+const char *const LC_AM_STR      = "AM";
 // PM_STR                  Post Meridian affix
-const char *const LC_PM_STR      = "אחה\"צ";
+const char *const LC_PM_STR      = "PM";
 // DAY_{1-7}               name of the n-th day of the week
 const char *const LC_DAY[7]      = {"יום ראשון", "יום שני", "יום שלישי", "יום רביעי",
                               "יום חמישי", "יום שישי", "שבת"};
