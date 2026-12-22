@@ -3,7 +3,7 @@
 look at it or take its screenshots for the README.
 
     python tools/portal_preview.py [port] [--board=e1002|709|426|ee04|bw|red]
-                                   [--locale=en_US|he_IL|pl_PL]
+                                   [--locale=en_US|he_IL|pl_PL] [--weather]
     then open http://127.0.0.1:8770/
 
 The page is platformio/data/portal.html, as the firmware serves it. The
@@ -11,7 +11,10 @@ device's answers are invented: /config is the committed placeholder
 config.json (taken from git, never the working copy, which may hold your
 real WiFi and keys) with a demo network name, /info describes a device in
 setup mode, /scan lists made-up networks, and saves are answered "ok"
-without storing anything.
+without storing anything. --weather answers /weather with a saved forecast
+(portal_weather.json, written by the firmware's own preview_weather.cpp from
+the simulator's replies), as a device that has shown one does; without it
+the page draws its sample.
 
     python tools/portal_preview.py --shots [--out=FILE]
 captures the opening section (default portal-full.png here)
@@ -89,7 +92,13 @@ SCAN = {"status": "done", "networks": [
     {"ssid": "CoffeeShop", "rssi": -83, "open": True}]}
 
 
-def handler(board, locale):
+def weather(locale="en_US"):
+    with open(os.path.join(HERE, "portal_weather.json"), encoding="utf-8") as f:
+        saved = json.load(f)
+    return saved["he_IL" if locale.startswith("he") else "en_US"]
+
+
+def handler(board, locale, live=False):
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
@@ -111,6 +120,8 @@ def handler(board, locale):
                 self.send(200, placeholder_config(locale), "application/json")
             elif path == "/info":
                 self.send(200, json.dumps(info(board, locale)), "application/json")
+            elif path == "/weather":
+                self.send(200, json.dumps(weather(locale) if live else {}), "application/json")
             elif path == "/scan":
                 self.send(200, json.dumps(SCAN), "application/json")
             else:
@@ -172,6 +183,7 @@ def shots(port, full):
 
 def main():
     port, board, take, full, locale = 8770, "e1002", False, "portal-full.png", "en_US"
+    live = "--weather" in sys.argv
     for a in sys.argv[1:]:
         if a.isdigit():
             port = int(a)
@@ -183,7 +195,7 @@ def main():
             locale = a.split("=", 1)[1]
         elif a.startswith("--out="):
             full = a.split("=", 1)[1]
-    srv = ThreadingHTTPServer(("127.0.0.1", port), handler(board, locale))
+    srv = ThreadingHTTPServer(("127.0.0.1", port), handler(board, locale, live))
     if take:
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         shots(port, full)

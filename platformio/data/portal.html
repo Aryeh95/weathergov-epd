@@ -3025,9 +3025,7 @@ function setupPortal() {
   ctx.innerHTML =
     '<h3>' +
     tr('Live preview', 'תצוגה חיה') +
-    '</h3><button id="zoom" type="button"></button><small>' +
-    tr('Sample weather · Approximate layout · Tap to enlarge', 'נתוני דוגמה · לחצו להגדלה') +
-    '</small><h3>' +
+    '</h3><button id="zoom" type="button"></button><small id="previewNote" dir="auto"></small><h3>' +
     tr('Your settings', 'ההגדרות שלך') +
     '</h3><dl></dl>';
   for (const [id, title] of [
@@ -3084,7 +3082,20 @@ function setupPortal() {
     }
   }
 
+  // The weather the screen last showed, as /weather gives it; null: none.
+  let live = null;
+  const placeIds = ['l_lat', 'l_lon', 'a_fcsrc', 'a_imslid', 'a_cursrc', 'a_aqisrc'];
+  const origin = () => placeIds.map((id) => el(id)?.value).join('|');
+  const savedOrigin = origin();
   const repaint = mountPanel();
+  fetch('/weather', { headers: { 'X-Requested-With': 'WeatherEPD' } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((w) => {
+      if (!w?.now || !w.hours?.length || !w.days?.some(Boolean)) return;
+      live = w;
+      repaint(true);
+    })
+    .catch(() => {});
   document.fonts?.addEventListener('loadingdone', () => repaint(true));
   let oldSlots = [];
   function cache() {
@@ -3181,8 +3192,7 @@ function setupPortal() {
     zoom.before(box);
     box.append(zoom, zoom.nextElementSibling);
     pocket.id = 'pocket';
-    pocket.innerHTML =
-      '<summary>' + tr('Live preview · Sample weather', 'תצוגה חיה · נתוני דוגמה') + '</summary>';
+    pocket.innerHTML = '<summary>' + tr('Live preview', 'תצוגה חיה') + '</summary>';
     pocket.open = true;
     q('.titlewrap').after(pocket);
     const mq = matchMedia('(max-width:1000px)');
@@ -3198,129 +3208,24 @@ function setupPortal() {
       color = info.color || fastE6 || graphChoice;
     let prev = '',
       frame;
-    const labels = [
-      'sunrise',
-      'sunset',
-      'humidity',
-      'dewpoint',
-      'wind',
-      'uvi',
-      'pressure',
-      'air_quality',
-      'moon_phase',
-      'visibility',
-      'intemp',
-      'inhumidity',
-    ];
-    const vals = rtl
-      ? [
-          '06:36',
-          '18:21',
-          '56%',
-          '23°',
-          '13 קמ״ש',
-          '7 גבוה',
-          '\u200e1012 hPa',
-          '51',
-          '35%',
-          '24 ק״מ',
-          '21.5°',
-          '46%',
-          '0',
-          '27°',
-        ]
-      : [
-          '6:53am',
-          '4:31pm',
-          '68%',
-          '32°',
-          '7 mph',
-          '1 Low',
-          '1038 mbar',
-          '37 Good',
-          '98%',
-          '>15 mi',
-          '71°',
-          '46%',
-          '0 Low',
-          '35°',
-        ];
-    const values = Object.fromEntries([...labels, 'pollen', 'heat_stress'].map((k, i) => [k, vals[i]]));
-    Object.assign(values, { indoor: '71° · 46%', sun: '6:53 – 4:31' });
-    function paint() {
-      const clock24 = v('t_clock') === '24';
-      const ed = !!graphChoice,
-        tile = !!homeTiles,
-        portrait = ed && v('g_portrait') === '1',
-        dark = color && !tile && v('s_dark') === '1';
-
-      const h = Math.max(8, Math.min(48, Math.round(+v('s_graph') || 24))),
-        rows = +v('s_wrows') || 5,
-        days = info.short_panel ? 5 : +v('s_fdays') || 5,
-        city = v('l_city'),
-        curve = ed ? v('g_curve') : v('s_dew') === '1' ? 'dew' : 'none';
-      const slots = Array.from({ length: tile ? 3 : ed ? 8 : rows * 2 }, (_, i) =>
-        el((fixedLayout ? 'p' : '') + 'slot_' + i),
-      );
-      const hasPollenKey = !!pollenKey.value.trim();
-      const hash = JSON.stringify([
-        hasPollenKey,
-        clock24,
-        h,
-        rows,
-        days,
-        city,
-        curve,
-        portrait,
-        dark,
-        v('s_font'),
-        v('s_font_small'),
-        slots.map((s) => s.value),
-      ]);
-      if (prev === hash) return;
-      const W = portrait ? 450 : 600,
-        H = ed ? (portrait ? 600 : 450) : 360,
-        scale = ed ? 8 / 3 : 4 / 3;
-      canvas.width = Math.round(W * scale);
-      canvas.height = Math.round(H * scale);
-      const c = canvas.getContext('2d');
-      c.scale(scale, scale);
-      c.imageSmoothingQuality = 'high';
-      const main = fixedLayout ? 'Georgia,serif' : FONT_CSS[v('s_font')] || 'Arial',
-        small = FONT_CSS[v('s_font_small')] || main;
-      let ink = dark ? '#ece9e7' : color ? '#201d26' : '#202224';
-      const accent = dark ? '#ffd05a' : color || info.red ? '#971826' : ink,
-        blue = dark ? '#eee' : color ? '#3262ad' : ink,
-        // The 7.3-inch dark page draws highs and alerts in white, not yellow.
-        hot = dark && !ed ? ink : accent;
-      const grey = !color && !info.red && (tile || info.target?.includes('_grey/'));
-      const mono = !color && !grey && !info.red && !info.short_panel;
-      function text(s, x, y, size, max, align = 'left', color = ink, font = main) {
-        c.fillStyle = color;
-        c.font = size + 'px ' + font;
-        c.textAlign = align;
-        c.textBaseline = 'middle';
-        c.direction = rtl ? 'rtl' : 'ltr';
-        c.fillText(s, x, y, max);
-      }
-      function rect(x, y, w, b, col = bg) {
-        c.fillStyle = col;
-        c.fillRect(x, y, w, b);
-      }
-      function path(points, color, width = 1, dash = []) {
-        c.beginPath();
-        c.setLineDash(dash);
-        c.strokeStyle = color;
-        c.lineWidth = width;
-        points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-        c.stroke();
-        c.setLineDash([]);
-      }
-      const bg = dark ? '#26242b' : '#d6d8d4';
-      const rainInk = color ? '#708493' : ink;
+    // Chip colors by level: plain, green, yellow, amber, red, purple, maroon.
+    const RISK = ['', '#506955', '#e3b93c', '#d6882e', '#a13338', '#6f4380', '#5c2025'];
+    const clip = (n) => String(n).padStart(2, '0');
+    // Minutes after midnight as the clock setting writes them.
+    function clockText(m, day24, whole = false) {
+      if (m == null) return '--';
+      const hour = Math.floor(m / 60) % 24,
+        minute = clip(m % 60);
+      if (day24) return clip(hour) + ':' + minute;
+      return (hour % 12 || 12) + (whole && !(m % 60) ? '' : ':' + minute) + (hour < 12 ? 'am' : 'pm');
+    }
+    const degree = (n) => (n == null ? '--' : Math.round(n) + '°');
+    // Example weather in the shape /weather answers with (preview_weather.cpp),
+    // drawn until the device has some of its own.
+    function sampleWeather() {
+      const start = rtl ? 13 : 15;
       // [temperature, dew point, precipitation probability, wind speed] from tools/sim480/data.
-      const data = (
-        rtl
+      const table = rtl
           ? [
               [26.6, 17.8, 0, 13],
               [26.6, 17.8, 0, 15],
@@ -3420,26 +3325,199 @@ function setupPortal() {
               [56, 48.0, 53, 17],
               [56, 47.0, 45, 17],
               [55, 46.0, 45, 18],
-            ]
-      ).slice(0, h);
-      if (clock24 && !rtl) {
-        values.sunrise = '06:53';
-        values.sunset = '16:31';
-      } else if (!rtl) {
-        values.sunrise = '6:53am';
-        values.sunset = '4:31pm';
+            ];
+      const hours = table.map(([t, d, p, w], i) => {
+        const hour = (start + i) % 24;
+        const feels = Math.round(35.74 + 0.6215 * t - 35.75 * w ** 0.16 + 0.4275 * t * w ** 0.16);
+        const kind =
+          p >= 45
+            ? 'rain'
+            : hour >= (rtl ? 19 : 17) || hour < 7
+              ? rtl ? 'night' : 'cloud'
+              : rtl && hour >= 8 && hour < 13 ? 'clear' : 'partly';
+        return [t, d, p, w, feels, hour, kind];
+      });
+      return rtl
+        ? {
+            time: 810,
+            date: 'יום שני, 5 באוקטובר',
+            battery: 95,
+            days_left: 37,
+            now: {
+              t: 27, unit: '°C', feels: 'מרגיש כמו 27°', hi: '27°', lo: '19°',
+              text: 'מעונן חלקית', icon: 'partly', sunrise: 396, sunset: 1101,
+            },
+            hours,
+            wind_unit: 'קמ״ש',
+            days: [
+              ['שני', 27, 19, 0, '', 'partly'],
+              ['שלישי', 28, 20, 0, '', 'clear'],
+              ['רביעי', 26, 21, 0, '', 'cloud'],
+              ['חמישי', 23, 18, 60, '2 מ״מ', 'rain'],
+              ['שישי', 25, 19, 0, '', 'clear'],
+              ['שבת', 27, 20, 0, '', 'partly'],
+              ['ראשון', 27, 19, 0, '', 'clear'],
+            ],
+            alerts: homeTiles || graphChoice ? [['אזהרה מפני רוחות חזקות', null, '', 3]] : [],
+            values: {
+              humidity: '56%', dewpoint: '23°', wind: '13 קמ״ש', pressure: '1012 hPa',
+              visibility: '24 ק״מ', moon_phase: '35%', intemp: '21.5°', inhumidity: '46%',
+              heat_stress: '27°',
+            },
+            moon: [0.8, 'סהר'],
+            subs: { wind: 'משבים 19', indoor: '46% לחות' },
+            chips: { uvi: ['7', 'גבוה', 3], air_quality: ['51', 'טובה', 1], pollen: ['0', 'נמוך', 1] },
+          }
+        : {
+            time: 930,
+            date: 'Wednesday, November 25',
+            battery: 95,
+            days_left: 37,
+            now: {
+              t: 42, unit: '°F', feels: 'Feels Like 35°', hi: '50°', lo: '47°',
+              text: 'Mostly cloudy', icon: 'partly', sunrise: 413, sunset: 991,
+            },
+            hours,
+            wind_unit: 'mph',
+            days: [
+              ['Wed', 50, 47, 0, '', 'partly'],
+              ['Thu', 60, 54, 100, '1.7 in', 'rain'],
+              ['Fri', 58, 49, 53, '0.1 in', 'rain'],
+              ['Sat', 55, 44, 0, '', 'partly'],
+              ['Sun', 56, 50, 0, '', 'clear'],
+              ['Mon', 58, 43, 71, '0.4 in', 'rain'],
+              ['Tue', 52, 41, 0, '', 'clear'],
+            ],
+            alerts: [
+              ['High wind warning', 1320, '', 3],
+              ['Coastal flood warning', 1080, '', 3],
+              ['Wind advisory', 1080, '', 1],
+            ],
+            values: {
+              humidity: '68%', dewpoint: '32°', wind: '7 mph', pressure: '1038 mbar',
+              visibility: '>15 mi', moon_phase: '98%', intemp: '71°', inhumidity: '46%',
+              heat_stress: '35°',
+            },
+            moon: [0.455, 'Waxing gibbous'],
+            subs: { wind: 'E · gusts 17', indoor: '46% humidity' },
+            chips: { uvi: ['1', 'Low', 1], air_quality: ['37', 'Good', 1], pollen: ['0', 'Low', 1] },
+          };
+    }
+    const sample = sampleWeather();
+    // Say whose weather it is, and when changing it needs the device.
+    function caption(day24) {
+      let from = tr('Sample weather', 'נתוני דוגמה');
+      if (live) {
+        const at = clockText(live.time, day24),
+          old = Date.now() / 1000 - live.when > 72000;
+        from = tr('Your weather from ', 'הנתונים שלך מ־') + (old && live.date ? live.date + ', ' : '') + at;
+        if (origin() !== savedOrigin)
+          from += ' · ' + tr('Save to load the new location or source', 'שמרו כדי לטעון את המיקום או המקור החדש');
       }
+      const text = from + ' · ' + tr('Approximate layout · Tap to enlarge', 'לחצו להגדלה');
+      if (el('previewNote').textContent !== text) el('previewNote').textContent = text;
+    }
+    function paint() {
+      const clock24 = v('t_clock') === '24';
+      caption(clock24);
+      const wx = live || sample,
+        now = wx.now,
+        moment = (m) => clockText(m, clock24);
+      const values = {
+        ...wx.values,
+        sunrise: moment(now.sunrise),
+        sunset: moment(now.sunset),
+        sun: [now.sunrise, now.sunset].map((m) => moment(m).replace(/[ap]m$/, '')).join(' – '),
+        indoor: wx.values.intemp + ' · ' + wx.values.inhumidity,
+      };
+      const ed = !!graphChoice,
+        tile = !!homeTiles,
+        portrait = ed && v('g_portrait') === '1',
+        dark = color && !tile && v('s_dark') === '1';
+
+      const h = Math.max(8, Math.min(48, Math.round(+v('s_graph') || 24))),
+        rows = +v('s_wrows') || 5,
+        days = info.short_panel ? 5 : +v('s_fdays') || 5,
+        city = v('l_city'),
+        curve = ed ? v('g_curve') : v('s_dew') === '1' ? 'dew' : 'none';
+      const slots = Array.from({ length: tile ? 3 : ed ? 8 : rows * 2 }, (_, i) =>
+        el((fixedLayout ? 'p' : '') + 'slot_' + i),
+      );
+      const hasPollenKey = !!pollenKey.value.trim();
+      const hash = JSON.stringify([
+        hasPollenKey,
+        clock24,
+        h,
+        rows,
+        days,
+        city,
+        curve,
+        portrait,
+        dark,
+        v('s_font'),
+        v('s_font_small'),
+        slots.map((s) => s.value),
+      ]);
+      if (prev === hash) return;
+      const W = portrait ? 450 : 600,
+        H = ed ? (portrait ? 600 : 450) : 360,
+        scale = ed ? 8 / 3 : 4 / 3;
+      canvas.width = Math.round(W * scale);
+      canvas.height = Math.round(H * scale);
+      const c = canvas.getContext('2d');
+      c.scale(scale, scale);
+      c.imageSmoothingQuality = 'high';
+      const main = fixedLayout ? 'Georgia,serif' : FONT_CSS[v('s_font')] || 'Arial',
+        small = FONT_CSS[v('s_font_small')] || main;
+      let ink = dark ? '#ece9e7' : color ? '#201d26' : '#202224';
+      const accent = dark ? '#ffd05a' : color || info.red ? '#971826' : ink,
+        blue = dark ? '#eee' : color ? '#3262ad' : ink,
+        // The 7.3-inch dark page draws highs and alerts in white, not yellow.
+        hot = dark && !ed ? ink : accent;
+      const grey = !color && !info.red && (tile || info.target?.includes('_grey/'));
+      const mono = !color && !grey && !info.red && !info.short_panel;
+      function text(s, x, y, size, max, align = 'left', color = ink, font = main) {
+        if (rtl && (/^-\d/.test(s) || /^\d[^\u0590-\u05ff]*[a-z]/i.test(s))) s = '\u200e' + s;
+        c.fillStyle = color;
+        c.font = size + 'px ' + font;
+        c.textAlign = align;
+        c.textBaseline = 'middle';
+        c.direction = rtl ? 'rtl' : 'ltr';
+        c.fillText(s, x, y, max);
+      }
+      function textWidth(s, size, font = main) {
+        c.font = size + 'px ' + font;
+        return c.measureText(s).width;
+      }
+      // Cut to a width as the panel does, instead of squeezing the letters.
+      function fit(s, size, max, font = main) {
+        if (textWidth(s, size, font) <= max) return s;
+        while (s.length > 1 && textWidth(s + '..', size, font) > max) s = s.slice(0, -1);
+        return s.trim() + '..';
+      }
+      function rect(x, y, w, b, col = bg) {
+        c.fillStyle = col;
+        c.fillRect(x, y, w, b);
+      }
+      function path(points, color, width = 1, dash = []) {
+        c.beginPath();
+        c.setLineDash(dash);
+        c.strokeStyle = color;
+        c.lineWidth = width;
+        points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+        c.stroke();
+        c.setLineDash([]);
+      }
+      const bg = dark ? '#26242b' : '#d6d8d4';
+      const rainInk = color ? '#708493' : ink;
+      const data = wx.hours.slice(0, h);
       function graph(x, y, w, b, editorial = false) {
-        const n = editorial ? 8 : h,
-          step = editorial ? Math.floor(h / 8) : 1;
-        const a = Array.from({ length: n }, (_, i) => data[i * step]);
-        const dew = a.map(([t, d, p, s]) =>
-          curve === 'feels'
-            ? Math.round(35.74 + 0.6215 * t - 35.75 * s ** 0.16 + 0.4275 * t * s ** 0.16)
-            : d,
-        );
+        const step = editorial ? Math.floor(h / 8) : 1,
+          a = data.filter((_, i) => i % step === 0).slice(0, editorial ? 8 : h),
+          n = a.length;
+        const dew = a.map((r) => (curve === 'feels' ? r[4] : r[1]));
         const ts = a.map((r) => r[0]),
-          allT = curve === 'none' ? ts : ts.concat(dew);
+          allT = curve === 'none' ? ts : ts.concat(dew.filter((d) => d != null));
         const lo = Math.floor((Math.min(...allT) - 2) / 3) * 3,
           hi = Math.ceil((Math.max(...allT) + 3) / 3) * 3;
         const X = (i) => x + ((i + 0.5) * w) / n,
@@ -3482,8 +3560,9 @@ function setupPortal() {
           );
           c.globalAlpha = 1;
         }
+        const hourAt = (i) => (data[i] ? data[i][5] : (data[data.length - 1][5] + 1 + i - data.length) % 24);
         const clock = (i) => {
-          const t = (i + (rtl ? 13 : 15)) % 24;
+          const t = hourAt(i);
           return clock24 ? String(t).padStart(2, '0') : (t % 12 || 12) + (t < 12 ? 'am' : 'pm');
         };
         const stride = Math.ceil(n / 8);
@@ -3491,7 +3570,7 @@ function setupPortal() {
           for (let i = 0; i <= n; i += stride) {
             const xx = x + (i * w) / n;
             text(clock(i), xx, y + b + 11, 12, 39, 'center', ink, small);
-            if ((i + (rtl ? 13 : 15)) % 24 === 0)
+            if (hourAt(i) === 0)
               path(
                 [
                   [xx, y],
@@ -3504,7 +3583,7 @@ function setupPortal() {
           }
         if (curve !== 'none')
           path(
-            dew.map((t, i) => [X(i), Y(t)]),
+            dew.flatMap((t, i) => (t == null ? [] : [[X(i), Y(t)]])),
             blue,
             1.25,
             ed || !fastE6 ? [4, 3] : [],
@@ -3514,7 +3593,7 @@ function setupPortal() {
           accent,
           tile ? 2 : 1.45,
         );
-        a.forEach(([t, d, p, s], i) => {
+        a.forEach(([t, d, p, s, , , kind], i) => {
           const xx = X(i),
             yy = Y(t);
           if (editorial || i === ts.indexOf(Math.max(...ts)) || i === ts.indexOf(Math.min(...ts))) {
@@ -3541,39 +3620,53 @@ function setupPortal() {
           }
           if (editorial) {
             text(clock(i * step), xx, y - 39, 9, 32, 'center');
-            forecastIcon(xx, y - 20, 18, hourIcon(i * step, p), true);
-            text(p + '%', xx, y + b + 16, 10, 32, 'center', p ? blue : ink);
-            text(s + '', xx, y + b + 42, 10, 32, 'center');
-            text(d + '°', xx, y + b + 64, 10, 33, 'center', blue);
+            forecastIcon(xx, y - 20, 18, kind, true);
+            text((p ?? 0) + '%', xx, y + b + 16, 10, 32, 'center', p ? blue : ink);
+            text((s ?? '--') + '', xx, y + b + 42, 10, 32, 'center');
+            text(degree(d), xx, y + b + 64, 10, 33, 'center', blue);
           } else if (!tile && i % stride === Math.floor(stride / 2)) {
-            forecastIcon(xx, Math.max(y + 11, yy - 22), 18, hourIcon(i, p), true);
+            forecastIcon(xx, Math.max(y + 11, yy - 22), 18, kind, true);
           }
         });
       }
-      // Value, rating and badge color.
-      const chips = {
-        uvi: rtl ? ['7', 'גבוה', '#d6882e'] : ['1', 'Low', '#506955'],
-        air_quality: rtl ? ['51', 'טובה', '#506955'] : ['37', 'Good', '#506955'],
-        pollen: hasPollenKey && ['0', tr('Low', 'נמוך'), '#506955'],
+      // Value, rating and level.
+      const chips = { ...wx.chips, pollen: hasPollenKey && wx.chips.pollen };
+      // The rating as it fits in `max`: whole, its short form, or cut.
+      const wording = ([, words, , short], size, max) => {
+        c.font = size + 'px ' + main;
+        return c.measureText(words).width <= max * 1.15 ? words : fit(short || words, size, max);
       };
+      // The rating's box, wide enough for its words up to `max`.
+      function badge(rated, x, y, height, least, max) {
+        const words = wording(rated, 10, max - 4),
+          level = color ? rated[2] : 0,
+          w = Math.max(least, Math.min(max, c.measureText(words).width + 5));
+        if (level) rect(x, y - 6, w, height, RISK[level]);
+        text(words, x + w / 2, y, 10, w - 2, 'center', !level ? ink : level === 2 ? '#201d26' : '#fff');
+      }
       function reading(s, x, y, w, height) {
-        const k = s.value;
+        let k = s.value;
         if (!k) return;
+        // Without an indoor sensor the 4.26-inch tile shows outdoor humidity.
+        const swap = tile && k === 'indoor' && values.intemp === '--';
+        if (swap) k = 'humidity';
         const label =
           {
+            humidity: swap && tr('Humidity', 'לחות'),
             indoor: tr('Indoor', 'בבית'),
             sun: tr('Sunrise / set', 'זריחה ושקיעה'),
             pollen: t('Pollen'),
           }[k] || s.selectedOptions[0].text;
-        const value = k === 'pollen' && !hasPollenKey ? '—' : values[k] || '—';
+        const rated = chips[k];
+        const value = rated ? rated[0] : (k !== 'pollen' && values[k]) || '—';
         if (tile) {
           rect(x, y, w, height, color ? ink : '#00000012');
           if (color) rect(x + 1, y + 1, w - 2, height - 2, bg);
-          const good = k === 'air_quality';
-          if (color && good) rect(x, y + 63, w, height - 63, '#506955');
+          const level = color && k === 'air_quality' && rated?.[2];
+          if (level) rect(x, y + 63, w, height - 63, RISK[level]);
           text(label, x + w / 2, y + 16, 15, w - 6, 'center');
           text(
-            good ? (rtl ? '51' : '37') : k === 'indoor' ? values.intemp : value,
+            k === 'indoor' ? values.intemp : value,
             x + w / 2,
             y + 49,
             23,
@@ -3581,46 +3674,36 @@ function setupPortal() {
             'center',
           );
           text(
-            {
-              wind: tr('E · gusts 17', 'משבים 19'),
-              air_quality: tr('Good', 'טובה'),
-              indoor: tr('46% humidity', '46% לחות'),
-              uvi: tr('Low', 'גבוה'),
-            }[k] || '',
+            rated ? wording(rated, 12, w - 6) : wx.subs[k] || '',
             x + w / 2,
             y + 77,
             12,
             w - 6,
             'center',
-            color && good ? bg : ink,
+            level ? (level === 2 ? '#201d26' : bg) : ink,
           );
           return;
         }
         if (ed) {
           text(label, x, y + 6, 10, w - 3);
-          const badge = k !== 'pollen' && chips[k],
-            yy = y + height * 0.66;
-          text(badge ? badge[0] : value, x, yy, 13, w - 3);
-          if (badge) {
-            rect(x + 20, yy - 6, 29, 12, badge[2]);
-            text(badge[1], x + 34, yy, 10, 28, 'center', '#fff');
-          }
+          const yy = y + height * 0.66,
+            xx = value.length > 2 ? 8 + textWidth(value, 13) : 20;
+          text(value, x, yy, 13, w - 3);
+          if (rated) badge(rated, x + xx, yy, 12, 29, w - xx - 3);
           return;
         }
         const z = rows === 6 ? 30 : 35;
         widgetIcon(k === 'air_quality' ? 'aqi' : k, x + z / 2, y + height / 2, z - 2);
         text(label, x + z + 5, y + height * 0.24, rows === 6 ? 10.5 : 12, 72, 'left', ink, small);
-        const chip = color && chips[k];
         const yy = y + height * 0.69;
-        text(chip ? chip[0] : value, x + z + 5, yy, rows === 6 ? 16 : 18, 74);
-        if (chip) {
-          const xx = x + z + (chip[0].length === 1 ? 20 : 31);
-          rect(xx, yy - 6, 31, 13, chip[2]);
-          text(chip[1], xx + 15.5, yy, 10, 29, 'center', '#fff');
+        text(value, x + z + 5, yy, rows === 6 ? 16 : 18, 74);
+        if (rated) {
+          const xx = value.length > 2 ? z + 12 + textWidth(value, rows === 6 ? 16 : 18) : z + 9 + 11 * value.length;
+          badge(rated, x + xx, yy, 13, 31, Math.max(24, w - xx - 4));
         }
       }
       // Vector artwork keeps the compressed page small enough to ship with OTA.
-      function outlineWeather(x, y, size, rain, sun) {
+      function outlineWeather(x, y, size, rain, sun, snow) {
         c.save();
         c.translate(x, y);
         c.scale(size / 32, size / 32);
@@ -3667,7 +3750,15 @@ function setupPortal() {
               blue,
               2,
             );
+        if (snow) for (let j = -1; j <= 1; j++) flake(j * 6, 13, 2.2, blue, 1);
         c.restore();
+      }
+      function flake(x, y, r, col, width) {
+        for (let j = 0; j < 3; j++) {
+          const dx = r * Math.cos((j * Math.PI) / 3 + 0.5),
+            dy = r * Math.sin((j * Math.PI) / 3 + 0.5);
+          path([[x - dx, y - dy], [x + dx, y + dy]], col, width);
+        }
       }
       function widgetIcon(key, x, y, width) {
         c.save();
@@ -3699,7 +3790,15 @@ function setupPortal() {
           c.beginPath();
           c.arc(0, 0, 16, 0, Math.PI * 2);
           c.fill();
-          if (rtl) dot(-5, 0, 12, ink);
+          // Shade what is not lit: half the disk, and the curved edge.
+          const f = wx.moon[0],
+            wane = f > 0.5;
+          c.beginPath();
+          c.arc(0, 0, 16.5, Math.PI / 2, (Math.PI * 3) / 2, wane);
+          c.ellipse(0, 0, 16.5 * Math.abs(Math.cos(2 * Math.PI * f)), 16.5, 0, -Math.PI / 2, Math.PI / 2,
+            wane === Math.cos(2 * Math.PI * f) > 0);
+          c.fillStyle = ink;
+          c.fill();
         } else if (key === 'visibility') {
           shape('M-18 0Q0 -23 18 0Q0 23 -18 0Z', gray);
           dot(0, 0, 6, color ? blue : ink);
@@ -3776,6 +3875,7 @@ function setupPortal() {
       // The browser approximates the visible ink colors without a halftone pattern.
       function forecastIcon(x, y, w, kind, hourly = false) {
         const rain = kind === 'rain',
+          snow = kind === 'snow',
           clear = kind === 'clear',
           night = kind === 'night',
           cloudy = kind === 'cloud';
@@ -3812,7 +3912,7 @@ function setupPortal() {
             c.restore();
             return;
           }
-          outlineWeather(x, y, w, rain, !cloudy && !rain);
+          outlineWeather(x, y, w, rain, !cloudy && !rain && !snow, snow);
           return;
         }
 
@@ -3837,7 +3937,7 @@ function setupPortal() {
           c.arc(0, 0, 37, -1.5, 1.5, true);
           c.bezierCurveTo(-27, 27, -25, -21, 2, -37);
           c.fill();
-        } else if (!cloudy && !rain) {
+        } else if (!cloudy && !rain && !snow) {
           const sx = clear ? 0 : 15,
             sy = clear ? 0 : -13,
             r = clear ? 43 : 34;
@@ -3847,7 +3947,7 @@ function setupPortal() {
           disk(sx, sy, r, gradient);
         }
         if (!clear && !night) {
-          c.translate(cloudy || rain ? 0 : -7, rain ? -2 : cloudy ? 3 : 14);
+          c.translate(cloudy || rain || snow ? 0 : -7, rain || snow ? -2 : cloudy ? 3 : 14);
           c.scale(cloudy ? 1 : 0.91, cloudy ? 1 : 0.91);
           c.beginPath();
           c.moveTo(-26, 27);
@@ -3863,70 +3963,68 @@ function setupPortal() {
             c.stroke();
           }
           if (rain) for (let i = -1; i <= 1; i++) disk(i * 24, 42 + (i ? 0 : 10), 6, '#3262ad');
+          if (snow) for (let i = -1; i <= 1; i++) flake(i * 24, 40 + (i ? 0 : 5), 8, dark ? '#fff' : '#3262ad', 4);
         }
 
         c.restore();
       }
-      const weekday = rtl
-        ? ['שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת', 'ראשון']
-        : ['Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue'];
-      const lows = rtl ? [19, 20, 21, 18, 19, 20, 19] : [47, 54, 49, 44, 50, 43, 41],
-        highs = rtl ? [27, 28, 26, 23, 25, 27, 27] : [50, 60, 58, 55, 56, 58, 52];
-      const weekIcons = rtl
-        ? ['partly', 'clear', 'cloud', 'rain', 'clear', 'partly', 'clear']
-        : ['partly', 'rain', 'rain', 'partly', 'clear', 'rain', 'clear'];
-      const wet = (i) => weekIcons[i] === 'rain';
-      function hourIcon(i, p) {
-        const t = ((rtl ? 13 : 15) + i) % 24;
-        if (p >= 45) return 'rain';
-        if (t >= (rtl ? 19 : 17) || t < 7) return rtl ? 'night' : 'cloud';
-        return rtl && t >= 8 && t < 13 ? 'clear' : 'partly';
-      }
-      const date = tr('Wednesday, November 25', 'יום שני, 5 באוקטובר');
-      const time = clock24 ? (rtl ? '13:30' : '15:30') : rtl ? '1:30pm' : '3:30pm';
-      const updated = tr('Updated ', 'עודכן ') + time + '   ▰  95% · ' + tr('37d', '37 ימים');
+      const week7 = wx.days.slice(0, days),
+        known = week7.filter(Boolean),
+        alerts = wx.alerts;
+      const time = moment(wx.time),
+        battery = wx.battery == null ? '' : wx.battery + '%',
+        left = wx.days_left == null ? '' : wx.days_left + tr('d', ' ימים');
+      const updated =
+        tr('Updated ', 'עודכן ') + time + (battery && '   ▰  ' + battery + (left && ' · ' + left));
+      const heading = wx.date;
+      const until = ([, end, day]) =>
+        end == null ? '' : tr(' until ', ' עד ') + (day ? day + ' ' : '') + clockText(end, clock24 || !!day, true);
       function conditions(x, y) {
-        forecastIcon(x + 57, y + (rtl ? 42 : 44), color ? (rtl ? 96 : 86) : 77, 'partly');
-        text(rtl ? '27' : '42', x + 181, y + 37, 66, 97, 'center');
-        text(rtl ? '\u200e°C' : '°F', x + 221, y + 19, 22, 34, 'left');
-        text(tr('Feels Like 35°', 'מרגיש כמו 27°'), x + 194, y + 76, 18, 124, 'center');
-        text(rtl ? '\u200e27° / 19°' : 'H 50°   L 47°', x + 57, y + 95, 15, 109, 'center');
-        text(tr('Mostly cloudy', 'מעונן חלקית'), x + 194, y + 95, 16, 128, 'center');
+        forecastIcon(x + 57, y + (rtl ? 42 : 44) - (now.icon === 'snow' ? 8 : 0), color ? (rtl ? 96 : 86) : 77, now.icon);
+        text(now.t + '', x + 181, y + 37, 66, 97, 'center');
+        text((rtl ? '\u200e' : '') + now.unit, x + 221, y + 19, 22, 34, 'left');
+        text(now.feels, x + 194, y + 76, 18, 124, 'center');
+        text(
+          rtl ? '\u200e' + now.hi + ' / ' + now.lo : 'H ' + now.hi + '   L ' + now.lo,
+          x + 57, y + 95, 15, 109, 'center',
+        );
+        text(fit(now.text, 16, 150), x + 194, y + 95, 16, 128, 'center');
       }
       function week() {
-        const wx = portrait ? 12 : 347,
+        const left0 = portrait ? 12 : 347,
           wy = portrait ? 335 : 145,
-          ww = W - wx - 12,
+          ww = W - left0 - 12,
           rh = (portrait ? 164 : 262) / days;
-        const coldest = Math.min(...lows),
-          unit = (ww * 0.29) / (Math.max(...highs) - coldest);
-        text('This week', wx, wy, 14, 120);
+        const coldest = Math.min(...known.map((d) => d[2] ?? d[1])),
+          unit = (ww * 0.29) / Math.max(1, Math.max(...known.map((d) => d[1])) - coldest);
+        text('This week', left0, wy, 14, 120);
         for (let i = 0; i < days; i++) {
+          if (!wx.days[i]) continue;
+          const [name, high, low, chance, , kind] = wx.days[i];
           const y = wy + 12 + rh * (i + 0.5);
           path(
             [
-              [wx, y - rh / 2],
+              [left0, y - rh / 2],
               [W - 12, y - rh / 2],
             ],
             '#888',
             0.5,
             [1, 2],
           );
-          text(i ? weekday[i] : 'Today', wx, y, 12, ww * 0.17);
-          forecastIcon(wx + ww * 0.24, y - 1, Math.min(rh * 0.72, 25), weekIcons[i]);
-          text(lows[i] + '°', wx + ww * 0.39, y, 11, 28, 'right', blue);
-          const x = wx + ww * 0.43;
+          text(i ? name : 'Today', left0, y, 12, ww * 0.17);
+          forecastIcon(left0 + ww * 0.24, y - 1, Math.min(rh * 0.72, 25), kind);
+          text(degree(low), left0 + ww * 0.39, y, 11, 28, 'right', blue);
+          const x = left0 + ww * 0.43;
           rect(x, y - 2, ww * 0.29, 4, '#8886');
-          const bar = x + (lows[i] - coldest) * unit,
-            span = (highs[i] - lows[i]) * unit;
+          const bar = x + ((low ?? high) - coldest) * unit,
+            span = (high - (low ?? high)) * unit;
           const range = c.createLinearGradient(bar, 0, bar + span, 0);
           range.addColorStop(0, '#3262ad');
           range.addColorStop(0.6, '#f9c137');
           range.addColorStop(1, '#c13b29');
           rect(bar, y - 2, span, 4, range);
-          text(highs[i] + '°', wx + ww * 0.76, y, 11, 33, 'left', accent);
-          if (wet(i))
-            text(rtl ? '60%' : ['', '100%', '53%', '', '', '71%'][i], W - 12, y, 11, 45, 'right', blue);
+          text(degree(high), left0 + ww * 0.76, y, 11, 33, 'left', accent);
+          if (chance >= 20) text(chance + '%', W - 12, y, 11, 45, 'right', blue);
         }
       }
       rect(0, 0, W, H);
@@ -3940,9 +4038,9 @@ function setupPortal() {
         rect(0, 0, W, 130, sky);
         conditions(9, 8);
         text(city, W - 12, 22, 26, W - 290, 'right');
-        text(date, W - 12, 47, 14, W - 290, 'right');
+        text(heading, W - 12, 47, 14, W - 290, 'right');
         if (!portrait) {
-          text('6:53am   ☀   4:31pm', 349, 75, 14, 134, 'center');
+          text(values.sunrise + '   ☀   ' + values.sunset, 349, 75, 14, 134, 'center');
           path(
             Array.from({ length: 33 }, (_, i) => [
               293 + i * 3.5,
@@ -3951,13 +4049,15 @@ function setupPortal() {
             '#bd7026',
             1,
           );
-          forecastIcon(404, 60, 16, 'clear');
-          text('98% Waxing gibbous', 349, 102, 12, 134, 'center');
+          const up = (wx.time - now.sunrise) / (now.sunset - now.sunrise);
+          if (up >= 0 && up <= 1)
+            forecastIcon(293 + 112 * up, 62 - 44 * Math.sin(Math.PI * up), 16, 'clear');
+          text(values.moon_phase + ' ' + wx.moon[1], 349, 102, 12, 134, 'center');
         }
-        rect(W - 166, 63, 154, 23, '#a11927');
-        text('High wind warning', W - 89, 75, 12, 147, 'center', '#fff');
-        rect(W - 166, 89, 154, 23, '#a11927');
-        text('Coastal flood warning', W - 89, 101, 12, 147, 'center', '#fff');
+        alerts.slice(0, 2).forEach(([name, , , level], i) => {
+          rect(W - 166, 63 + i * 26, 154, 23, level === 3 ? '#a11927' : level === 2 ? '#a8621c' : '#5d6670');
+          text(fit(name, 12, 147), W - 89, 75 + i * 26, 12, 147, 'center', '#fff');
+        });
         ink = bodyInk;
         text(updated, W - 12, H - 9, 11, 250, 'right');
         week();
@@ -3979,7 +4079,7 @@ function setupPortal() {
         );
         graph(gx, gy, gw, gb, true);
         text('Rain %', 7, gy + gb + 15, 10, 41);
-        text('Wind mph', 7, gy + gb + 42, 10, 41);
+        text('Wind ' + wx.wind_unit, 7, gy + gb + 42, 10, 41);
         text('Dew pt', 7, gy + gb + 64, 10, 41);
         slots.forEach((s, i) =>
           reading(
@@ -3993,18 +4093,18 @@ function setupPortal() {
       } else if (tile) {
         rect(0, 0, W, 60, ink);
         text(city, 10, 20, 24, 230, 'left', bg);
-        text(date, W - 8, color ? 10 : 17, 16, 250, 'right', bg);
+        text(heading, W - 8, color ? 10 : 17, 16, 250, 'right', bg);
         text(updated, W - 8, color ? 25 : 40, color ? 11 : 13, 260, 'right', bg);
-        if (color) rect(0, 34, W, 25, '#971826');
-        text(
-          tr('⚠  High wind warning (+2)', 'אזהרה מפני רוחות חזקות'),
-          12,
-          45,
-          14,
-          215,
-          'left',
-          bg,
-        );
+        if (color && alerts.length) rect(0, 34, W, 25, '#971826');
+        if (alerts.length || wx.no_alert_data) {
+          const more = alerts.length > 1 ? ' (+' + (alerts.length - 1) + ')' : '';
+          text(
+            alerts.length
+              ? '⚠  ' + fit(alerts[0][0], 14, 250 - more.length * 7) + more
+              : tr('Alerts unavailable', 'אין מידע על התרעות'),
+            12, 45, 14, 285, 'left', bg,
+          );
+        }
         conditions(8, 64);
         slots.forEach((s, i) => reading(s, 302 + i * 99, 66, 94, 96));
         text(
@@ -4019,33 +4119,36 @@ function setupPortal() {
         graph(43, 198, 515, 79);
         for (let i = 0; i < 5; i++) {
           const x = 120 * i,
-            j = i + 1;
+            day = wx.days[i + 1];
           rect(x, 302, 120, 58, i % 2 ? bg : '#0001');
-          forecastIcon(x + 24, 328, 33, weekIcons[j]);
-          text(weekday[j], x + 48, 317, 16, 62);
-          text(highs[j] + '°', x + 48, 337, 13, 28, 'left', accent);
+          if (!day) continue;
+          const [name, high, low, chance, , kind] = day;
+          forecastIcon(x + 24, 328, 33, kind);
+          text(name, x + 48, 317, 16, 62);
+          text(degree(high), x + 48, 337, 13, 28, 'left', accent);
           text('/', x + 76, 337, 13, 6);
-          text(lows[j] + '°', x + 84, 337, 13, 29, 'left', blue);
-          if (wet(j))
-            text(rtl ? '60%' : ['', '100%', '53%', '', '', '71%'][j], x + 48, 352, 10, 60);
+          text(degree(low), x + 84, 337, 13, 29, 'left', blue);
+          if (chance >= 20) text(chance + '%', x + 48, 352, 10, 60);
         }
       } else {
         if (mono && !rtl) {
           text(city, 594, 12, 20, 185, 'right');
-          text(date, 594, 32, 15, 204, 'right');
-          text('⚠  High wind warning', 154, 12, 15, 208);
-          text('⚠  Coastal flood watch', 154, 32, 15, 208);
+          text(heading, 594, 32, 15, 204, 'right');
+          alerts.slice(0, 2).forEach((a, i) =>
+            text(fit('⚠  ' + a[0], 15, 208), 154, alerts.length > 1 ? 12 + i * 20 : 22, 15, 208));
           text(updated, 594, 352, 12, 225, 'right');
         } else {
           text(city, rtl ? 592 : 6, 12, 18, 161, rtl ? 'right' : 'left');
-          text(date, 300, 12, 17, 203, 'center');
+          text(heading, 300, 12, 17, 203, 'center');
           if (rtl) {
-            rect(6, 3, 88, 19, ink);
-            rect(7, 4, 86, 17, bg);
-            text('37 ימים', 27, 13, 11, 36, 'center');
-            text('95%', 62, 13, 11, 27, 'center');
-            rect(77, 9, 12, 8, ink);
-            rect(89, 11, 2, 4, ink);
+            if (battery) {
+              rect(6, 3, 88, 19, ink);
+              rect(7, 4, 86, 17, bg);
+              text(left, 27, 13, 11, 36, 'center');
+              text(battery, 62, 13, 11, 27, 'center');
+              rect(77, 9, 12, 8, ink);
+              rect(89, 11, 2, 4, ink);
+            }
             text('עודכן ב־' + time, 100, 13, 12, 92);
           } else text(updated, 594, 12, 12, 193, 'right');
           path(
@@ -4056,43 +4159,54 @@ function setupPortal() {
             ink,
             0.9,
           );
-          if (!rtl) {
+          if (alerts.length) {
             rect(0, 26, 600, 19, '#8882');
-            rect(0, 26, 74, 19, dark ? ink : info.red || color ? '#971826' : ink);
-            text('3 alerts', 37, 36, 12, 65, 'center', bg);
+            rect(rtl ? 526 : 0, 26, 74, 19, dark ? ink : info.red || color ? '#971826' : ink);
+            const n = alerts.length;
             text(
-              'High wind warning until 10pm    |    Coastal flood warning until 6pm',
-              82,
-              36,
-              12,
-              510,
-              'left',
-              hot,
+              rtl ? (n === 1 ? 'אזהרה' : 'אזהרות') : n + (n === 1 ? ' alert' : ' alerts'),
+              rtl ? 563 : 37, 36, 12, 65, 'center', bg,
             );
-          }
+            // As many as fit, then how many are left out.
+            const bar = '    |    ';
+            let line = '',
+              shown = 0;
+            c.font = '12px ' + main;
+            for (const a of alerts) {
+              const next = line + (line && bar) + a[0] + until(a);
+              if (line && c.measureText(next).width > (shown + 1 < n ? 470 : 505)) break;
+              line = line ? next : fit(a[0], 12, 470 - c.measureText(until(a)).width) + until(a);
+              shown++;
+            }
+            text(line, rtl ? 518 : 82, 36, 12, 510, rtl ? 'right' : 'left', hot);
+            if (shown < n) text('+' + (n - shown), rtl ? 6 : 594, 36, 12, 30, rtl ? 'left' : 'right');
+          } else if (wx.no_alert_data)
+            text(tr('Alerts unavailable', 'אין מידע על התרעות'), 300, 36, 12, 300, 'center', hot);
         }
-        const start = rtl ? 32 : 44,
+        const start = alerts.length || wx.no_alert_data || (mono && !rtl) ? 44 : 32,
           first = days === 5 ? 298 : 279,
           col = (600 - first) / days;
         if (mono && !rtl) {
-          forecastIcon(66, 65, 99, 'partly');
-          text('42°F', 201, 79, 60, 135, 'center');
-          text('H 50°   L 47°', 68, 118, 15, 120, 'center');
-          text('Feels Like 35°', 201, 118, 16, 135, 'center');
+          forecastIcon(66, now.icon === 'snow' ? 56 : 65, 99, now.icon);
+          text(now.t + now.unit, 201, 79, 60, 135, 'center');
+          text('H ' + now.hi + '   L ' + now.lo, 68, 118, 15, 120, 'center');
+          text(now.feels, 201, 118, 16, 135, 'center');
         } else conditions(1, start);
         for (let i = 0; i < days; i++) {
           const cx = rtl ? 600 - (i + 0.5) * col : first + (i + 0.5) * col;
           if (grey && i % 2) rect(cx - col / 2, start, col, 148 - start, '#8882');
-          text(weekday[i], cx, start + 14, 17, col - 4, 'center');
-          forecastIcon(cx, start + 46, days === 5 ? 41 : 32, weekIcons[i]);
+          if (!wx.days[i]) continue;
+          const [name, high, low, , fall, kind] = wx.days[i];
+          text(name, cx, start + 14, 17, col - 4, 'center');
+          forecastIcon(cx, start + 46, days === 5 ? 41 : 32, kind);
           if (color) {
             const size = days === 5 ? 13 : 11;
-            text(highs[i] + '°', cx - 3, start + 83, size, col / 2 - 4, 'right', hot, small);
+            text(degree(high), cx - 3, start + 83, size, col / 2 - 4, 'right', hot, small);
             text('|', cx, start + 83, size, 4, 'center', ink, small);
-            text(lows[i] + '°', cx + 3, start + 83, size, col / 2 - 4, 'left', blue, small);
+            text(degree(low), cx + 3, start + 83, size, col / 2 - 4, 'left', blue, small);
           } else
             text(
-              '\u200e' + highs[i] + '° | ' + lows[i] + '°',
+              '\u200e' + degree(high) + ' | ' + degree(low),
               cx,
               start + 83,
               days === 5 ? 13 : 11,
@@ -4101,17 +4215,7 @@ function setupPortal() {
               ink,
               small,
             );
-          if (wet(i))
-            text(
-              rtl ? '2 מ״מ' : ['', '1.7 in', '0.1 in', '', '', '0.4 in'][i],
-              cx,
-              start + 97,
-              10,
-              col - 3,
-              'center',
-              blue,
-              small,
-            );
+          if (fall) text(fall, cx, start + 97, 10, col - 3, 'center', blue, small);
         }
         path(
           [
@@ -4132,7 +4236,7 @@ function setupPortal() {
           text(tr('┄ Dew point', '┄ נקודת טל'), 429, 155, 10, 72, 'left', blue, small);
         text(tr('■  Precip %', '■ משקעים'), 507, 155, 10, 68, 'left', ink, small);
         graph(264, 165, 300, 159);
-        const peak = Math.max(...data.map((r) => r[2]));
+        const peak = Math.max(...data.map((r) => r[2] ?? 0));
         if (!mono || rtl)
           text(
             tr(

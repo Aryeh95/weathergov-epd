@@ -1023,6 +1023,7 @@ void setup()
       Serial.println("Double reset detected, starting configuration portal.");
 #endif
     }
+    wakeDiag.batteryMv = static_cast<uint16_t>(batteryVoltage);
     runConfigPortal(unconfigured,
                     batteryVoltage >= 1000 && batteryVoltage <= LOW_BATTERY_VOLTAGE);
   }

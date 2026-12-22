@@ -34,6 +34,7 @@
 #include "config.h"
 #include "ota_target.h"
 #include "portal.h"
+#include "preview_weather.h"
 #include "renderer.h"
 #include "settings.h"
 #include "build_rev.h"
@@ -384,6 +385,24 @@ static void handleGetInfo()
   server.send(200, "application/json", out);
 } // end handleGetInfo
 
+/* The weather the screen last showed, for the page's preview; {} if none.
+ */
+static void handleGetWeather()
+{
+  lastActivity = millis();
+  if (!checkPortalHeader())
+  {
+    return;
+  }
+  JsonDocument doc;
+  doc.to<JsonObject>();
+  previewWeatherToJson(doc);
+  String out;
+  serializeJson(doc, out);
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", out);
+} // end handleGetWeather
+
 /* Reports nearby WiFi networks so the page can offer a picker instead of a
  * typed SSID. The scan runs asynchronously: the first call starts it and
  * returns {"status":"scanning"}; the page polls until the results arrive.
@@ -692,6 +711,7 @@ void runConfigPortal(bool forceAp, bool lowBattery)
   server.on("/config", HTTP_POST, handlePostConfig);
   server.on("/info", HTTP_GET, handleGetInfo);
   server.on("/scan", HTTP_GET, handleScan);
+  server.on("/weather", HTTP_GET, handleGetWeather);
   // Resume normal operation without saving a configuration or writing LittleFS.
   server.on("/exit", HTTP_POST, []() {
     if (!checkPortalHeader()) return;

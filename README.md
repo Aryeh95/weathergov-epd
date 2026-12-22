@@ -337,7 +337,7 @@ What the portal offers:
   - **Weather sources** for the weather.gov contact, AirNow and Google keys, local relay and data providers.
   - **Widgets** for five or six rows of readings. Selecting a widget already in use swaps the two positions. The 7.09" panel has eight readings and the tile layout has three home tiles. To select **Pollen**, enter a Google key with the Pollen API enabled under **Weather sources**. Removing the key keeps your widget placement.
 
-The page loads the device's saved settings. The browser draws an approximate preview with sample weather and available fonts. Tap the preview to enlarge it. Changes stay in the browser until **Save & Restart**. **Discard** returns to the settings loaded when the page opened. With no pending changes, **Exit & restart** resumes normal operation without writing the settings. The countdown estimates the time left since the last device request. Editing locally does not reset it.
+The page loads the device's saved settings. The browser draws an approximate preview with available fonts. It uses the weather, alerts and readings the device last showed, and says when they are from. Before the first forecast, it draws sample weather. A new location or source shows after you save. Tap the preview to enlarge it. Changes stay in the browser until **Save & Restart**. **Discard** returns to the settings loaded when the page opened. With no pending changes, **Exit & restart** resumes normal operation without writing the settings. The countdown estimates the time left since the last device request. Editing locally does not reset it.
 
 **Device tools** includes the following options.
 

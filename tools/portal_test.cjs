@@ -10,7 +10,8 @@ const fixtures = JSON.parse(
       `
 from tools import portal_preview as pp
 import json, re
-result = {"scan": pp.SCAN, "browser": pp.browser()}
+result = {"scan": pp.SCAN, "browser": pp.browser(),
+          "weather": {"en": pp.weather(), "he": pp.weather("he_IL")}}
 for key in [*pp.BOARDS, "he", "he-709", "he-ee04", "he-bw", "he-red"]:
     hebrew = key.startswith("he")
     locale = "he_IL" if hebrew else "en_US"
@@ -41,6 +42,8 @@ print(json.dumps(result))
       errors.push(e.message);
     });
     let exits = 0;
+    // What the device last showed; nothing, at first.
+    let weather = {};
     const online = [];
     const testProfile = fixtures.ee04.profile;
     const sample = {size: 7, signature: 'A'.repeat(96)};
@@ -85,6 +88,11 @@ print(json.dumps(result))
       if (p === '/info') return route.fulfill({ json: fixtures[key] });
       if (p === '/config')
         return route.fulfill({ body: fixtures[key].raw, contentType: 'application/json' });
+      if (p === '/weather') {
+        assert.equal(req.headers()['x-requested-with'], 'WeatherEPD');
+        if (weather === null) return route.fulfill({ status: 500, body: 'failed' });
+        return route.fulfill({ json: weather });
+      }
       if (p === '/scan') return route.fulfill({ json: fixtures.scan });
       return route.abort();
     });
@@ -224,6 +232,8 @@ print(json.dumps(result))
       await page.goto('http://weather.local/');
       await page.waitForSelector('#exit');
       await page.locator('#nav button[value=display]').click();
+      if (weather?.hours)
+        await page.waitForFunction(() => !/Sample|דוגמה/.test(el('previewNote').textContent));
       return page.evaluate(async (dark) => {
         const texts = [], rects = [];
         const proto = CanvasRenderingContext2D.prototype;
@@ -268,14 +278,14 @@ print(json.dumps(result))
       assert(contrast(label.color, badge.color) >= 4.5, board + ' alert badge contrast');
       if (dark) {
         const white = texts.find((t) => t.s === 'Wed').color;
-        for (const s of ['High wind warning until 10pm    |    Coastal flood warning until 6pm', '60°'])
+        for (const s of ['High wind warning until 10pm    |    Coastal flood warning until 6pm    |    Wind advisory until 6pm', '60°'])
           assert.equal(texts.find((t) => t.s === s).color, white, s + ' in the dark');
       }
     }
     // The plain black and white panel has its own heading, and no greys
     // behind the days.
     const plain = await drawing('bw');
-    assert(plain.texts.some((t) => t.s.includes('Coastal flood watch')));
+    assert(plain.texts.some((t) => t.s.includes('Coastal flood warning')));
     assert(!plain.texts.some((t) => t.s === '3 alerts'));
     const shaded = (r) => /^rgba\(136, 136, 136, 0\.13/.test(r.color) && r.h > 90;
     assert(!plain.rects.some(shaded));
@@ -305,6 +315,70 @@ print(json.dumps(result))
       });
     }
     console.log('drawing ok');
+
+    // The weather the device last showed, in place of the sample.
+    const copy = (w) => JSON.parse(JSON.stringify(w));
+    const real = fixtures.weather;
+    const note = () => page.textContent('#previewNote');
+    const has = (drawn, s, board) =>
+      assert(drawn.texts.some((t) => t.s.replaceAll('\u200e', '').includes(s)), board + ' lacks ' + s);
+    for (const board of ['e1002', 'ee04', 'bw', 'red', '709', '426']) {
+      weather = real.en;
+      const drawn = await drawing(board);
+      for (const s of ['42', 'Feels Like 35°', 'Wed, November 25', 'High Wind Warning', '92%'])
+        has(drawn, s, board);
+      // none of the sample's
+      assert(!drawn.texts.some((t) => /Coastal flood warning|Waxing/.test(t.s)), board);
+      assert.match(await note(), /^Your weather from .*3:30pm/);
+      assert.doesNotMatch(await note(), /Save to load/);
+      // No alerts, sun times, indoor sensor or battery; a day missing.
+      weather = copy(real.en);
+      weather.alerts = [];
+      delete weather.battery;
+      delete weather.days_left;
+      Object.assign(weather.now, { t: -12, sunrise: null, sunset: null, icon: 'snow',
+        text: 'Thunderstorms with heavy freezing drizzle' });
+      Object.assign(weather.values, { intemp: '--', inhumidity: '--', pressure: '--' });
+      weather.chips = { air_quality: ['142', 'Unhealthy for Sensitive Groups', 3, 'USG'] };
+      weather.hours = weather.hours.slice(0, 20)
+        .map((x, i) => [x[0] - 60, i % 3 ? null : x[1], null, null, null, x[5], 'snow']);
+      weather.days[4] = null;
+      weather.days[2][2] = null;
+      const bare = await drawing(board);
+      has(bare, '-12', board);
+      if (board !== '709') has(bare, 'USG', board);
+      assert(!bare.texts.some((t) => /alert|⚠|Warning|NaN|undefined|null|Infinity/.test(t.s)), board);
+    }
+    for (const board of ['he', 'he-ee04', 'he-bw', 'he-red', 'he-709']) {
+      weather = copy(real.he);
+      weather.alerts = [['שיטפונות', 1080, '', 3]];
+      const drawn = await drawing(board);
+      for (const s of ['מרגיש כמו 27°', 'שיטפונות', 'כ"ד תשרי']) has(drawn, s, board);
+      assert.match(await note(), /^הנתונים שלך/);
+    }
+    // More alerts than fit are counted, and a long one is cut.
+    weather = copy(real.en);
+    weather.alerts = [['Extreme Cold Warning For Every County In The Whole Region And Beyond It Until Further Notice', 540, 'Thu', 3],
+      ['Winter Storm Watch', null, '', 2], ['Wind Advisory', 1080, '', 1]];
+    const many = await drawing('e1002');
+    for (const s of ['3 alerts', '..', '+2']) has(many, s, 'e1002');
+    // Another place's weather comes only after a save.
+    weather = real.en;
+    await drawing('e1002');
+    await page.evaluate(() => {
+      el('l_lat').value = '10.5';
+      el('l_lat').dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await page.waitForFunction(() => /Save to load/.test(el('previewNote').textContent));
+    await page.click('#discard');
+    await page.waitForFunction(() => !/Save to load/.test(el('previewNote').textContent));
+    // No forecast yet, or no answer: the sample.
+    for (weather of [{}, null]) {
+      has(await drawing('e1002'), 'High wind warning', 'sample');
+      assert.match(await note(), /^Sample weather/);
+    }
+    weather = {};
+    console.log('weather ok');
     key = 'ee04';
     posts = [];
     await page.goto('http://weather.local/');
