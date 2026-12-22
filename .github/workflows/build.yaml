@@ -47,6 +47,14 @@ jobs:
           g++ $CXXFLAGS -D LOCALE=pl_PL -I. -I../../platformio/include -I../../platformio/lib/esp32-weather-epd-assets \
             rtl_test.cpp ../../platformio/src/rtl.cpp -o rtl_test_pl
           ./rtl_test_pl
+      - name: Indoor sensor detection
+        working-directory: tools/sensor_test
+        run: |
+          for sensor in SENSOR_AUTO SENSOR_BME280; do
+            g++ $CXXFLAGS -D $sensor -iquote . -I. -I../../platformio/include \
+              sensor_test.cpp ../../platformio/src/indoor_sensor.cpp -o sensor_test
+            ./sensor_test
+          done
       - name: Firmware target scanner
         working-directory: tools/ota_target_test
         run: |

@@ -4,11 +4,14 @@ import fs from 'node:fs';
 import { createHash, generateKeyPairSync, createPublicKey, sign, verify } from 'node:crypto';
 import assert from 'node:assert/strict';
 
+// `also`: profiles of earlier releases that this image replaces. A device
+// asks for its own profile and verifies the signature over that name, so the
+// image is signed, listed and mirrored under each of them too.
 const matrix = [];
-function add(env, panel, lang, slot, sensor='sht4x', flags='') {
+function add(env, panel, lang, slot, sensor='sht4x', flags='', also=[]) {
   const profile = [env, panel, lang, sensor].join('-');
   if (lang === 'he_IL' && !env.endsWith('_he')) flags += ' -D LOCALE=he_IL';
-  matrix.push({env, panel, profile, slot, flags: flags.trim()});
+  matrix.push({env, panel, profile, slot, flags: flags.trim(), also});
 }
 for (const lang of ['en_US','he_IL']) {
   // 7.5-inch Seeed panels are always four-grey. Keep the legacy environments
@@ -22,11 +25,12 @@ for (const lang of ['en_US','he_IL']) {
   add('seeed_xiao_ee05_classic','DISP_BW_V2',lang,0x600000);
 }
 for (const panel of ['DISP_BW_V2','DISP_3C_B']) {
-  for (const sensor of ['bme280','sht4x','bme680','none']) {
-    add('dfrobot_firebeetle2_esp32e',panel,'en_US',0x1e0000,sensor,
-      '-D '+panel+' -D SENSOR_'+sensor.toUpperCase());
-  }
+  const env = 'dfrobot_firebeetle2_esp32e';
+  add(env,panel,'en_US',0x1e0000,'auto','-D '+panel+' -D SENSOR_AUTO',
+    ['bme280','sht4x','bme680','none'].map(s=>[env,panel,'en_US',s].join('-')));
 }
+// Every profile a release may list: the images built and the names they replace.
+const listed = [...matrix, ...matrix.flatMap(row=>row.also.map(profile=>({...row,profile})))];
 const pub = createPublicKey({format:'der',type:'spki',
   key:Buffer.from(fs.readFileSync('tools/release/public.der.b64','utf8').trim(),'base64')});
 const sha = data => createHash('sha256').update(data).digest('hex');
@@ -36,10 +40,11 @@ function channel(tag) {
   assert(m && tag.length<=48,'Invalid firmware tag');
   return m[1] || 'stable';
 }
-function validate(data, row, tag) {
+// `built`: the profile compiled into the image, for one listed as another's.
+function validate(data, row, tag, built=row.profile) {
   assert(data[0]===0xe9 && data.length<=row.slot, 'Bad ESP image or too large for OTA: '+row.profile);
   for(const marker of ['WGEPD-TARGET:'+row.env+'/'+row.panel+';',
-      'WGEPD-RELEASE:'+row.profile+'/'+tag+';',fs.readFileSync('tools/release/public.der.b64','utf8').trim()]) {
+      'WGEPD-RELEASE:'+built+'/'+tag+';',fs.readFileSync('tools/release/public.der.b64','utf8').trim()]) {
     assert(data.includes(marker),'Missing firmware marker: '+marker);
   }
 }
@@ -54,11 +59,14 @@ function packageImages(key, trusted=pub) {
   for(const row of matrix) {
     const {profile}=row, data=fs.readFileSync('dist/'+profile+'.bin');
     validate(data,row,version);
-    const body=message(profile,version,data), signature=sign('sha256',body,key);
-    if (trusted !== pub) assert(!verify('sha256',body,pub,signature));
-    assert(verify('sha256',body,trusted,signature),'Wrong signing key');
-    assert(!verify('sha256',message(profile,version+'0',data),trusted,signature));
-    result.images[profile]={size:data.length,sha256:sha(data),signature:signature.toString('base64')};
+    for(const name of [profile,...row.also]) {
+      const body=message(name,version,data), signature=sign('sha256',body,key);
+      if (trusted !== pub) assert(!verify('sha256',body,pub,signature));
+      assert(verify('sha256',body,trusted,signature),'Wrong signing key');
+      assert(!verify('sha256',message(name,version+'0',data),trusted,signature));
+      result.images[name]={size:data.length,sha256:sha(data),signature:signature.toString('base64')};
+      if (name !== profile) result.images[name].image=profile;
+    }
   }
   fs.writeFileSync('dist/manifest.json',JSON.stringify(result,null,2)+'\n');
 }
@@ -73,16 +81,18 @@ function mirror(trusted=pub) {
     assert.equal(manifest.version,tag);
     assert.equal(Boolean(manifest.rehearsal),trusted !== pub);
     const images={};
-    for(const row of matrix) {
+    for(const row of listed) {
       const {profile}=row, item=manifest.images[profile];
       if(!item) continue;
-      const file=profile+'.bin', data=fs.readFileSync(dir+file);
-      validate(data,row,tag);
+      const built=item.image ?? profile;
+      assert(built===profile || matrix.some(r=>r.profile===built && r.also.includes(profile)));
+      const file=profile+'.bin', data=fs.readFileSync(dir+built+'.bin');
+      validate(data,row,tag,built);
       assert.equal(sha(data),item.sha256);
       assert.equal(data.length,item.size);
       assert(verify('sha256',message(profile,tag,data),trusted,Buffer.from(item.signature,'base64')));
       fs.mkdirSync('site/'+tag,{recursive:true});
-      fs.copyFileSync(dir+file,'site/'+tag+'/'+file);
+      fs.writeFileSync('site/'+tag+'/'+file,data);
       images[profile]=item;
     }
     releases.push({version:tag,channel:kind,images});

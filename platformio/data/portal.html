@@ -1372,6 +1372,7 @@ const I18N_HE = {
   'Keep it 6 hours': 'להשאיר 6 שעות',
   'Keep it 3 hours': 'להשאיר 3 שעות',
   'Show the error at once': 'להציג שגיאה מיד',
+  'Indoor sensor:': 'חיישן פנימי:', 'none found': 'לא נמצא',
   'Language': 'שפה', 'Display language': 'שפת המסך', 'Other time zones': 'אזורי זמן אחרים',
   'Changes on the display after saving. Units, clock and date style follow the language if you have not changed them.':
     'השפה משתנה במסך לאחר השמירה. היחידות, השעון ותבנית התאריך עוברים עם השפה אם לא שיניתם אותם.',
@@ -2704,6 +2705,11 @@ function showDiagnostics(i) {
   if (i.last_problem && (!i.last_wake || i.last_problem.when !== i.last_wake.when
       || i.last_problem.outcome !== i.last_wake.outcome)) {
     parts.push(diagRows(t('Last problem'), i.last_problem));
+  }
+  if (i.sensor) {
+    const line = document.createElement('div');
+    line.textContent = t('Indoor sensor:') + ' ' + (i.sensor === 'none' ? t('none found') : i.sensor);
+    parts.push(line);
   }
   if (parts.length) el('diag').replaceChildren(...parts);
 }

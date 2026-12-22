@@ -224,7 +224,7 @@ What is **compiled in**, and so needs a rebuild to change, is in [`platformio/in
 |---|---|---|
 | Panel: `DISP_BW_V2`, `DISP_3C_B`, `DISP_7C_F`, `DISP_7C_E6`, `DISP_BW_V1` | `DISP_BW_V2` | DIY build only; the Seeed targets set their own. |
 | Driver board: `DRIVER_DESPI_C02`, `DRIVER_WAVESHARE` | `DRIVER_DESPI_C02` | Keep `DRIVER_DESPI_C02` for a DESPI-C73 too: the setting only sets the length of the reset pulse. Waveshare's HATs (rev 2.2/2.3) are deprecated. |
-| Indoor sensor: `SENSOR_BME280`, `SENSOR_BME680`, `SENSOR_SHT4X`, `SENSOR_NONE` | `SENSOR_BME280` | DIY build only; the Seeed targets set their own. `SENSOR_INIT_DELAY_MS 300` if the BME280 reads nothing. |
+| Indoor sensor: `SENSOR_AUTO`, `SENSOR_BME280`, `SENSOR_BME680`, `SENSOR_SHT4X`, `SENSOR_NONE` | `SENSOR_AUTO`: finds which of the three is wired, or none | DIY build only; the Seeed targets set their own. `SENSOR_INIT_DELAY_MS 300` if the BME280 reads nothing. |
 | `LOCALE` | `en_US` | `de_DE`, `en_GB`, `es_ES`, `et_EE`, `fi_FI`, `fr_FR`, `he_IL`, `it_IT`, `nl_BE`, `pl_PL`, `pt_BR`. The language a device starts in. The E1001, E1002, EE04 and EE05 carry all of them, and **Language** on the settings page switches; the FireBeetle (4 MB) and the 7.09" panel carry only this one. A locale can bring its own unit and font defaults (`include/locales/locale_<code>.defaults.h`). |
 | Temperature: `UNITS_TEMP_FAHRENHEIT`, `_CELSIUS`, `_KELVIN` | Fahrenheit | This and the next four set what a device starts with. **Units** on the settings page changes them without a new build. |
 | Wind: `UNITS_SPEED_MILESPERHOUR`, `_KILOMETERSPERHOUR`, `_METERSPERSECOND`, `_FEETPERSECOND`, `_KNOTS`, `_BEAUFORT` | mph | |
@@ -465,7 +465,7 @@ All runtime settings live in [`platformio/data/config.json`](platformio/data/con
 | [FireBeetle 2 ESP32-E](https://www.dfrobot.com/product-2195.html?tracking=PfSxQ8) | Low-power board with USB-C and battery charging. A [version with headers](https://www.dfrobot.com/product-2231.html?tracking=PfSxQ8) allows a solder-free build. |
 | An e-paper panel | See [Supported hardware](#supported-hardware). Waveshare and Good Display panels are equivalent. |
 | Adapter: [DESPI-C02](https://www.aliexpress.us/item/3256804446769469.html) for a 7.5" panel, DESPI-C73 for a 7.3" colour panel | The 7.5" panels have a 24-pin ribbon. The 7.3" colour panels have a 50-pin one, which only the DESPI-C73 takes. Waveshare's HATs (rev 2.2/2.3) are not recommended. |
-| Indoor sensor (optional): BME280, BME680 or SHT40/41/45 | Temperature and humidity. The BME280 is the default; for another, set `SENSOR_BME680` or `SENSOR_SHT4X` ([compile-time settings](#compile-time-settings)). Buy one with headers for a solder-free build. |
+| Indoor sensor (optional): BME280, BME680 or SHT40/41/45 | Temperature and humidity. The firmware finds out which one is wired. Buy one with headers for a solder-free build. |
 | 3.7 V LiPo with a JST-PH 2.0 plug | Any capacity; 5000 mAh lasts about 6–12 months at a 30-minute interval. |
 | Wires, a soldering iron, optionally a reset button for the enclosure | |
 

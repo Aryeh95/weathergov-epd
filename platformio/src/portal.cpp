@@ -38,6 +38,7 @@
 #include "renderer.h"
 #include "settings.h"
 #include "units.h"
+#include "indoor_sensor.h"
 #include "build_rev.h"
 #include "portal_page.h"
 #include "fonts/font_names.h"
@@ -66,7 +67,9 @@ static const char OWN_TARGET[] = FIRMWARE_TARGET;
 
 // Keep the legacy manual-upload marker intact. Automatic selection also
 // needs the locale, sensor and any nonstandard 7.09-inch orientation.
-#if defined(SENSOR_BME280)
+#if defined(SENSOR_AUTO)
+#define OTA_SENSOR "auto"
+#elif defined(SENSOR_BME280)
 #define OTA_SENSOR "bme280"
 #elif defined(SENSOR_BME680)
 #define OTA_SENSOR "bme680"
@@ -351,6 +354,10 @@ static void handleGetInfo()
 #endif
   doc["target"] = ownTarget();
   diagToJson(doc);
+  if (indoorSensorName()[0] != '\0')
+  {
+    doc["sensor"] = indoorSensorName();
+  }
   // the language in use, so the page can show its defaults (Hebrew places
   // the heat stress widget where the dew point was), and those to choose
   // from with the units each starts with

@@ -142,10 +142,14 @@
   #define SENSOR_INIT_DELAY_MS 10
 #elif defined(BOARD_RETERMINAL_E1002)
   #define SENSOR_SHT4X
-#elif !defined(SENSOR_BME680) && !defined(SENSOR_SHT4X) && !defined(SENSOR_NONE)
+#elif !defined(SENSOR_BME280) && !defined(SENSOR_BME680) \
+   && !defined(SENSOR_SHT4X) && !defined(SENSOR_NONE)
 // The DIY build: a BME280, a BME680 or an SHT40/41/45, all on the same four
-// wires. Pick one here, or pass -D SENSOR_SHT4X (etc.) at build time.
-#define SENSOR_BME280
+// wires. The firmware finds out which, or that there is none. To have it know
+// only one (a smaller firmware), pick it here or pass -D SENSOR_SHT4X (etc.)
+// at build time.
+#define SENSOR_AUTO
+// #define SENSOR_BME280
 // #define SENSOR_BME680
 // #define SENSOR_SHT4X
 #endif
@@ -156,7 +160,7 @@
 
 // An SHT4x needs up to a millisecond to wake once its supply comes on, and the
 // DIY build switches that on (PIN_BME_PWR) just before reading it.
-#if defined(SENSOR_SHT4X) && !defined(SENSOR_INIT_DELAY_MS) \
+#if (defined(SENSOR_SHT4X) || defined(SENSOR_AUTO)) && !defined(SENSOR_INIT_DELAY_MS) \
  && !defined(BOARD_RETERMINAL_E1002)
   #define SENSOR_INIT_DELAY_MS 10
 #endif
@@ -790,7 +794,8 @@ extern String HOME_TILES[3];
       ^ defined(DRIVER_DESPI_C02))
   #error Invalid configuration. Exactly one driver board must be selected.
 #endif
-#if !(  defined(SENSOR_BME280) \
+#if !(  defined(SENSOR_AUTO) \
+      ^ defined(SENSOR_BME280) \
       ^ defined(SENSOR_BME680) \
       ^ defined(SENSOR_SHT4X) \
       ^ defined(SENSOR_NONE))
