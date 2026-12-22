@@ -32,7 +32,9 @@ print(json.dumps(result))
 
     const fs = require('fs'),
       assert = require('node:assert/strict');
-    const html = fs.readFileSync('platformio/data/portal.html', 'utf8');
+    // as the firmware serves it, see platformio/scripts/shrink_page.py
+    const html = execFileSync(process.platform === 'win32' ? 'python' : 'python3',
+      ['platformio/scripts/shrink_page.py', 'platformio/data/portal.html'], {encoding: 'utf8'});
     let key,
       posts = [],
       errors = [];

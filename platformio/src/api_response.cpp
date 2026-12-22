@@ -41,6 +41,19 @@ static int64_t daysFromCivil(int y, int m, int d)
   return era * 146097 + static_cast<int64_t>(doe) - 719468;
 } // end daysFromCivil
 
+// The two digits (or four) at `s`, or -1. sscanf would do, but nothing else
+// uses it and it brings 18 KB along.
+static int digitsAt(const char *s, int count)
+{
+  int value = 0;
+  for (int i = 0; i < count; ++i)
+  {
+    if (s[i] < '0' || s[i] > '9') return -1;
+    value = value * 10 + (s[i] - '0');
+  }
+  return value;
+}
+
 /* Parses an ISO8601 timestamp as used throughout the weather.gov API, ex.
  * "2025-08-10T06:00:00-04:00", and returns Unix time, UTC.
  *
@@ -53,9 +66,13 @@ static int64_t parseISO8601(const String &s)
     return 0;
   }
 
-  int year, mon, day, hour, min, sec;
-  if (sscanf(s.c_str(), "%d-%d-%dT%d:%d:%d",
-            &year, &mon, &day, &hour, &min, &sec) != 6)
+  const char *c = s.c_str();
+  const int year = digitsAt(c, 4), mon = digitsAt(c + 5, 2),
+            day = digitsAt(c + 8, 2), hour = digitsAt(c + 11, 2),
+            min = digitsAt(c + 14, 2), sec = digitsAt(c + 17, 2);
+  if (year < 0 || mon < 0 || day < 0 || hour < 0 || min < 0 || sec < 0
+      || c[4] != '-' || c[7] != '-' || c[10] != 'T' || c[13] != ':'
+      || c[16] != ':')
   {
     return 0;
   }
@@ -65,7 +82,8 @@ static int64_t parseISO8601(const String &s)
    && (s.charAt(19) == '+' || s.charAt(19) == '-'))
   {
     offSign = (s.charAt(19) == '-') ? -1 : 1;
-    sscanf(s.c_str() + 20, "%d:%d", &offHour, &offMin);
+    offHour = std::max(0, digitsAt(c + 20, 2));
+    offMin = std::max(0, digitsAt(c + 23, 2));
   }
 
   int64_t utcSeconds = daysFromCivil(year, mon, day) * 86400LL

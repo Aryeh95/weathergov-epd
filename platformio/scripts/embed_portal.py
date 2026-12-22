@@ -13,13 +13,16 @@ Import("env")
 import gzip
 import io
 import os
+import sys
 
 project = env.subst("$PROJECT_DIR")
+sys.path.insert(0, os.path.join(project, "scripts"))
+from shrink_page import shrink
 source = os.path.join(project, "data", "portal.html")
 target = os.path.join(project, "include", "portal_page.h")
 
 with open(source, "rb") as f:
-    page = f.read()
+    page = shrink(f.read())
 packed = io.BytesIO()
 # mtime=0: the same page always packs to the same bytes
 with gzip.GzipFile(fileobj=packed, mode="wb", compresslevel=9, mtime=0) as g:
