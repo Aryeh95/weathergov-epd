@@ -1157,6 +1157,21 @@ static const uint16_t CI_PALETTE[7] = {
   0, GxEPD_BLACK, GxEPD_WHITE, GxEPD_RED, GxEPD_YELLOW, GxEPD_GREEN,
   GxEPD_BLUE};
 
+/* The ink for icon index v at a point on the screen, or -1 to leave the
+ * point alone. Every reader of the color icons must come through here:
+ * indices 7..9 lie past the end of CI_PALETTE.
+ */
+static int32_t colorIconInk(uint8_t v, int16_t px, int16_t py)
+{
+  const bool extra = e6ExtraColors();
+  const bool odd = (px + py) & 1;
+  if (v >= 1 && v <= 6) return CI_PALETTE[v];
+  if (v == 7) return extra ? E6_ORANGE : (odd ? GxEPD_RED : GxEPD_YELLOW);
+  if (v == 8) return extra ? E6_SLATE : (odd ? GxEPD_WHITE : GxEPD_BLACK);
+  if (v == 9) return extra ? E6_SLATE : (odd ? GxEPD_WHITE : GxEPD_BLUE);
+  return -1;
+} // end colorIconInk
+
 /* Draws a packed 4-bit paletted icon (two pixels per byte, high nibble
  * first, row-major) at the given position. Transparent pixels are skipped so
  * anything behind the icon (gridlines, graph fills) survives.
@@ -1164,51 +1179,13 @@ static const uint16_t CI_PALETTE[7] = {
 static void drawColorIcon(int16_t x, int16_t y, const uint8_t *data,
                           int16_t size)
 {
-  const bool extra = e6ExtraColors();
-  const int32_t total = static_cast<int32_t>(size) * size;
-  auto at = [&](int32_t n) -> uint8_t {
-    const uint8_t b = pgm_read_byte(&data[n >> 1]);
-    return (n & 1) ? (b & 0x0F) : (b >> 4);
-  };
-  for (int32_t n = 0; n < total; ++n)
+  for (int32_t n = 0; n < static_cast<int32_t>(size) * size; ++n)
   {
-    uint8_t v = at(n);
-    if (!v) continue;
-    const int16_t ix = n % size;
-    const int16_t px = x + ix;
+    const uint8_t b = pgm_read_byte(&data[n >> 1]);
+    const int16_t px = x + (n % size);
     const int16_t py = y + (n / size);
-    uint16_t ink;
-    if (v <= 6)
-    {
-      ink = CI_PALETTE[v];
-    }
-    else if (v == 7)
-    {
-      // The orange slot holds in solid areas, but orange dots scattered
-      // among yellow print near-black (the sun's shading turned into black
-      // grain, lone dots and small clumps alike). Orange only inside an
-      // orange area, all four neighbours orange; the rest takes the
-      // red/yellow fallback.
-      const bool inside =
-          ix > 0 && ix < size - 1 && n >= size && n + size < total &&
-          at(n - 1) == 7 && at(n + 1) == 7 && at(n - size) == 7 &&
-          at(n + size) == 7;
-      ink = (extra && inside) ? E6_ORANGE
-                              : (((px + py) & 1) ? GxEPD_RED : GxEPD_YELLOW);
-    }
-    else if (v == 8)
-    {
-      ink = extra ? E6_SLATE : (((px + py) & 1) ? GxEPD_WHITE : GxEPD_BLACK);
-    }
-    else if (v == 9)
-    {
-      ink = extra ? E6_SLATE : (((px + py) & 1) ? GxEPD_WHITE : GxEPD_BLUE);
-    }
-    else
-    {
-      continue;
-    }
-    display.drawPixel(px, py, ink);
+    const int32_t ink = colorIconInk((n & 1) ? (b & 0x0F) : (b >> 4), px, py);
+    if (ink >= 0) display.drawPixel(px, py, static_cast<uint16_t>(ink));
   }
 } // end drawColorIcon
 #endif // MULTICOLOR_DISPLAY
@@ -2993,11 +2970,12 @@ static void dashboardIcon(const owm_current_t &current, const owm_daily_t &today
 #endif
       const int v = pixel(left + sx, top + sy);
       if (!v) continue;
-      uint16_t ink = DM_FG;
+      int32_t ink = DM_FG;
 #ifdef MULTICOLOR_DISPLAY
-      if (color) ink = CI_PALETTE[v];
+      if (color) ink = colorIconInk(v, x0 + x, y0 + y);
+      if (ink < 0) continue;
 #endif
-      display.drawPixel(x0 + x, y0 + y, ink);
+      display.drawPixel(x0 + x, y0 + y, static_cast<uint16_t>(ink));
     }
 }
 
