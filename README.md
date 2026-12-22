@@ -64,18 +64,24 @@ This is a fork of [lmarzen/esp32-weather-epd](https://github.com/lmarzen/esp32-w
 
 ## Supported hardware
 
+**Which one for a new build?**
+
+- **Ready-made:** a reTerminal E1001 (four greys) or E1002 (colour). Nothing to assemble.
+- **A kit or your own case:** the XIAO EE04 with a 7.5" panel (the TRMNL kit) or the XIAO EE05 with the 4.26" one.
+- **The FireBeetle is no longer recommended for new builds.** It stays supported, and it is the board for the black/white/red and seven-colour panels. Its 4 MB of flash have room for one language, and it has no memory for the four-grey layout.
+
 | Device | Panel | Layout | Assembly | Build target |
 |---|---|---|---|---|
-| DFRobot FireBeetle 2 ESP32-E + DESPI-C02 adapter | 7.5" 800×480 black and white (Waveshare v2, Good Display GDEY075T7) | [7.5" black and white (1-bit)](#75-black-and-white-1-bit) | [Wiring](#diy-firebeetle-esp32-and-a-75-or-73-panel) | `dfrobot_firebeetle2_esp32e` |
-| the same | 7.5" 800×480 black/white/red (Waveshare B, Good Display GDEY075Z08) | [7.5" three-colour](#75-three-colour-blackwhitered) | Wiring | `dfrobot_firebeetle2_esp32e` |
-| the same | 7.5" 640×384 black and white (v1, GDEW075T8) | reduced 800×480 layout | Wiring | `dfrobot_firebeetle2_esp32e` |
-| FireBeetle 2 ESP32-E + **DESPI-C73** adapter | 7.3" 800×480 seven-colour (Waveshare F / GDEY073D46, Spectra 6 GDEP073E01) | [7.3" full colour](#73-full-colour-reterminal-e1002) | Wiring | `dfrobot_firebeetle2_esp32e` |
 | [Seeed reTerminal E1002](https://www.seeedstudio.com/reTerminal-E1002-p-6533.html) | built-in 7.3" Spectra 6 | [7.3" full colour](#73-full-colour-reterminal-e1002) | none | `seeed_reterminal_e1002` |
 | the same | built-in 7.3" Spectra 6 | [4.26" layout in colour](#426-layout-in-colour-reterminal-e1002) | none | `seeed_reterminal_e1002_426c` |
 | Seeed reTerminal E1001 | built-in 7.5" monochrome | [7.5" four greys](#75-four-greys-trmnl-kit-reterminal-e1001) | none | `seeed_reterminal_e1001_grey` (1-bit: `seeed_reterminal_e1001`) |
 | TRMNL 7.5" (OG) DIY kit: Seeed XIAO ePaper Display Board EE04 | 7.5" 800×480 monochrome (GDEY075T7 class) | [7.5" four greys](#75-four-greys-trmnl-kit-reterminal-e1001) | none | `seeed_xiao_ee04_grey` (1-bit: `seeed_xiao_ee04`) |
 | [Seeed XIAO ePaper Display Board EE02](https://www.seeedstudio.com/XIAO-ePaper-Display-Board-EE02-p-6639.html) | Good Display GDEB0709E01, 7.09" 1600×1200 Spectra 6 | [7.09" high resolution](#709-high-resolution-colour-xiao-ee02) | [Panel, optional sensor](#seeed-xiao-ee02-with-the-709-panel) | `seeed_xiao_ee02_709` |
 | [Seeed XIAO ePaper Display Board EE05](https://wiki.seeedstudio.com/epaper_ee05) | [Seeed 4.26" 800×480 monochrome](https://www.seeedstudio.com/4-26-Monochrome-SPI-ePaper-Display-p-6398.html) (Good Display GDEQ0426T82) | [4.26" four greys](#426-four-greys-xiao-ee05) | [Printed case](#seeed-xiao-ee05-with-the-426-panel) | `seeed_xiao_ee05` |
+| DFRobot FireBeetle 2 ESP32-E + DESPI-C02 adapter | 7.5" 800×480 black and white (Waveshare v2, Good Display GDEY075T7) | [7.5" black and white (1-bit)](#75-black-and-white-1-bit) | [Wiring](#diy-firebeetle-esp32-and-a-75-or-73-panel) | `dfrobot_firebeetle2_esp32e` |
+| the same | 7.5" 800×480 black/white/red (Waveshare B, Good Display GDEY075Z08) | [7.5" three-colour](#75-three-colour-blackwhitered) | Wiring | `dfrobot_firebeetle2_esp32e` |
+| the same | 7.5" 640×384 black and white (v1, GDEW075T8) | reduced 800×480 layout | Wiring | `dfrobot_firebeetle2_esp32e` |
+| FireBeetle 2 ESP32-E + **DESPI-C73** adapter | 7.3" 800×480 seven-colour (Waveshare F / GDEY073D46, Spectra 6 GDEP073E01) | [7.3" full colour](#73-full-colour-reterminal-e1002) | Wiring | `dfrobot_firebeetle2_esp32e` |
 
 The DIY build takes an optional BME280, BME680 or SHT40/41/45 indoor sensor. The reTerminals have an SHT4x built in, and the XIAO boards take an optional SHT40/41/45.
 
@@ -189,7 +195,7 @@ The 4.26" layout's home page also runs on the E1002's 7.3" Spectra 6 (`seeed_ret
 - a full day name over each forecast day;
 - alerts in a band under the header, in the warning's own colour where it names one (the Israel Meteorological Service's yellow, orange and red), red otherwise.
 
-It keeps to the home page: a refresh takes about 28 seconds, too long for pages turned by hand. `seeed_reterminal_e1002_426c_he` is the same in Hebrew, mirrored right to left.
+It keeps to the home page: a refresh takes about 28 seconds, too long for pages turned by hand. In Hebrew it is mirrored right to left.
 
 ## Building and flashing
 
@@ -281,7 +287,7 @@ Notes per board:
 
 Open **Device tools → Firmware update** on the display's setup page. For a device with an older portal, install a matching firmware file manually once to add online updates. First-time installation still requires a compatible partition table and bootloader.
 
-1. Choose **Stable**, **Beta** or **Development** and tap **Check for updates**. Only published releases matching your board, panel and layout appear. An empty channel has no downloads yet.
+1. Choose **Stable**, **Beta** or **Development** and tap **Check for updates**. Only published releases matching your board, panel and layout appear; one image carries every language. An empty channel has no downloads yet.
 2. Review the version and release notes. Save or discard any settings edits first, then tap **Download & install** and confirm. Your browser needs internet access and a connection to the display. Keep the page open until the device confirms the update.
 3. The browser transfers the image over the local network. The ESP32 verifies the release signature before activating the image. After restart, reopen setup to confirm the installed version. The device never checks or installs releases in the background.
 
