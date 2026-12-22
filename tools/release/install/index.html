@@ -4,103 +4,98 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
-<title>Install the weather display</title>
-<style>
-  :root { color-scheme: light dark; --bg: #f2f6f4; --panel: #fff; --ink: #183d39; --soft: #55706b;
-    --edge: #cfdcd8; --accent: #0f6b5c; --on: #fff; --note: #fff1cd; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #212d2d; --panel: #283635; --ink: #e2ece9;
-    --soft: #a9bdb8; --edge: #455754; --accent: #7be3cc; --on: #173330; --note: #4a4020; } }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
-  main { max-width: 660px; margin: 0 auto; padding: 24px 16px 48px; }
-  h1 { font-size: 28px; margin: 0 0 4px; }
-  h2 { font-size: 18px; margin: 0 0 8px; }
-  section { background: var(--panel); border: 1px solid var(--edge); border-radius: 14px;
-    padding: 18px; margin-top: 16px; }
-  label { display: block; font-weight: 600; margin: 12px 0 4px; }
-  select, button.go { width: 100%; min-height: 46px; font: inherit; border-radius: 9px; padding: 8px 12px; }
-  select { border: 1px solid var(--soft); background: var(--bg); color: var(--ink); }
-  button.go { border: 0; background: var(--accent); color: var(--on); font-weight: 600; margin-top: 16px; cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  p, ul, ol { margin: 8px 0; } ul, ol { padding-left: 22px; }
-  .lead, .small { color: var(--soft); } .small { font-size: 14px; }
-  .note { background: var(--note); border-radius: 9px; padding: 10px 12px; }
-  a { color: var(--accent); }
-  [hidden] { display: none !important; }
-</style>
+<title>Install · Weather Display</title>
+<link rel="stylesheet" href="install.css">
 </head>
 <body>
 <main>
-  <h1>Install the weather display</h1>
-  <p class="lead">For a board that has never run it. A display that already does is updated from
-    its own setup page, under Device tools.</p>
-
-  <section>
-    <h2>1. Choose your board</h2>
-    <p id="loading">Loading the list of releases…</p>
-    <div id="choices" hidden>
-      <label for="release">Version</label>
+  <header>
+    <b><svg width="37" height="32" viewBox="0 0 48 40" aria-hidden="true"><circle cx="32" cy="14" r="13" fill="#f8b846"/><path d="M12 37a10 10 0 0 1-1-20 13 13 0 0 1 25 2 9 9 0 0 1-1 18Z" fill="#278678" stroke="var(--bg)" stroke-width="2"/></svg>Weather Display</b>
+    <a href="https://github.com/Aryeh95/weathergov-epd">Project on GitHub ↗</a>
+  </header>
+  <div id="compat" role="status">Checking browser support…</div>
+  <div id="failure" role="alert" hidden><span></span> <button id="reload">Reload</button></div>
+  <noscript>Enable JavaScript to select a board and install firmware.</noscript>
+  <nav aria-label="Installation steps">
+    <button disabled><i>1</i> Choose</button>
+    <button disabled><i>2</i> Install</button>
+    <button disabled><i>3</i> Set up</button>
+  </nav>
+  <section id="choose">
+    <h1 tabindex="-1">Which board do you have?</h1>
+    <p>Choose your hardware for a first installation over USB. Already running Weather Display? Update from <strong>Device tools</strong> on your display’s setup page.</p>
+    <div id="versions" hidden>
+      <label for="release">Firmware</label>
       <select id="release"></select>
-      <p class="small" id="kind"></p>
-      <label for="board">Board</label>
-      <select id="board"></select>
-      <label for="panel">Panel</label>
-      <select id="panel"></select>
-      <p class="small">The installer can tell an ESP32 from an ESP32-S3, but not one of these boards
-        from another. Check the choice before installing.</p>
+      <strong id="channel"></strong>
+      <a id="notes" target="_blank" rel="noopener">Release notes ↗</a>
+      <small id="kind"></small>
+    </div>
+    <p id="loading" role="status">Loading available boards…</p>
+    <div class="grid" id="boards"></div>
+    <div id="options" hidden>
+      <button class="link" id="back">← All boards</button>
+      <h2 tabindex="-1" id="model"></h2>
+      <p id="hint"></p>
+      <div class="grid" id="panels"></div>
     </div>
   </section>
-
-  <section>
-    <h2>2. Connect it and install</h2>
-    <ul>
-      <li>Use a USB cable that carries data, not only power, and switch the board on.</li>
-      <li>Choose its port in the list the browser shows. It may be called USB JTAG, USB Serial, CH340 or CP210x.
-        If it is not there, see <a href="#noport">No port in the list</a>.</li>
-      <li>When asked about erasing: <b>erase</b> a board that has run other firmware. Leave it unticked
-        to keep the settings of a display that already ran this one.</li>
-    </ul>
-    <p class="note">This replaces the firmware on the board, including what it came with. To go back,
-      use the maker's own installer.</p>
-    <p id="first">Choose the board and the panel above first.</p>
-    <p id="chosen"></p>
-    <esp-web-install-button id="install" hidden>
-      <button class="go" slot="activate">Connect and install</button>
-      <p class="note" slot="unsupported">This browser cannot reach a USB device. Open this page in
-        Chrome, Edge or Firefox on a computer.</p>
-      <p class="note" slot="not-allowed">Browsers allow this only on a secure (https) page.</p>
-    </esp-web-install-button>
-  </section>
-
-  <section>
-    <h2>3. Set it up</h2>
+  <section id="connect" hidden>
+    <h1 tabindex="-1">Connect your display</h1>
+    <div class="summary">
+      <img id="sample" alt="Example of the selected display layout">
+      <div><h2 id="chosen"></h2><p id="details"></p>
+      <button class="link" id="change">Change selection</button></div>
+    </div>
+    <p><b>Check the model printed on your board.</b> The installer can distinguish ESP32 from ESP32-S3, but boards with the same chip can require different firmware.</p>
     <ol>
-      <li>The board starts by itself, and the display shows the name and password of its own WiFi
-        network. If nothing has changed after a minute, press the board's reset button, or unplug it
-        and plug it in again. (More likely after using BOOT and RESET.)</li>
-      <li>Join that network with your phone.</li>
-      <li>The setup page opens by itself. If it does not, go to <b>http://192.168.4.1</b>.</li>
-      <li>Choose your WiFi, language and location, and save.</li>
+      <li>Turn on the board and connect it with a USB data cable.</li>
+      <li>Click <b>Connect and install</b>, then choose the board’s port. Only need logs? Use <b>Serial console</b> instead.</li>
+      <li>Select <b>Install</b> in the dialog and keep the cable connected until installation finishes.</li>
     </ol>
+    <aside><b>Before you erase</b><br>Installing replaces the existing firmware. Choose <b>Erase device</b> when switching from other firmware. This deletes saved settings. To keep an existing Weather Display configuration, leave it unchecked. Restoring factory firmware requires the manufacturer’s installer.</aside>
+    <div id="action">
+      <div id="controls" hidden>
+        <div class="buttons">
+          <button id="install" class="primary">Connect and install</button>
+          <button id="console">Serial console</button>
+        </div>
+        <p class="small">Serial console opens the device logs without starting installation.</p>
+        <label id="filter" hidden><input id="allPorts" type="checkbox"> Show all ports</label>
+        <small id="filterHelp"></small>
+        <p id="portStatus" role="status"></p>
+      </div>
+      <p id="blocked"></p>
+    </div>
+    <details><summary>No port listed or failed to initialize?</summary>
+      <p>Look for USB JTAG, USB Serial, CH340 or CP210x. Wake a sleeping board with RESET. Close any serial monitor using the port.</p>
+      <p>If the board has BOOT and RESET buttons, hold BOOT, press and release RESET, then release BOOT. Retry with another data cable or USB socket. CH340 and CP210x adapters may need a driver.</p>
+    </details>
+    <button id="next" class="link">Finished installing? Set up your display →</button>
   </section>
-
-  <section>
-    <h2>If it does not work</h2>
-    <ul>
-      <li id="noport"><b>No port in the list:</b> press reset and look again; a board that is asleep has
-        no port. (On a display that already runs this firmware, opening its setup page with the button
-        wakes it too.) If there is still none, hold BOOT, press and release RESET, and let go of BOOT. That
-        works whatever is on the board, or if nothing is. Then try another cable or USB socket. A board
-        with a CH340 or CP210x chip may need its driver.</li>
-      <li><b>“Failed to initialize”:</b> use BOOT and RESET in the same way, and install again.</li>
-      <li><b>The display stays blank:</b> check the board and panel you chose, then install again.
-        A wrong choice can be put right the same way.</li>
-    </ul>
+  <section id="setup" hidden>
+    <h1 tabindex="-1">Set up from your phone</h1>
+    <div class="summary">
+      <img id="qr" src="setup.svg" alt="QR code for the phone setup guide on GitHub">
+      <div><h2>Take the guide with you</h2>
+      <p>Scan before switching Wi-Fi networks. The code opens the instructions on GitHub.</p>
+      <a href="https://github.com/Aryeh95/weathergov-epd#setup-from-your-phone">Open setup guide ↗</a></div>
+    </div>
+    <ol>
+      <li>Wait for the display to show its setup network and password. If nothing changes after a minute, press RESET or reconnect power.</li>
+      <li>On your phone, join the Wi-Fi network shown on the display. Stay connected even if the phone says there’s no internet.</li>
+      <li>Open <a href="http://192.168.4.1/" target="_blank" rel="noopener">192.168.4.1</a> if setup doesn’t open automatically.</li>
+      <li>Choose your home Wi-Fi and location, check language and units where available, then save and restart.</li>
+    </ol>
+    <details><summary>Display still blank?</summary><p>Check the board and panel selections and repeat installation. If you kept an existing configuration, the display may connect to your home Wi-Fi directly.</p></details>
+    <button class="link" id="again">Install another display</button>
   </section>
-  <p class="small">The installation runs in your browser and nothing about you or your board is sent anywhere.
-    It uses <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>.</p>
+  <footer>USB installation runs in your browser using <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>. Layouts show sample weather.</footer>
 </main>
-<script type="module" src="esp-web-tools/install-button.js"></script>
+<dialog id="terminal" aria-labelledby="terminalTitle">
+  <header><b id="terminalTitle">Serial console</b><form method="dialog"><button id="close">Disconnect</button></form></header>
+  <small></small><div class="output"></div>
+</dialog>
 <script type="module" src="install.js"></script>
 </body>
 </html>
