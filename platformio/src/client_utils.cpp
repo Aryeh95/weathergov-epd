@@ -44,6 +44,7 @@
 #include "config.h"
 #include "conversions.h"
 #include "display_utils.h"
+#include "log_privacy.h"
 #include "renderer.h"
 #include "units.h"
 #ifndef USE_HTTP
@@ -503,7 +504,7 @@ bool waitForSNTPSync(tm *timeInfo, bool *ntpSynced)
   return printLocalTime(timeInfo);
 } // waitForSNTPSync
 
-/* Splits a full URL, ex. "https://api.weather.gov/gridpoints/LWX/106,95",
+/* Splits a full URL, ex. "https://api.weather.gov/gridpoints/LSX/95,74",
  * into its host and path+query components.
  */
 static void splitUrl(const String &url, String &host, String &uri)
@@ -795,7 +796,9 @@ static int httpGetAndParse(WiFiClient &client, const String &host,
     timeoutMs = HTTP_CLIENT_TCP_TIMEOUT;
   }
 
-  String sanitizedUri = "https://" + host + (logUri.isEmpty() ? uri : logUri);
+  // logs get posted: no keys (logUri), and nothing that tells where this is
+  String sanitizedUri = "https://" + host
+      + hideLocation((logUri.isEmpty() ? uri : logUri).c_str()).c_str();
   Serial.print(TXT_ATTEMPTING_HTTP_REQ);
   Serial.println(": " + sanitizedUri);
 
@@ -1110,7 +1113,7 @@ int getNWSWeather(WiFiClient &client, owm_current_t &current,
       prefs.putString("nwsFc", forecastUrl);
       prefs.putString("nwsFcH", forecastHourlyUrl);
       prefs.end();
-      Serial.println("[nws] cached gridpoint forecast URLs for " + LAT + "," + LON);
+      Serial.println("[nws] cached gridpoint forecast URLs");
     }
     return res;
   };
@@ -1512,8 +1515,7 @@ int getIMSLocation(WiFiClient &client, int &lid, int &rid, String &name)
     rid  = prefs.getInt("imsRid", 0);
     name = prefs.getString("imsName", "");
     prefs.end();
-    Serial.println("[ims] location " + String(lid) + " (" + name
-                   + "), region " + String(rid) + " (cached)");
+    Serial.println("[ims] location known (cached)");
     return HTTP_CODE_OK;
   }
   prefs.end();
@@ -1536,8 +1538,7 @@ int getIMSLocation(WiFiClient &client, int &lid, int &rid, String &name)
     prefs.putInt("imsRid", rid);
     prefs.putString("imsName", name);
     prefs.end();
-    Serial.println("[ims] location " + String(lid) + " (" + name
-                   + "), region " + String(rid));
+    Serial.println("[ims] location found");
   }
   return res;
 } // end getIMSLocation
@@ -1625,8 +1626,7 @@ int getIMSAlerts(WiFiClient &client, std::vector<owm_alerts_t> &alerts)
       [&](WiFiClient &s) { return deserializeIMSAlerts(s, rid, alerts); });
   if (res == HTTP_CODE_OK)
   {
-    Serial.println("[ims] " + String(alerts.size()) + " warning(s) for region "
-                   + String(rid));
+    Serial.println("[ims] " + String(alerts.size()) + " warning(s) for the region");
   }
   return res;
 } // end getIMSAlerts
@@ -1876,7 +1876,8 @@ static int svivaStations(WiFiClient &client, const String &jwt,
     prefs.putString("svLon", LON);
     prefs.putString("svSids", list);
     prefs.end();
-    Serial.println("[sviva] stations within 15 km: " + list);
+    Serial.println("[sviva] " + String(stationIds.size())
+                   + " station(s) within 15 km");
   }
   return res;
 } // end svivaStations
