@@ -52,7 +52,8 @@ release host and device. It does not flash hardware.
    The Pages source must be GitHub Actions and the github-pages environment
    must allow the chosen tags. Retry the publish job after a deployment error.
    The job ends by reading the public catalog, and fails if the new version is
-   not in it. A stable tag may reuse the commit of its beta.
+   not in it. Each release needs a commit of its own (Pages keeps one site per
+   commit), so a tag on a commit already released is refused.
 4. Check the [catalog](https://aryeh95.github.io/weathergov-epd/catalog.json)
    from a phone, install on a test device, then reopen the portal to confirm
    its version and saved settings. Use a regular Wi-Fi connection with internet

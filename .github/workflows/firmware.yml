@@ -27,7 +27,15 @@ jobs:
         with:
           fetch-depth: 0
       - if: github.event_name == 'push' && github.ref_type == 'tag'
-        run: git merge-base --is-ancestor HEAD origin/main
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          # Pages keeps one site per commit: a second release from the same
+          # commit would put the first one's catalog back
+          others=$(git tag --points-at HEAD | grep -E '^v[0-9]' | grep -vxF "$GITHUB_REF_NAME" || true)
+          if [[ -n "$others" ]]; then
+            echo "::error::This commit was already released as $others. Tag a new commit."
+            exit 1
+          fi
       - id: targets
         run: |
           set -e
@@ -147,12 +155,9 @@ jobs:
             gh release download "$tag" --dir "archive/$tag" --pattern '*.bin' --pattern manifest.json
           done < tags.txt
           node tools/release/release.mjs mirror
-      - id: site
-        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site
-      - name: Deploy the site and check that it offers this release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ARTIFACT_ID: ${{ steps.site.outputs.artifact_id }}
-        run: node tools/release/deploy.mjs
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Check that the public catalog offers this release
+        run: node tools/release/check_site.mjs "$WGEPD_VERSION" "$GITHUB_REPOSITORY"
