@@ -56,6 +56,19 @@ The settings lie outside everything that is written, so they survive unless
 the board is erased. Releases made before the page have no boot files and are
 not offered there.
 
+The board cards use [install-boards.json](install-boards.json) and the existing
+simulator PNGs under `showcase/`. A link ending in `?board=ee04` opens the
+corresponding selection without requesting USB access. Web Serial filters
+suggest likely USB interfaces, not a hardware identity. **Show all ports**
+removes the filter. The WebUSB fallback uses ESP Web Tools’ own driver list.
+The separate console reads at 115200 baud and does not start an install.
+
+After generating the site, run `node tools/release/install_test.cjs site`
+with `playwright-core` available and `BROWSER` set to the path to Chrome or
+Edge. The test serves local files with a simulated serial port. When upgrading
+ESP Web Tools, update the two bundle imports in `install/serial.js` and check
+both the install dialog and console on hardware.
+
 ## Publish
 
 1. Check the rehearsal and test the intended firmware on hardware. Merge the
