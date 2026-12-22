@@ -21,12 +21,23 @@ function verify(profile, data, version, signature, key=mockKey) {
     verifier.update(data.subarray(pos,pos+1436));
   return verifier.verify(key, Buffer.from(signature,'base64'));
 }
+// The archive stores shared binaries once. Pages serves a copy under each
+// requested profile, and the signature covers that profile, not the disk name.
+function readImage(profile) {
+  const meta = manifest.images[profile];
+  assert(meta, 'Missing profile: ' + profile);
+  const image = meta.image ?? profile;
+  assert(typeof image === 'string' && /^[a-zA-Z0-9_-]+$/.test(image));
+  return fs.readFileSync(path.join(folder,image+'.bin'));
+}
 for (const [profile, meta] of Object.entries(manifest.images)) {
   assert(/^[a-zA-Z0-9_-]+$/.test(profile));
-  const data = fs.readFileSync(path.join(folder,profile+'.bin'));
+  const data = readImage(profile);
   assert.equal(data.length,meta.size);
   assert.equal(crypto.createHash('sha256').update(data).digest('hex'),meta.sha256);
   assert(verify(profile,data,manifest.version,meta.signature));
+  if (meta.image && meta.image !== profile)
+    assert(!verify(meta.image,data,manifest.version,meta.signature));
   if (manifest.rehearsal) assert(!verify(profile,data,manifest.version,meta.signature,pub));
   assert(!verify(profile+'-other',data,manifest.version,meta.signature));
   data[data.length-1] ^= 1;
@@ -43,7 +54,7 @@ console.log('Checked signatures, wrong profiles and modified bytes:',Object.keys
     page.setDefaultTimeout(6000);
     const root='https://aryeh95.github.io/weathergov-epd/';
     const filename=info.profile+'.bin';
-    const bin=fs.readFileSync(path.join(folder,filename));
+    const bin=readImage(info.profile);
     const headers={'access-control-allow-origin':'*'};
     let verified=false;
     await page.route('**/*',route=>{
