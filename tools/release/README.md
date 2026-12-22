@@ -65,7 +65,8 @@ The separate console reads at 115200 baud and does not start an install.
 
 After generating the site, run `node tools/release/install_test.cjs site`
 with `playwright-core` available and `BROWSER` set to the path to Chrome or
-Edge. The test serves local files with a simulated serial port. When upgrading
+Edge. The test serves local files with a simulated serial port; the release
+workflow runs it before publishing. When upgrading
 ESP Web Tools, update the two bundle imports in `install/serial.js` and check
 both the install dialog and console on hardware.
 

@@ -25,7 +25,7 @@
   "seeed_xiao_ee02_709-DISP_7C_709-en_US-sht4x": {
     "id": "ee02",
     "board": "XIAO EE02",
-    "panel": "7.09″ · Colour",
+    "panel": "7.09″ · Colour · English only",
     "description": "High-resolution layout in English.",
     "preview": "preview-gdeb0709e01.png"
   },

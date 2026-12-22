@@ -40,9 +40,14 @@ function updateAction() {
   el('blocked').hidden = ready;
   el('blocked').textContent = el('compat').textContent;
 }
+// Once the install window has been open, setting up is the likely next step.
+function offerSetup(likely) {
+  el('next').className = likely ? 'primary' : 'link';
+}
 function review(item) {
   selected = item;
   el('allPorts').checked = false;
+  offerSetup(false);
   el('portStatus').textContent = '';
   el('sample').src = item.preview;
   el('chosen').textContent = item.board;
@@ -166,7 +171,10 @@ async function connect(consoleOnly) {
     await port.open({ baudRate: 115200, bufferSize: 8192 });
     opened = true;
     if (consoleOnly) await serial.logs(port);
-    else await serial.install(port, manifest);
+    else {
+      await serial.install(port, manifest);
+      offerSetup(true);
+    }
   } catch (e) {
     if (e.name === 'NotFoundError') {
       msg.textContent =
@@ -187,7 +195,8 @@ async function connect(consoleOnly) {
     busy = false;
     el('connect').inert = false;
     document.querySelector('nav').inert = false;
-    el(consoleOnly ? 'console' : 'install').focus({ preventScroll: true });
+    const next = el('next').className === 'primary' && !consoleOnly;
+    el(next ? 'next' : consoleOnly ? 'console' : 'install').focus({ preventScroll: !next });
   }
 }
 el('install').onclick = () => connect(false);
@@ -199,7 +208,7 @@ async function initUSB() {
   if (!window.isSecureContext) status.textContent = 'Open the HTTPS installer to use USB.';
   else if (!('serial' in navigator || 'usb' in navigator))
     status.textContent =
-      'This browser cannot connect over USB. You can browse layouts here, then install using Chrome or Edge on a computer.';
+      'This browser cannot connect over USB. You can browse layouts here, then install using Chrome, Edge or Firefox on a computer.';
   else {
     try {
       serial = await import('./serial.js');

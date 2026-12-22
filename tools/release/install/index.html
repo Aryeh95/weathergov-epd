@@ -60,7 +60,7 @@
           <button id="install" class="primary">Connect and install</button>
           <button id="console">Serial console</button>
         </div>
-        <p class="small">Serial console opens the device logs without starting installation.</p>
+        <p class="small">Serial console opens the device logs without starting installation. Some boards restart when it opens or closes. Logs can include your Wi-Fi name and location, so check them before you share them.</p>
         <label id="filter" hidden><input id="allPorts" type="checkbox"> Show all ports</label>
         <small id="filterHelp"></small>
         <p id="portStatus" role="status"></p>
@@ -68,7 +68,7 @@
       <p id="blocked"></p>
     </div>
     <details><summary>No port listed or failed to initialize?</summary>
-      <p>Look for USB JTAG, USB Serial, CH340 or CP210x. Wake a sleeping board with RESET. Close any serial monitor using the port.</p>
+      <p>Look for USB JTAG, USB Serial, CH340 or CP210x. Wake a sleeping board with RESET, or by opening its setup page with the button if it already runs Weather Display. Close any serial monitor using the port.</p>
       <p>If the board has BOOT and RESET buttons, hold BOOT, press and release RESET, then release BOOT. Retry with another data cable or USB socket. CH340 and CP210x adapters may need a driver.</p>
     </details>
     <button id="next" class="link">Finished installing? Set up your display →</button>

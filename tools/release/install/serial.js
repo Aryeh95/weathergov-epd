@@ -5,7 +5,8 @@ import { i as usb } from './esp-web-tools/index-rScOpSrP.js';
 
 // The USB device identifies a serial interface, not a particular display.
 // Match the ESP32-S3 native port or common WCH / Silicon Labs bridges.
-const native = [{ usbVendorId: 0x303a, usbProductId: 0x1001 }];
+// A XIAO can also report Seeed's own vendor ID, depending on what it runs.
+const native = [{ usbVendorId: 0x303a, usbProductId: 0x1001 }, { usbVendorId: 0x2886 }];
 const wch = [0x7523, 0x7522, 0x5523, 0x55d3, 0x55d4].map((usbProductId) => ({
   usbVendorId: 0x1a86,
   usbProductId,

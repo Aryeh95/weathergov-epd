@@ -83,7 +83,9 @@ async function test(page) {
   await page.waitForSelector('#portStatus:not(:empty)');
   assert.deepEqual(await page.evaluate(() => window.picks[0]), [
     { usbVendorId: 0x303a, usbProductId: 0x1001 },
+    { usbVendorId: 0x2886 },
   ]);
+  assert(!(await page.locator('#next').evaluate((e) => e.classList.contains('primary'))));
   await page.check('#allPorts');
   await page.click('#install');
   assert.deepEqual(await page.evaluate(() => window.picks[1]), []);
@@ -108,6 +110,7 @@ async function test(page) {
   await page.waitForFunction(() => window.closes === 2);
   const ee04 = await page.locator('#install').evaluate((e) => e.dataset.manifest);
   assert.deepEqual(await page.evaluate(() => window.handoff), [ee04, true]);
+  assert(await page.locator('#next').evaluate((e) => e.classList.contains('primary')));
   await page.goto(url + '?board=e1002');
   await page.locator('#panels .card').first().click();
   await page.click('#console');

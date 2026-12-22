@@ -87,6 +87,10 @@ jobs:
           path: dist
       - name: Test signatures and catalog with a disposable key
         run: node tools/release/release.mjs rehearse
+      - name: Try the installer page in a browser
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.66.1
+          BROWSER="$(command -v google-chrome)" node tools/release/install_test.cjs site
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: firmware
@@ -122,9 +126,30 @@ jobs:
           path: dist/
           retention-days: 7
 
-  publish:
+  # Apart from the signing, so that the browser tools never see the key.
+  page:
     if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: firmware
+          path: dist
+      - name: Try the installer page in a browser
+        run: |
+          mkdir archive
+          cp -r dist "archive/$WGEPD_VERSION"
+          node tools/release/release.mjs mirror
+          npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.66.1
+          BROWSER="$(command -v google-chrome)" node tools/release/install_test.cjs site
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [package, page]
     runs-on: ubuntu-latest
     permissions:
       actions: read
