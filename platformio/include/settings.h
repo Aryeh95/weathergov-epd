@@ -46,6 +46,14 @@ bool loadSettings();
  */
 String settingsProblem(JsonVariantConst doc);
 
+/* The language of the firmware that ran before an update ("he_IL"), or "".
+ * Releases used to have an image per language and the configuration did not
+ * say which it was, so a device whose configuration names no language asks
+ * here (previous_language.cpp): the firmware before is still in the other app
+ * slot. It is looked up once and remembered.
+ */
+String previousLanguage();
+
 // limits shared by the check above and the loader
 #define SETTINGS_MAX_BYTES 16384
 

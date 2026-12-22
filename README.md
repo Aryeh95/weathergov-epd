@@ -122,7 +122,7 @@ For the FireBeetle 2 ESP32-E with a 7.5" (B) panel, set `PLATFORMIO_BUILD_FLAGS=
 
 On the seven-colour and Spectra 6 panels the same layout uses full-colour weather and widget icons. The icons are drawn from the [InkyPi](https://github.com/fatihak/InkyPi) set and reduced to the panel's inks. Highs are red and lows blue, the dew point is a blue curve, and UV, air quality and pollen sit on colour-coded chips. A full refresh takes about 28 seconds. Its white reflects about 40 % as much light as paper, against about 70 % for a black-and-white panel, so next to one it looks greyer than the preview. A dark mode (white on black) is also available.
 
-For Hebrew, build `seeed_reterminal_e1002` with `PLATFORMIO_BUILD_FLAGS="-D LOCALE=he_IL"`. [See the Netanya afternoon simulation](showcase/preview-e1002-he.png).
+For Hebrew, choose it under **Language** on the settings page. [See the Netanya afternoon simulation](showcase/preview-e1002-he.png).
 
 ### 7.09" high-resolution colour (XIAO EE02)
 
@@ -281,7 +281,7 @@ Notes per board:
 
 Open **Device tools → Firmware update** on the display's setup page. For a device with an older portal, install a matching firmware file manually once to add online updates. First-time installation still requires a compatible partition table and bootloader.
 
-1. Choose **Stable**, **Beta** or **Development** and tap **Check for updates**. Only published releases matching your board, panel, layout, language and sensor appear. An empty channel has no downloads yet.
+1. Choose **Stable**, **Beta** or **Development** and tap **Check for updates**. Only published releases matching your board, panel and layout appear. An empty channel has no downloads yet.
 2. Review the version and release notes. Save or discard any settings edits first, then tap **Download & install** and confirm. Your browser needs internet access and a connection to the display. Keep the page open until the device confirms the update.
 3. The browser transfers the image over the local network. The ESP32 verifies the release signature before activating the image. After restart, reopen setup to confirm the installed version. The device never checks or installs releases in the background.
 

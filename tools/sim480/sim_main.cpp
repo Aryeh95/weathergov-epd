@@ -359,6 +359,14 @@ static int mainKrakow(const std::string &outDir)
   return 0;
 }
 
+// The firmware "in the other app slot" (SIM480_PREVIOUS, ex. "he_IL"), for
+// settings that name no language.
+String previousLanguage()
+{
+  const char *code = getenv("SIM480_PREVIOUS");
+  return code ? code : "";
+}
+
 /* The US build (--locale=en_US): the device's own config.json, read by the
  * firmware's loadSettings() from the folder SIM480_FS names, and replies
  * saved for its location (tools/sim480/fetch_us.py): weather.gov's forecast,

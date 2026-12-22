@@ -2,19 +2,23 @@
 
 ## Supported downloads
 
-The allowlist in [release.mjs](release.mjs) defines the 15 images. The workflow
+The allowlist in [release.mjs](release.mjs) defines the 9 images. The workflow
 checks each binary's target, profile, public key, version and OTA slot size.
 An unsupported combination never falls back to a different display.
 An image can replace those of earlier releases (`also` in the allowlist): it
 is signed and listed under their profiles too, so devices running them are
 offered it.
 
+The images with every language are named `en_US`, the one they start in. A
+device that ran a Hebrew image and has not saved a language since stays in
+Hebrew: the new firmware reads the language from the one it replaced.
+
 | Hardware | Layout | Languages |
 | --- | --- | --- |
-| XIAO EE04 and reTerminal E1001 | 7.5″ four grey only | English and Hebrew |
-| reTerminal E1002 | 7.3″ dashboard or tiles | English and Hebrew |
+| XIAO EE04 and reTerminal E1001 | 7.5″ four grey only | All, one image |
+| reTerminal E1002 | 7.3″ dashboard or tiles | All, one image each |
 | XIAO EE02 | 7.09″ colour, normal rotation | English |
-| XIAO EE05 | 4.26″ standard or classic | English and Hebrew |
+| XIAO EE05 | 4.26″ standard or classic | All, one image each |
 | FireBeetle 2 ESP32-E | 7.5″ monochrome or black/white/red | English; finds a BME280, BME680 or SHT4x, or none, by itself |
 
 One-bit Seeed 7.5″ builds remain available for local development only.

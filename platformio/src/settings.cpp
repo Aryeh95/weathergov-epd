@@ -402,17 +402,23 @@ bool loadSettings()
 
   // The language comes first: what it starts with (units, time zone,
   // forecast source) gives way to the settings read below.
-  const char *language = doc["language"] | "";
-  if (language[0] != '\0' && strcmp(language, localeCode()) != 0)
+  String language = doc["language"] | "";
+#if LANGUAGES_ALL
+  if (language.isEmpty())
+  { // saved by a firmware with one language: stay in that one
+    language = previousLanguage();
+  }
+#endif
+  if (!language.isEmpty() && language != localeCode())
   {
-    if (setLocale(language))
+    if (setLocale(language.c_str()))
     {
       strlcpy(TIMEZONE, LC_TIMEZONE, sizeof(TIMEZONE));
       FORECAST_SOURCE = LC_FORECAST_SOURCE;
     }
     else
     {
-      Serial.println("[settings] language " + String(language)
+      Serial.println("[settings] language " + language
                      + " is not in this firmware, keeping " + localeCode());
     }
   }

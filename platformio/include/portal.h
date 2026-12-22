@@ -42,4 +42,10 @@
  */
 void runConfigPortal(bool forceAp, bool lowBattery);
 
+/* This firmware's release line, "WGEPD-RELEASE:<profile>/<version>;", and how
+ * much of it is the prefix.
+ */
+const char *releaseLine();
+#define RELEASE_LINE_PREFIX_LEN 14
+
 #endif

@@ -116,6 +116,30 @@ int main(int argc, char **argv)
     check(what.c_str(), data, true, argv[i + 1], false);
   }
 
+  // the language of the firmware in the other slot, from its release line
+  static const struct { const char *line, *language; } LINES[] = {
+    {"seeed_reterminal_e1002-DISP_7C_E6-he_IL-sht4x/v0.1.0", "he_IL"},
+    {"seeed_reterminal_e1002_426c_he-DISP_4G_426-he_IL-sht4x/v0.2.0-dev.5", "he_IL"},
+    {"seeed_xiao_ee04_grey-DISP_BW_V2-en_US-sht4x/local", "en_US"},
+    {"seeed_xiao_ee02_709-DISP_7C_709-en_US-sht4x-rot3/local", "en_US"},
+    {"seeed_reterminal_e1002_426c_he-DISP_4G_426", ""},
+    {"", ""},
+  };
+  for (const auto &l : LINES)
+  {
+    const std::string own = "WGEPD-RELEASE:me-DISP_BW_V2-en_US-none/local;";
+    TargetScanner scanner(own.c_str(), 14);
+    const std::string image = noise + "WGEPD-RELEASE:" + l.line + ";" + noise;
+    scanner.feed(reinterpret_cast<const uint8_t *>(image.data()), image.size());
+    char code[6] = "";
+    const bool found = scanner.found() && profileLanguage(scanner.target(), code);
+    if (found != (l.language[0] != '\0') || strcmp(code, l.language) != 0)
+    {
+      ++failures;
+      printf("FAIL  language of '%s': '%s'\n", l.line, code);
+    }
+  }
+
   if (failures)
   {
     printf("%d FAILED\n", failures);

@@ -128,4 +128,23 @@ private:
   char text[81];
 };
 
+/* The language in a release profile, "<target>-<panel>-<language>-<sensor>",
+ * with or without the version behind it: the part shaped like "he_IL".
+ */
+inline bool profileLanguage(const char *profile, char (&code)[6])
+{
+  auto in = [](char c, char from, char to) { return c >= from && c <= to; };
+  for (const char *p = strchr(profile, '-'); p; p = strchr(p + 1, '-'))
+  {
+    if (in(p[1], 'a', 'z') && in(p[2], 'a', 'z') && p[3] == '_'
+        && in(p[4], 'A', 'Z') && in(p[5], 'A', 'Z') && p[6] == '-')
+    {
+      memcpy(code, p + 1, 5);
+      code[5] = '\0';
+      return true;
+    }
+  }
+  return false;
+}
+
 #endif

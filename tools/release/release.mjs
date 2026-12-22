@@ -10,21 +10,25 @@ import assert from 'node:assert/strict';
 const matrix = [];
 function add(env, panel, lang, slot, sensor='sht4x', flags='', also=[]) {
   const profile = [env, panel, lang, sensor].join('-');
-  if (lang === 'he_IL' && !env.endsWith('_he')) flags += ' -D LOCALE=he_IL';
-  matrix.push({env, panel, profile, slot, flags: flags.trim(), also});
+  matrix.push({env, panel, profile, slot, flags, also});
 }
-for (const lang of ['en_US','he_IL']) {
-  // 7.5-inch Seeed panels are always four-grey. Keep the legacy environments
-  // available for local builds, but never publish those one-bit variants.
-  add('seeed_xiao_ee04_grey','DISP_BW_V2',lang,0x600000);
-  add('seeed_reterminal_e1001_grey','DISP_BW_V2',lang,0x300000);
-  add('seeed_reterminal_e1002','DISP_7C_E6',lang,0x300000);
-  add('seeed_reterminal_e1002_426c'+(lang==='he_IL'?'_he':''),'DISP_4G_426',lang,0x300000);
-  // the 7.09-inch layout is worded in English
-  if (lang === 'en_US') add('seeed_xiao_ee02_709','DISP_7C_709',lang,0x600000);
-  add('seeed_xiao_ee05','DISP_4G_426',lang,0x600000);
-  add('seeed_xiao_ee05_classic','DISP_BW_V2',lang,0x600000);
-}
+// These carry every language. They used to come in English and in Hebrew, and
+// a Hebrew one stays Hebrew (platformio/src/previous_language.cpp).
+// 7.5-inch Seeed panels are always four-grey. Keep the legacy environments
+// available for local builds, but never publish those one-bit variants.
+for (const [env, panel, slot] of [
+  ['seeed_xiao_ee04_grey','DISP_BW_V2',0x600000],
+  ['seeed_reterminal_e1001_grey','DISP_BW_V2',0x300000],
+  ['seeed_reterminal_e1002','DISP_7C_E6',0x300000],
+  ['seeed_xiao_ee05','DISP_4G_426',0x600000],
+  ['seeed_xiao_ee05_classic','DISP_BW_V2',0x600000],
+]) add(env,panel,'en_US',slot,'sht4x','',[env+'-'+panel+'-he_IL-sht4x']);
+// (The tiles on the E1002 had a build target of its own for Hebrew. Such a
+// device refuses this image online; it takes a manual update with "Install
+// even if".)
+add('seeed_reterminal_e1002_426c','DISP_4G_426','en_US',0x300000);
+// the 7.09-inch layout is worded in English
+add('seeed_xiao_ee02_709','DISP_7C_709','en_US',0x600000);
 for (const panel of ['DISP_BW_V2','DISP_3C_B']) {
   const env = 'dfrobot_firebeetle2_esp32e';
   add(env,panel,'en_US',0x1e0000,'auto','-D '+panel+' -D SENSOR_AUTO',
@@ -33,6 +37,7 @@ for (const panel of ['DISP_BW_V2','DISP_3C_B']) {
 // Every profile a release may list: the images built, the names they replace,
 // and those no longer built that earlier releases still hold.
 const listed = [...matrix, ...matrix.flatMap(row=>row.also.map(profile=>({...row,profile}))),
+  {env:'seeed_reterminal_e1002_426c_he',panel:'DISP_4G_426',profile:'seeed_reterminal_e1002_426c_he-DISP_4G_426-he_IL-sht4x',slot:0x300000},
   {env:'seeed_xiao_ee02_709',panel:'DISP_7C_709',profile:'seeed_xiao_ee02_709-DISP_7C_709-he_IL-sht4x',slot:0x600000}];
 const pub = createPublicKey({format:'der',type:'spki',
   key:Buffer.from(fs.readFileSync('tools/release/public.der.b64','utf8').trim(),'base64')});

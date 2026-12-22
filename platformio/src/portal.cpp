@@ -85,6 +85,7 @@ static const char OWN_TARGET[] = FIRMWARE_TARGET;
 #endif
 #define OTA_PROFILE BUILD_ENV "-" PANEL_NAME "-" PORTAL_STR(LOCALE) "-" OTA_SENSOR OTA_ROTATION
 static const char releaseIdentity[] = "WGEPD-RELEASE:" OTA_PROFILE "/" OTA_VERSION ";";
+const char *releaseLine() { return releaseIdentity; }
 static bool portalLowBattery = false;
 
 static String ownTarget()
