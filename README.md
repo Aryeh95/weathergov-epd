@@ -201,6 +201,8 @@ It keeps to the home page: a refresh takes about 28 seconds, too long for pages 
 
 **The easy way:** the [installer page](https://aryeh95.github.io/weathergov-epd/install/) puts a released version on a new board over USB, from Chrome, Edge or Firefox on a computer. Choose the board, connect it, install, and carry on with [the setup from your phone](#setup-from-your-phone). Nothing to compile. The rest of this section is for building it yourself.
 
+Open the installer for your board · [EE04](https://aryeh95.github.io/weathergov-epd/install/?board=ee04) · [EE05](https://aryeh95.github.io/weathergov-epd/install/?board=ee05) · [EE02](https://aryeh95.github.io/weathergov-epd/install/?board=ee02) · [E1001](https://aryeh95.github.io/weathergov-epd/install/?board=e1001) · [E1002](https://aryeh95.github.io/weathergov-epd/install/?board=e1002) · [FireBeetle](https://aryeh95.github.io/weathergov-epd/install/?board=firebeetle)
+
 The firmware is built with [PlatformIO](https://platformio.org/): either the [VS Code extension](https://platformio.org/install/ide?install=vscode) or the command line (`pip install platformio`). Clone or download this repository and open the `platformio` folder.
 
 ### Build targets

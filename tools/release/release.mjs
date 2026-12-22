@@ -42,17 +42,7 @@ const listed = [...matrix, ...matrix.flatMap(row=>row.also.map(profile=>({...row
   {env:'seeed_xiao_ee02_709',panel:'DISP_7C_709',profile:'seeed_xiao_ee02_709-DISP_7C_709-he_IL-sht4x',slot:0x600000}];
 // What the installer page (install/index.html) calls each image: the board,
 // then the panel. In the order the page lists them.
-const names = {
-  'seeed_xiao_ee04_grey-DISP_BW_V2-en_US-sht4x':['TRMNL 7.5" kit / XIAO EE04','7.5" black and white'],
-  'seeed_xiao_ee05-DISP_4G_426-en_US-sht4x':['XIAO EE05','4.26" black and white'],
-  'seeed_xiao_ee05_classic-DISP_BW_V2-en_US-sht4x':['XIAO EE05','4.26" black and white, classic layout'],
-  'seeed_xiao_ee02_709-DISP_7C_709-en_US-sht4x':['XIAO EE02','7.09" colour'],
-  'seeed_reterminal_e1001_grey-DISP_BW_V2-en_US-sht4x':['reTerminal E1001','Built-in 7.5" black and white'],
-  'seeed_reterminal_e1002-DISP_7C_E6-en_US-sht4x':['reTerminal E1002','Built-in 7.3" colour'],
-  'seeed_reterminal_e1002_426c-DISP_4G_426-en_US-sht4x':['reTerminal E1002','Built-in 7.3" colour, large tiles'],
-  'dfrobot_firebeetle2_esp32e-DISP_BW_V2-en_US-auto':['FireBeetle 2 ESP32-E','7.5" black and white'],
-  'dfrobot_firebeetle2_esp32e-DISP_3C_B-en_US-auto':['FireBeetle 2 ESP32-E','7.5" black, white and red'],
-};
+const names = JSON.parse(fs.readFileSync('tools/release/install-boards.json','utf8'));
 assert(matrix.every(row=>names[row.profile]) && Object.keys(names).length===matrix.length);
 // A blank board also needs what comes before the application in the flash:
 // the bootloader (at 0x1000 on an ESP32, 0 on an ESP32-S3) and the partition
@@ -163,7 +153,7 @@ function mirror(trusted=pub) {
           {path:'../../'+tag+'/'+profile+'.boot.bin',offset:start},
           {path:'../first-slot.bin',offset:OTADATA},
           {path:'../../'+tag+'/'+file,offset:APP}]}]}));
-      boards.push({profile,board:names[profile][0],panel:names[profile][1]});
+      boards.push({profile,...names[profile]});
     }
     releases.push({version:tag,channel:kind,images});
     if(boards.length) installs.push({version:tag,channel:kind,boards:Object.keys(names)
@@ -182,6 +172,9 @@ function mirror(trusted=pub) {
     if(newest.length) fs.writeFileSync('site/latest/'+profile+'.txt',newest.join('\n')+'\n');
   }
   fs.cpSync('tools/release/install','site/install',{recursive:true});
+  for (const {preview} of Object.values(names)) {
+    fs.copyFileSync('showcase/'+preview,'site/install/'+preview);
+  }
   fs.writeFileSync('site/install/first-slot.bin',firstSlot());
   fs.writeFileSync('site/install/releases.json',JSON.stringify(installs.sort((a,b)=>later(a.version,b.version))));
   fs.writeFileSync('site/index.html','<!doctype html><title>Weather Display</title><p><a href="install/">Install on a new board</a><p><a href="https://github.com/Aryeh95/weathergov-epd/releases">Weather Display firmware releases</a>');

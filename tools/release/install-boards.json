@@ -1,0 +1,71 @@
+{
+  "seeed_xiao_ee04_grey-DISP_BW_V2-en_US-sht4x": {
+    "id": "ee04",
+    "board": "TRMNL 7.5\" kit / XIAO EE04",
+    "panel": "7.5″ · Four greys",
+    "description": "TRMNL OG kit with XIAO EE04",
+    "preview": "preview-75-grey.png"
+  },
+  "seeed_xiao_ee05-DISP_4G_426-en_US-sht4x": {
+    "id": "ee05",
+    "board": "XIAO EE05",
+    "panel": "Four greys · Large tiles",
+    "description": "Three large readings and a five-day forecast.",
+    "preview": "preview-ee05-426-home.png",
+    "summary": "4.26″ · Two layouts"
+  },
+  "seeed_xiao_ee05_classic-DISP_BW_V2-en_US-sht4x": {
+    "id": "ee05",
+    "board": "XIAO EE05",
+    "panel": "Classic · Black and white",
+    "description": "More widgets beside the hourly graph.",
+    "preview": "preview-75-bw.png",
+    "summary": "4.26″ · Two layouts"
+  },
+  "seeed_xiao_ee02_709-DISP_7C_709-en_US-sht4x": {
+    "id": "ee02",
+    "board": "XIAO EE02",
+    "panel": "7.09″ · Colour",
+    "description": "High-resolution layout in English.",
+    "preview": "preview-gdeb0709e01.png"
+  },
+  "seeed_reterminal_e1001_grey-DISP_BW_V2-en_US-sht4x": {
+    "id": "e1001",
+    "board": "reTerminal E1001",
+    "panel": "7.5″ · Four greys",
+    "description": "Built-in monochrome panel",
+    "preview": "preview-75-grey.png"
+  },
+  "seeed_reterminal_e1002-DISP_7C_E6-en_US-sht4x": {
+    "id": "e1002",
+    "board": "reTerminal E1002",
+    "panel": "Dashboard",
+    "description": "Six rows of widgets with an hourly graph.",
+    "preview": "preview-e1002.png",
+    "summary": "7.3″ · Colour · Two layouts"
+  },
+  "seeed_reterminal_e1002_426c-DISP_4G_426-en_US-sht4x": {
+    "id": "e1002",
+    "board": "reTerminal E1002",
+    "panel": "Large tiles",
+    "description": "Three large readings and a five-day forecast.",
+    "preview": "preview-e1002-426c.png",
+    "summary": "7.3″ · Colour · Two layouts"
+  },
+  "dfrobot_firebeetle2_esp32e-DISP_BW_V2-en_US-auto": {
+    "id": "firebeetle",
+    "board": "FireBeetle 2 ESP32-E",
+    "panel": "Black and white",
+    "description": "One-bit monochrome panel. English only.",
+    "preview": "preview-75-bw.png",
+    "summary": "7.5″ · Two panel types"
+  },
+  "dfrobot_firebeetle2_esp32e-DISP_3C_B-en_US-auto": {
+    "id": "firebeetle",
+    "board": "FireBeetle 2 ESP32-E",
+    "panel": "Black, white and red",
+    "description": "Three-colour panel. English only.",
+    "preview": "preview-75-3c.png",
+    "summary": "7.5″ · Two panel types"
+  }
+}
