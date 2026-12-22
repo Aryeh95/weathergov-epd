@@ -26,6 +26,9 @@ import numpy as np
 import pymupdf
 from PIL import Image
 
+from icon_codec import c_array
+from icon_codec import pack as pack_runs
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 SVG = os.path.join(ROOT, "icons", "svg")
@@ -234,6 +237,7 @@ def main():
     jobs += [(32, n) for n in clouds32]
     out = ["// 2-bit twins of the condition icons (tools/icons2bit.py; do not",
            "// edit): 0 none, 1 light grey, 2 black, 3 interior fill; four dots a byte.",
+           "// The 196 px ones are packed, see packed_icon.h.",
            "#ifndef __ICONS_2BIT_H__", "#define __ICONS_2BIT_H__", ""]
     table = []
     seen_hashes = set()
@@ -269,10 +273,14 @@ def main():
             lv = np.where(cov >= HI, 2, np.where(cov >= LO, 1, 0)).astype(np.uint8)
         p = pack(lv)
         var = "%s_%dx%d_2bit" % (n, size, size)
-        out.append("const uint8_t %s[] PROGMEM = {" % var)
-        for k in range(0, len(p), 24):
-            out.append("  " + ", ".join("0x%02x" % b for b in p[k:k + 24]) + ",")
-        out.append("};")
+        if size == 196:
+            p = pack_runs(p, size // 4, 0)
+            out.append(c_array(var, p))
+        else:
+            out.append("const uint8_t %s[] PROGMEM = {" % var)
+            for k in range(0, len(p), 24):
+                out.append("  " + ", ".join("0x%02x" % b for b in p[k:k + 24]) + ",")
+            out.append("};")
         table.append("  {%d, 0x%08xu, %s}, // %s" % (size, h, var, n))
         total += len(p)
     out.append("")

@@ -65,6 +65,8 @@ def generate_icons_h(directory):
     icons_h_content.append('')
 
     # define the constexpr function
+    icons_h_content.append('// At 196 the icon is packed: PackedIcon196{getBitmap(icon, 196)} is the bitmap.')
+    icons_h_content.append('// (A constant for every size, so that only the icons used are linked.)')
     icons_h_content.append('constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)')
     icons_h_content.append('{')
     icons_h_content.append('  switch (icon) {')
@@ -72,7 +74,8 @@ def generate_icons_h(directory):
         icons_h_content.append(f'  case {icon_name}:')
         icons_h_content.append('    switch (size) {')
         for size in sizes:
-            icons_h_content.append(f'    case {size}: return {icon_name}_{size}x{size};')
+            runs = '.runs' if size == 196 else ''
+            icons_h_content.append(f'    case {size}: return {icon_name}_{size}x{size}{runs};')
         icons_h_content.append('    default:')
         icons_h_content.append('      return nullptr;')
         icons_h_content.append('    }')

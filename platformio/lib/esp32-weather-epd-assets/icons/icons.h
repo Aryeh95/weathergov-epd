@@ -1060,6 +1060,8 @@ typedef enum icon_name {
   wind_direction_meteorological_9deg,
 } icon_name_t;
 
+// At 196 the icon is packed: PackedIcon196{getBitmap(icon, 196)} is the bitmap.
+// (A constant for every size, so that only the icons used are linked.)
 constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
 {
   switch (icon) {
@@ -1073,7 +1075,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return air_filter_96x96;
     case 128: return air_filter_128x128;
     case 160: return air_filter_160x160;
-    case 196: return air_filter_196x196;
+    case 196: return air_filter_196x196.runs;
     default:
       return nullptr;
     }
@@ -1087,7 +1089,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_0_bar_0deg_96x96;
     case 128: return battery_0_bar_0deg_128x128;
     case 160: return battery_0_bar_0deg_160x160;
-    case 196: return battery_0_bar_0deg_196x196;
+    case 196: return battery_0_bar_0deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1101,7 +1103,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_0_bar_180deg_96x96;
     case 128: return battery_0_bar_180deg_128x128;
     case 160: return battery_0_bar_180deg_160x160;
-    case 196: return battery_0_bar_180deg_196x196;
+    case 196: return battery_0_bar_180deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1115,7 +1117,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_0_bar_270deg_96x96;
     case 128: return battery_0_bar_270deg_128x128;
     case 160: return battery_0_bar_270deg_160x160;
-    case 196: return battery_0_bar_270deg_196x196;
+    case 196: return battery_0_bar_270deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1129,7 +1131,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_0_bar_90deg_96x96;
     case 128: return battery_0_bar_90deg_128x128;
     case 160: return battery_0_bar_90deg_160x160;
-    case 196: return battery_0_bar_90deg_196x196;
+    case 196: return battery_0_bar_90deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1143,7 +1145,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_1_bar_0deg_96x96;
     case 128: return battery_1_bar_0deg_128x128;
     case 160: return battery_1_bar_0deg_160x160;
-    case 196: return battery_1_bar_0deg_196x196;
+    case 196: return battery_1_bar_0deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1157,7 +1159,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_1_bar_180deg_96x96;
     case 128: return battery_1_bar_180deg_128x128;
     case 160: return battery_1_bar_180deg_160x160;
-    case 196: return battery_1_bar_180deg_196x196;
+    case 196: return battery_1_bar_180deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1171,7 +1173,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_1_bar_270deg_96x96;
     case 128: return battery_1_bar_270deg_128x128;
     case 160: return battery_1_bar_270deg_160x160;
-    case 196: return battery_1_bar_270deg_196x196;
+    case 196: return battery_1_bar_270deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1185,7 +1187,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_1_bar_90deg_96x96;
     case 128: return battery_1_bar_90deg_128x128;
     case 160: return battery_1_bar_90deg_160x160;
-    case 196: return battery_1_bar_90deg_196x196;
+    case 196: return battery_1_bar_90deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1199,7 +1201,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_2_bar_0deg_96x96;
     case 128: return battery_2_bar_0deg_128x128;
     case 160: return battery_2_bar_0deg_160x160;
-    case 196: return battery_2_bar_0deg_196x196;
+    case 196: return battery_2_bar_0deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1213,7 +1215,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_2_bar_180deg_96x96;
     case 128: return battery_2_bar_180deg_128x128;
     case 160: return battery_2_bar_180deg_160x160;
-    case 196: return battery_2_bar_180deg_196x196;
+    case 196: return battery_2_bar_180deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1227,7 +1229,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_2_bar_270deg_96x96;
     case 128: return battery_2_bar_270deg_128x128;
     case 160: return battery_2_bar_270deg_160x160;
-    case 196: return battery_2_bar_270deg_196x196;
+    case 196: return battery_2_bar_270deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1241,7 +1243,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_2_bar_90deg_96x96;
     case 128: return battery_2_bar_90deg_128x128;
     case 160: return battery_2_bar_90deg_160x160;
-    case 196: return battery_2_bar_90deg_196x196;
+    case 196: return battery_2_bar_90deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1255,7 +1257,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_3_bar_0deg_96x96;
     case 128: return battery_3_bar_0deg_128x128;
     case 160: return battery_3_bar_0deg_160x160;
-    case 196: return battery_3_bar_0deg_196x196;
+    case 196: return battery_3_bar_0deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1269,7 +1271,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_3_bar_180deg_96x96;
     case 128: return battery_3_bar_180deg_128x128;
     case 160: return battery_3_bar_180deg_160x160;
-    case 196: return battery_3_bar_180deg_196x196;
+    case 196: return battery_3_bar_180deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1283,7 +1285,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_3_bar_270deg_96x96;
     case 128: return battery_3_bar_270deg_128x128;
     case 160: return battery_3_bar_270deg_160x160;
-    case 196: return battery_3_bar_270deg_196x196;
+    case 196: return battery_3_bar_270deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1297,7 +1299,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_3_bar_90deg_96x96;
     case 128: return battery_3_bar_90deg_128x128;
     case 160: return battery_3_bar_90deg_160x160;
-    case 196: return battery_3_bar_90deg_196x196;
+    case 196: return battery_3_bar_90deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1311,7 +1313,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_4_bar_0deg_96x96;
     case 128: return battery_4_bar_0deg_128x128;
     case 160: return battery_4_bar_0deg_160x160;
-    case 196: return battery_4_bar_0deg_196x196;
+    case 196: return battery_4_bar_0deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1325,7 +1327,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_4_bar_180deg_96x96;
     case 128: return battery_4_bar_180deg_128x128;
     case 160: return battery_4_bar_180deg_160x160;
-    case 196: return battery_4_bar_180deg_196x196;
+    case 196: return battery_4_bar_180deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1339,7 +1341,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_4_bar_270deg_96x96;
     case 128: return battery_4_bar_270deg_128x128;
     case 160: return battery_4_bar_270deg_160x160;
-    case 196: return battery_4_bar_270deg_196x196;
+    case 196: return battery_4_bar_270deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1353,7 +1355,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_4_bar_90deg_96x96;
     case 128: return battery_4_bar_90deg_128x128;
     case 160: return battery_4_bar_90deg_160x160;
-    case 196: return battery_4_bar_90deg_196x196;
+    case 196: return battery_4_bar_90deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1367,7 +1369,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_5_bar_0deg_96x96;
     case 128: return battery_5_bar_0deg_128x128;
     case 160: return battery_5_bar_0deg_160x160;
-    case 196: return battery_5_bar_0deg_196x196;
+    case 196: return battery_5_bar_0deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1381,7 +1383,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_5_bar_180deg_96x96;
     case 128: return battery_5_bar_180deg_128x128;
     case 160: return battery_5_bar_180deg_160x160;
-    case 196: return battery_5_bar_180deg_196x196;
+    case 196: return battery_5_bar_180deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1395,7 +1397,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_5_bar_270deg_96x96;
     case 128: return battery_5_bar_270deg_128x128;
     case 160: return battery_5_bar_270deg_160x160;
-    case 196: return battery_5_bar_270deg_196x196;
+    case 196: return battery_5_bar_270deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1409,7 +1411,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_5_bar_90deg_96x96;
     case 128: return battery_5_bar_90deg_128x128;
     case 160: return battery_5_bar_90deg_160x160;
-    case 196: return battery_5_bar_90deg_196x196;
+    case 196: return battery_5_bar_90deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1423,7 +1425,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_6_bar_0deg_96x96;
     case 128: return battery_6_bar_0deg_128x128;
     case 160: return battery_6_bar_0deg_160x160;
-    case 196: return battery_6_bar_0deg_196x196;
+    case 196: return battery_6_bar_0deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1437,7 +1439,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_6_bar_180deg_96x96;
     case 128: return battery_6_bar_180deg_128x128;
     case 160: return battery_6_bar_180deg_160x160;
-    case 196: return battery_6_bar_180deg_196x196;
+    case 196: return battery_6_bar_180deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1451,7 +1453,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_6_bar_270deg_96x96;
     case 128: return battery_6_bar_270deg_128x128;
     case 160: return battery_6_bar_270deg_160x160;
-    case 196: return battery_6_bar_270deg_196x196;
+    case 196: return battery_6_bar_270deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1465,7 +1467,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_6_bar_90deg_96x96;
     case 128: return battery_6_bar_90deg_128x128;
     case 160: return battery_6_bar_90deg_160x160;
-    case 196: return battery_6_bar_90deg_196x196;
+    case 196: return battery_6_bar_90deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1479,7 +1481,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_alert_0deg_96x96;
     case 128: return battery_alert_0deg_128x128;
     case 160: return battery_alert_0deg_160x160;
-    case 196: return battery_alert_0deg_196x196;
+    case 196: return battery_alert_0deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1493,7 +1495,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_alert_180deg_96x96;
     case 128: return battery_alert_180deg_128x128;
     case 160: return battery_alert_180deg_160x160;
-    case 196: return battery_alert_180deg_196x196;
+    case 196: return battery_alert_180deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1507,7 +1509,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_alert_270deg_96x96;
     case 128: return battery_alert_270deg_128x128;
     case 160: return battery_alert_270deg_160x160;
-    case 196: return battery_alert_270deg_196x196;
+    case 196: return battery_alert_270deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1521,7 +1523,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_alert_90deg_96x96;
     case 128: return battery_alert_90deg_128x128;
     case 160: return battery_alert_90deg_160x160;
-    case 196: return battery_alert_90deg_196x196;
+    case 196: return battery_alert_90deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1535,7 +1537,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_charging_full_0deg_96x96;
     case 128: return battery_charging_full_0deg_128x128;
     case 160: return battery_charging_full_0deg_160x160;
-    case 196: return battery_charging_full_0deg_196x196;
+    case 196: return battery_charging_full_0deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1549,7 +1551,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_charging_full_180deg_96x96;
     case 128: return battery_charging_full_180deg_128x128;
     case 160: return battery_charging_full_180deg_160x160;
-    case 196: return battery_charging_full_180deg_196x196;
+    case 196: return battery_charging_full_180deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1563,7 +1565,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_charging_full_270deg_96x96;
     case 128: return battery_charging_full_270deg_128x128;
     case 160: return battery_charging_full_270deg_160x160;
-    case 196: return battery_charging_full_270deg_196x196;
+    case 196: return battery_charging_full_270deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1577,7 +1579,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_charging_full_90deg_96x96;
     case 128: return battery_charging_full_90deg_128x128;
     case 160: return battery_charging_full_90deg_160x160;
-    case 196: return battery_charging_full_90deg_196x196;
+    case 196: return battery_charging_full_90deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1591,7 +1593,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_full_0deg_96x96;
     case 128: return battery_full_0deg_128x128;
     case 160: return battery_full_0deg_160x160;
-    case 196: return battery_full_0deg_196x196;
+    case 196: return battery_full_0deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1605,7 +1607,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_full_180deg_96x96;
     case 128: return battery_full_180deg_128x128;
     case 160: return battery_full_180deg_160x160;
-    case 196: return battery_full_180deg_196x196;
+    case 196: return battery_full_180deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1619,7 +1621,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_full_270deg_96x96;
     case 128: return battery_full_270deg_128x128;
     case 160: return battery_full_270deg_160x160;
-    case 196: return battery_full_270deg_196x196;
+    case 196: return battery_full_270deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1633,7 +1635,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return battery_full_90deg_96x96;
     case 128: return battery_full_90deg_128x128;
     case 160: return battery_full_90deg_160x160;
-    case 196: return battery_full_90deg_196x196;
+    case 196: return battery_full_90deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -1647,7 +1649,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return biological_hazard_symbol_96x96;
     case 128: return biological_hazard_symbol_128x128;
     case 160: return biological_hazard_symbol_160x160;
-    case 196: return biological_hazard_symbol_196x196;
+    case 196: return biological_hazard_symbol_196x196.runs;
     default:
       return nullptr;
     }
@@ -1661,7 +1663,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return error_icon_96x96;
     case 128: return error_icon_128x128;
     case 160: return error_icon_160x160;
-    case 196: return error_icon_196x196;
+    case 196: return error_icon_196x196.runs;
     default:
       return nullptr;
     }
@@ -1675,7 +1677,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return house_96x96;
     case 128: return house_128x128;
     case 160: return house_160x160;
-    case 196: return house_196x196;
+    case 196: return house_196x196.runs;
     default:
       return nullptr;
     }
@@ -1689,7 +1691,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return house_humidity_96x96;
     case 128: return house_humidity_128x128;
     case 160: return house_humidity_160x160;
-    case 196: return house_humidity_196x196;
+    case 196: return house_humidity_196x196.runs;
     default:
       return nullptr;
     }
@@ -1703,7 +1705,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return house_raindrops_96x96;
     case 128: return house_raindrops_128x128;
     case 160: return house_raindrops_160x160;
-    case 196: return house_raindrops_196x196;
+    case 196: return house_raindrops_196x196.runs;
     default:
       return nullptr;
     }
@@ -1717,7 +1719,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return house_thermometer_96x96;
     case 128: return house_thermometer_128x128;
     case 160: return house_thermometer_160x160;
-    case 196: return house_thermometer_196x196;
+    case 196: return house_thermometer_196x196.runs;
     default:
       return nullptr;
     }
@@ -1731,7 +1733,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return ionizing_radiation_symbol_96x96;
     case 128: return ionizing_radiation_symbol_128x128;
     case 160: return ionizing_radiation_symbol_160x160;
-    case 196: return ionizing_radiation_symbol_196x196;
+    case 196: return ionizing_radiation_symbol_196x196.runs;
     default:
       return nullptr;
     }
@@ -1745,7 +1747,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return visibility_icon_96x96;
     case 128: return visibility_icon_128x128;
     case 160: return visibility_icon_160x160;
-    case 196: return visibility_icon_196x196;
+    case 196: return visibility_icon_196x196.runs;
     default:
       return nullptr;
     }
@@ -1759,7 +1761,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return warning_icon_96x96;
     case 128: return warning_icon_128x128;
     case 160: return warning_icon_160x160;
-    case 196: return warning_icon_196x196;
+    case 196: return warning_icon_196x196.runs;
     default:
       return nullptr;
     }
@@ -1773,7 +1775,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_alien_96x96;
     case 128: return wi_alien_128x128;
     case 160: return wi_alien_160x160;
-    case 196: return wi_alien_196x196;
+    case 196: return wi_alien_196x196.runs;
     default:
       return nullptr;
     }
@@ -1787,7 +1789,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_barometer_96x96;
     case 128: return wi_barometer_128x128;
     case 160: return wi_barometer_160x160;
-    case 196: return wi_barometer_196x196;
+    case 196: return wi_barometer_196x196.runs;
     default:
       return nullptr;
     }
@@ -1801,7 +1803,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_celsius_96x96;
     case 128: return wi_celsius_128x128;
     case 160: return wi_celsius_160x160;
-    case 196: return wi_celsius_196x196;
+    case 196: return wi_celsius_196x196.runs;
     default:
       return nullptr;
     }
@@ -1815,7 +1817,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_cloud_96x96;
     case 128: return wi_cloud_128x128;
     case 160: return wi_cloud_160x160;
-    case 196: return wi_cloud_196x196;
+    case 196: return wi_cloud_196x196.runs;
     default:
       return nullptr;
     }
@@ -1829,7 +1831,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_cloud_down_96x96;
     case 128: return wi_cloud_down_128x128;
     case 160: return wi_cloud_down_160x160;
-    case 196: return wi_cloud_down_196x196;
+    case 196: return wi_cloud_down_196x196.runs;
     default:
       return nullptr;
     }
@@ -1843,7 +1845,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_cloud_refresh_96x96;
     case 128: return wi_cloud_refresh_128x128;
     case 160: return wi_cloud_refresh_160x160;
-    case 196: return wi_cloud_refresh_196x196;
+    case 196: return wi_cloud_refresh_196x196.runs;
     default:
       return nullptr;
     }
@@ -1857,7 +1859,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_cloud_up_96x96;
     case 128: return wi_cloud_up_128x128;
     case 160: return wi_cloud_up_160x160;
-    case 196: return wi_cloud_up_196x196;
+    case 196: return wi_cloud_up_196x196.runs;
     default:
       return nullptr;
     }
@@ -1871,7 +1873,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_cloudy_96x96;
     case 128: return wi_cloudy_128x128;
     case 160: return wi_cloudy_160x160;
-    case 196: return wi_cloudy_196x196;
+    case 196: return wi_cloudy_196x196.runs;
     default:
       return nullptr;
     }
@@ -1885,7 +1887,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_cloudy_gusts_96x96;
     case 128: return wi_cloudy_gusts_128x128;
     case 160: return wi_cloudy_gusts_160x160;
-    case 196: return wi_cloudy_gusts_196x196;
+    case 196: return wi_cloudy_gusts_196x196.runs;
     default:
       return nullptr;
     }
@@ -1899,7 +1901,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_cloudy_windy_96x96;
     case 128: return wi_cloudy_windy_128x128;
     case 160: return wi_cloudy_windy_160x160;
-    case 196: return wi_cloudy_windy_196x196;
+    case 196: return wi_cloudy_windy_196x196.runs;
     default:
       return nullptr;
     }
@@ -1913,7 +1915,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_cloudy_96x96;
     case 128: return wi_day_cloudy_128x128;
     case 160: return wi_day_cloudy_160x160;
-    case 196: return wi_day_cloudy_196x196;
+    case 196: return wi_day_cloudy_196x196.runs;
     default:
       return nullptr;
     }
@@ -1927,7 +1929,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_cloudy_gusts_96x96;
     case 128: return wi_day_cloudy_gusts_128x128;
     case 160: return wi_day_cloudy_gusts_160x160;
-    case 196: return wi_day_cloudy_gusts_196x196;
+    case 196: return wi_day_cloudy_gusts_196x196.runs;
     default:
       return nullptr;
     }
@@ -1941,7 +1943,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_cloudy_high_96x96;
     case 128: return wi_day_cloudy_high_128x128;
     case 160: return wi_day_cloudy_high_160x160;
-    case 196: return wi_day_cloudy_high_196x196;
+    case 196: return wi_day_cloudy_high_196x196.runs;
     default:
       return nullptr;
     }
@@ -1955,7 +1957,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_cloudy_windy_96x96;
     case 128: return wi_day_cloudy_windy_128x128;
     case 160: return wi_day_cloudy_windy_160x160;
-    case 196: return wi_day_cloudy_windy_196x196;
+    case 196: return wi_day_cloudy_windy_196x196.runs;
     default:
       return nullptr;
     }
@@ -1969,7 +1971,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_fog_96x96;
     case 128: return wi_day_fog_128x128;
     case 160: return wi_day_fog_160x160;
-    case 196: return wi_day_fog_196x196;
+    case 196: return wi_day_fog_196x196.runs;
     default:
       return nullptr;
     }
@@ -1983,7 +1985,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_hail_96x96;
     case 128: return wi_day_hail_128x128;
     case 160: return wi_day_hail_160x160;
-    case 196: return wi_day_hail_196x196;
+    case 196: return wi_day_hail_196x196.runs;
     default:
       return nullptr;
     }
@@ -1997,7 +1999,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_haze_96x96;
     case 128: return wi_day_haze_128x128;
     case 160: return wi_day_haze_160x160;
-    case 196: return wi_day_haze_196x196;
+    case 196: return wi_day_haze_196x196.runs;
     default:
       return nullptr;
     }
@@ -2011,7 +2013,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_light_wind_96x96;
     case 128: return wi_day_light_wind_128x128;
     case 160: return wi_day_light_wind_160x160;
-    case 196: return wi_day_light_wind_196x196;
+    case 196: return wi_day_light_wind_196x196.runs;
     default:
       return nullptr;
     }
@@ -2025,7 +2027,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_lightning_96x96;
     case 128: return wi_day_lightning_128x128;
     case 160: return wi_day_lightning_160x160;
-    case 196: return wi_day_lightning_196x196;
+    case 196: return wi_day_lightning_196x196.runs;
     default:
       return nullptr;
     }
@@ -2039,7 +2041,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_rain_96x96;
     case 128: return wi_day_rain_128x128;
     case 160: return wi_day_rain_160x160;
-    case 196: return wi_day_rain_196x196;
+    case 196: return wi_day_rain_196x196.runs;
     default:
       return nullptr;
     }
@@ -2053,7 +2055,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_rain_mix_96x96;
     case 128: return wi_day_rain_mix_128x128;
     case 160: return wi_day_rain_mix_160x160;
-    case 196: return wi_day_rain_mix_196x196;
+    case 196: return wi_day_rain_mix_196x196.runs;
     default:
       return nullptr;
     }
@@ -2067,7 +2069,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_rain_wind_96x96;
     case 128: return wi_day_rain_wind_128x128;
     case 160: return wi_day_rain_wind_160x160;
-    case 196: return wi_day_rain_wind_196x196;
+    case 196: return wi_day_rain_wind_196x196.runs;
     default:
       return nullptr;
     }
@@ -2081,7 +2083,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_showers_96x96;
     case 128: return wi_day_showers_128x128;
     case 160: return wi_day_showers_160x160;
-    case 196: return wi_day_showers_196x196;
+    case 196: return wi_day_showers_196x196.runs;
     default:
       return nullptr;
     }
@@ -2095,7 +2097,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_sleet_96x96;
     case 128: return wi_day_sleet_128x128;
     case 160: return wi_day_sleet_160x160;
-    case 196: return wi_day_sleet_196x196;
+    case 196: return wi_day_sleet_196x196.runs;
     default:
       return nullptr;
     }
@@ -2109,7 +2111,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_sleet_storm_96x96;
     case 128: return wi_day_sleet_storm_128x128;
     case 160: return wi_day_sleet_storm_160x160;
-    case 196: return wi_day_sleet_storm_196x196;
+    case 196: return wi_day_sleet_storm_196x196.runs;
     default:
       return nullptr;
     }
@@ -2123,7 +2125,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_snow_96x96;
     case 128: return wi_day_snow_128x128;
     case 160: return wi_day_snow_160x160;
-    case 196: return wi_day_snow_196x196;
+    case 196: return wi_day_snow_196x196.runs;
     default:
       return nullptr;
     }
@@ -2137,7 +2139,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_snow_thunderstorm_96x96;
     case 128: return wi_day_snow_thunderstorm_128x128;
     case 160: return wi_day_snow_thunderstorm_160x160;
-    case 196: return wi_day_snow_thunderstorm_196x196;
+    case 196: return wi_day_snow_thunderstorm_196x196.runs;
     default:
       return nullptr;
     }
@@ -2151,7 +2153,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_snow_wind_96x96;
     case 128: return wi_day_snow_wind_128x128;
     case 160: return wi_day_snow_wind_160x160;
-    case 196: return wi_day_snow_wind_196x196;
+    case 196: return wi_day_snow_wind_196x196.runs;
     default:
       return nullptr;
     }
@@ -2165,7 +2167,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_sprinkle_96x96;
     case 128: return wi_day_sprinkle_128x128;
     case 160: return wi_day_sprinkle_160x160;
-    case 196: return wi_day_sprinkle_196x196;
+    case 196: return wi_day_sprinkle_196x196.runs;
     default:
       return nullptr;
     }
@@ -2179,7 +2181,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_storm_showers_96x96;
     case 128: return wi_day_storm_showers_128x128;
     case 160: return wi_day_storm_showers_160x160;
-    case 196: return wi_day_storm_showers_196x196;
+    case 196: return wi_day_storm_showers_196x196.runs;
     default:
       return nullptr;
     }
@@ -2193,7 +2195,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_sunny_96x96;
     case 128: return wi_day_sunny_128x128;
     case 160: return wi_day_sunny_160x160;
-    case 196: return wi_day_sunny_196x196;
+    case 196: return wi_day_sunny_196x196.runs;
     default:
       return nullptr;
     }
@@ -2207,7 +2209,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_sunny_overcast_96x96;
     case 128: return wi_day_sunny_overcast_128x128;
     case 160: return wi_day_sunny_overcast_160x160;
-    case 196: return wi_day_sunny_overcast_196x196;
+    case 196: return wi_day_sunny_overcast_196x196.runs;
     default:
       return nullptr;
     }
@@ -2221,7 +2223,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_thunderstorm_96x96;
     case 128: return wi_day_thunderstorm_128x128;
     case 160: return wi_day_thunderstorm_160x160;
-    case 196: return wi_day_thunderstorm_196x196;
+    case 196: return wi_day_thunderstorm_196x196.runs;
     default:
       return nullptr;
     }
@@ -2235,7 +2237,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_day_windy_96x96;
     case 128: return wi_day_windy_128x128;
     case 160: return wi_day_windy_160x160;
-    case 196: return wi_day_windy_196x196;
+    case 196: return wi_day_windy_196x196.runs;
     default:
       return nullptr;
     }
@@ -2249,7 +2251,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_degrees_96x96;
     case 128: return wi_degrees_128x128;
     case 160: return wi_degrees_160x160;
-    case 196: return wi_degrees_196x196;
+    case 196: return wi_degrees_196x196.runs;
     default:
       return nullptr;
     }
@@ -2263,7 +2265,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_direction_down_96x96;
     case 128: return wi_direction_down_128x128;
     case 160: return wi_direction_down_160x160;
-    case 196: return wi_direction_down_196x196;
+    case 196: return wi_direction_down_196x196.runs;
     default:
       return nullptr;
     }
@@ -2277,7 +2279,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_direction_down_left_96x96;
     case 128: return wi_direction_down_left_128x128;
     case 160: return wi_direction_down_left_160x160;
-    case 196: return wi_direction_down_left_196x196;
+    case 196: return wi_direction_down_left_196x196.runs;
     default:
       return nullptr;
     }
@@ -2291,7 +2293,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_direction_down_right_96x96;
     case 128: return wi_direction_down_right_128x128;
     case 160: return wi_direction_down_right_160x160;
-    case 196: return wi_direction_down_right_196x196;
+    case 196: return wi_direction_down_right_196x196.runs;
     default:
       return nullptr;
     }
@@ -2305,7 +2307,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_direction_left_96x96;
     case 128: return wi_direction_left_128x128;
     case 160: return wi_direction_left_160x160;
-    case 196: return wi_direction_left_196x196;
+    case 196: return wi_direction_left_196x196.runs;
     default:
       return nullptr;
     }
@@ -2319,7 +2321,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_direction_right_96x96;
     case 128: return wi_direction_right_128x128;
     case 160: return wi_direction_right_160x160;
-    case 196: return wi_direction_right_196x196;
+    case 196: return wi_direction_right_196x196.runs;
     default:
       return nullptr;
     }
@@ -2333,7 +2335,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_direction_up_96x96;
     case 128: return wi_direction_up_128x128;
     case 160: return wi_direction_up_160x160;
-    case 196: return wi_direction_up_196x196;
+    case 196: return wi_direction_up_196x196.runs;
     default:
       return nullptr;
     }
@@ -2347,7 +2349,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_direction_up_left_96x96;
     case 128: return wi_direction_up_left_128x128;
     case 160: return wi_direction_up_left_160x160;
-    case 196: return wi_direction_up_left_196x196;
+    case 196: return wi_direction_up_left_196x196.runs;
     default:
       return nullptr;
     }
@@ -2361,7 +2363,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_direction_up_right_96x96;
     case 128: return wi_direction_up_right_128x128;
     case 160: return wi_direction_up_right_160x160;
-    case 196: return wi_direction_up_right_196x196;
+    case 196: return wi_direction_up_right_196x196.runs;
     default:
       return nullptr;
     }
@@ -2375,7 +2377,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_dust_96x96;
     case 128: return wi_dust_128x128;
     case 160: return wi_dust_160x160;
-    case 196: return wi_dust_196x196;
+    case 196: return wi_dust_196x196.runs;
     default:
       return nullptr;
     }
@@ -2389,7 +2391,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_earthquake_96x96;
     case 128: return wi_earthquake_128x128;
     case 160: return wi_earthquake_160x160;
-    case 196: return wi_earthquake_196x196;
+    case 196: return wi_earthquake_196x196.runs;
     default:
       return nullptr;
     }
@@ -2403,7 +2405,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_fahrenheit_96x96;
     case 128: return wi_fahrenheit_128x128;
     case 160: return wi_fahrenheit_160x160;
-    case 196: return wi_fahrenheit_196x196;
+    case 196: return wi_fahrenheit_196x196.runs;
     default:
       return nullptr;
     }
@@ -2417,7 +2419,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_fire_96x96;
     case 128: return wi_fire_128x128;
     case 160: return wi_fire_160x160;
-    case 196: return wi_fire_196x196;
+    case 196: return wi_fire_196x196.runs;
     default:
       return nullptr;
     }
@@ -2431,7 +2433,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_flood_96x96;
     case 128: return wi_flood_128x128;
     case 160: return wi_flood_160x160;
-    case 196: return wi_flood_196x196;
+    case 196: return wi_flood_196x196.runs;
     default:
       return nullptr;
     }
@@ -2445,7 +2447,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_fog_96x96;
     case 128: return wi_fog_128x128;
     case 160: return wi_fog_160x160;
-    case 196: return wi_fog_196x196;
+    case 196: return wi_fog_196x196.runs;
     default:
       return nullptr;
     }
@@ -2459,7 +2461,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_gale_warning_96x96;
     case 128: return wi_gale_warning_128x128;
     case 160: return wi_gale_warning_160x160;
-    case 196: return wi_gale_warning_196x196;
+    case 196: return wi_gale_warning_196x196.runs;
     default:
       return nullptr;
     }
@@ -2473,7 +2475,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_hail_96x96;
     case 128: return wi_hail_128x128;
     case 160: return wi_hail_160x160;
-    case 196: return wi_hail_196x196;
+    case 196: return wi_hail_196x196.runs;
     default:
       return nullptr;
     }
@@ -2487,7 +2489,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_horizon_96x96;
     case 128: return wi_horizon_128x128;
     case 160: return wi_horizon_160x160;
-    case 196: return wi_horizon_196x196;
+    case 196: return wi_horizon_196x196.runs;
     default:
       return nullptr;
     }
@@ -2501,7 +2503,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_horizon_alt_96x96;
     case 128: return wi_horizon_alt_128x128;
     case 160: return wi_horizon_alt_160x160;
-    case 196: return wi_horizon_alt_196x196;
+    case 196: return wi_horizon_alt_196x196.runs;
     default:
       return nullptr;
     }
@@ -2515,7 +2517,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_hot_96x96;
     case 128: return wi_hot_128x128;
     case 160: return wi_hot_160x160;
-    case 196: return wi_hot_196x196;
+    case 196: return wi_hot_196x196.runs;
     default:
       return nullptr;
     }
@@ -2529,7 +2531,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_humidity_96x96;
     case 128: return wi_humidity_128x128;
     case 160: return wi_humidity_160x160;
-    case 196: return wi_humidity_196x196;
+    case 196: return wi_humidity_196x196.runs;
     default:
       return nullptr;
     }
@@ -2543,7 +2545,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_hurricane_96x96;
     case 128: return wi_hurricane_128x128;
     case 160: return wi_hurricane_160x160;
-    case 196: return wi_hurricane_196x196;
+    case 196: return wi_hurricane_196x196.runs;
     default:
       return nullptr;
     }
@@ -2557,7 +2559,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_hurricane_warning_96x96;
     case 128: return wi_hurricane_warning_128x128;
     case 160: return wi_hurricane_warning_160x160;
-    case 196: return wi_hurricane_warning_196x196;
+    case 196: return wi_hurricane_warning_196x196.runs;
     default:
       return nullptr;
     }
@@ -2571,7 +2573,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_lightning_96x96;
     case 128: return wi_lightning_128x128;
     case 160: return wi_lightning_160x160;
-    case 196: return wi_lightning_196x196;
+    case 196: return wi_lightning_196x196.runs;
     default:
       return nullptr;
     }
@@ -2585,7 +2587,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_lunar_eclipse_96x96;
     case 128: return wi_lunar_eclipse_128x128;
     case 160: return wi_lunar_eclipse_160x160;
-    case 196: return wi_lunar_eclipse_196x196;
+    case 196: return wi_lunar_eclipse_196x196.runs;
     default:
       return nullptr;
     }
@@ -2599,7 +2601,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_meteor_96x96;
     case 128: return wi_meteor_128x128;
     case 160: return wi_meteor_160x160;
-    case 196: return wi_meteor_196x196;
+    case 196: return wi_meteor_196x196.runs;
     default:
       return nullptr;
     }
@@ -2613,7 +2615,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_first_quarter_96x96;
     case 128: return wi_moon_alt_first_quarter_128x128;
     case 160: return wi_moon_alt_first_quarter_160x160;
-    case 196: return wi_moon_alt_first_quarter_196x196;
+    case 196: return wi_moon_alt_first_quarter_196x196.runs;
     default:
       return nullptr;
     }
@@ -2627,7 +2629,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_full_96x96;
     case 128: return wi_moon_alt_full_128x128;
     case 160: return wi_moon_alt_full_160x160;
-    case 196: return wi_moon_alt_full_196x196;
+    case 196: return wi_moon_alt_full_196x196.runs;
     default:
       return nullptr;
     }
@@ -2641,7 +2643,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_new_96x96;
     case 128: return wi_moon_alt_new_128x128;
     case 160: return wi_moon_alt_new_160x160;
-    case 196: return wi_moon_alt_new_196x196;
+    case 196: return wi_moon_alt_new_196x196.runs;
     default:
       return nullptr;
     }
@@ -2655,7 +2657,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_third_quarter_96x96;
     case 128: return wi_moon_alt_third_quarter_128x128;
     case 160: return wi_moon_alt_third_quarter_160x160;
-    case 196: return wi_moon_alt_third_quarter_196x196;
+    case 196: return wi_moon_alt_third_quarter_196x196.runs;
     default:
       return nullptr;
     }
@@ -2669,7 +2671,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waning_crescent_1_96x96;
     case 128: return wi_moon_alt_waning_crescent_1_128x128;
     case 160: return wi_moon_alt_waning_crescent_1_160x160;
-    case 196: return wi_moon_alt_waning_crescent_1_196x196;
+    case 196: return wi_moon_alt_waning_crescent_1_196x196.runs;
     default:
       return nullptr;
     }
@@ -2683,7 +2685,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waning_crescent_2_96x96;
     case 128: return wi_moon_alt_waning_crescent_2_128x128;
     case 160: return wi_moon_alt_waning_crescent_2_160x160;
-    case 196: return wi_moon_alt_waning_crescent_2_196x196;
+    case 196: return wi_moon_alt_waning_crescent_2_196x196.runs;
     default:
       return nullptr;
     }
@@ -2697,7 +2699,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waning_crescent_3_96x96;
     case 128: return wi_moon_alt_waning_crescent_3_128x128;
     case 160: return wi_moon_alt_waning_crescent_3_160x160;
-    case 196: return wi_moon_alt_waning_crescent_3_196x196;
+    case 196: return wi_moon_alt_waning_crescent_3_196x196.runs;
     default:
       return nullptr;
     }
@@ -2711,7 +2713,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waning_crescent_4_96x96;
     case 128: return wi_moon_alt_waning_crescent_4_128x128;
     case 160: return wi_moon_alt_waning_crescent_4_160x160;
-    case 196: return wi_moon_alt_waning_crescent_4_196x196;
+    case 196: return wi_moon_alt_waning_crescent_4_196x196.runs;
     default:
       return nullptr;
     }
@@ -2725,7 +2727,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waning_crescent_5_96x96;
     case 128: return wi_moon_alt_waning_crescent_5_128x128;
     case 160: return wi_moon_alt_waning_crescent_5_160x160;
-    case 196: return wi_moon_alt_waning_crescent_5_196x196;
+    case 196: return wi_moon_alt_waning_crescent_5_196x196.runs;
     default:
       return nullptr;
     }
@@ -2739,7 +2741,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waning_crescent_6_96x96;
     case 128: return wi_moon_alt_waning_crescent_6_128x128;
     case 160: return wi_moon_alt_waning_crescent_6_160x160;
-    case 196: return wi_moon_alt_waning_crescent_6_196x196;
+    case 196: return wi_moon_alt_waning_crescent_6_196x196.runs;
     default:
       return nullptr;
     }
@@ -2753,7 +2755,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waning_gibbous_1_96x96;
     case 128: return wi_moon_alt_waning_gibbous_1_128x128;
     case 160: return wi_moon_alt_waning_gibbous_1_160x160;
-    case 196: return wi_moon_alt_waning_gibbous_1_196x196;
+    case 196: return wi_moon_alt_waning_gibbous_1_196x196.runs;
     default:
       return nullptr;
     }
@@ -2767,7 +2769,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waning_gibbous_2_96x96;
     case 128: return wi_moon_alt_waning_gibbous_2_128x128;
     case 160: return wi_moon_alt_waning_gibbous_2_160x160;
-    case 196: return wi_moon_alt_waning_gibbous_2_196x196;
+    case 196: return wi_moon_alt_waning_gibbous_2_196x196.runs;
     default:
       return nullptr;
     }
@@ -2781,7 +2783,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waning_gibbous_3_96x96;
     case 128: return wi_moon_alt_waning_gibbous_3_128x128;
     case 160: return wi_moon_alt_waning_gibbous_3_160x160;
-    case 196: return wi_moon_alt_waning_gibbous_3_196x196;
+    case 196: return wi_moon_alt_waning_gibbous_3_196x196.runs;
     default:
       return nullptr;
     }
@@ -2795,7 +2797,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waning_gibbous_4_96x96;
     case 128: return wi_moon_alt_waning_gibbous_4_128x128;
     case 160: return wi_moon_alt_waning_gibbous_4_160x160;
-    case 196: return wi_moon_alt_waning_gibbous_4_196x196;
+    case 196: return wi_moon_alt_waning_gibbous_4_196x196.runs;
     default:
       return nullptr;
     }
@@ -2809,7 +2811,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waning_gibbous_5_96x96;
     case 128: return wi_moon_alt_waning_gibbous_5_128x128;
     case 160: return wi_moon_alt_waning_gibbous_5_160x160;
-    case 196: return wi_moon_alt_waning_gibbous_5_196x196;
+    case 196: return wi_moon_alt_waning_gibbous_5_196x196.runs;
     default:
       return nullptr;
     }
@@ -2823,7 +2825,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waning_gibbous_6_96x96;
     case 128: return wi_moon_alt_waning_gibbous_6_128x128;
     case 160: return wi_moon_alt_waning_gibbous_6_160x160;
-    case 196: return wi_moon_alt_waning_gibbous_6_196x196;
+    case 196: return wi_moon_alt_waning_gibbous_6_196x196.runs;
     default:
       return nullptr;
     }
@@ -2837,7 +2839,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waxing_crescent_1_96x96;
     case 128: return wi_moon_alt_waxing_crescent_1_128x128;
     case 160: return wi_moon_alt_waxing_crescent_1_160x160;
-    case 196: return wi_moon_alt_waxing_crescent_1_196x196;
+    case 196: return wi_moon_alt_waxing_crescent_1_196x196.runs;
     default:
       return nullptr;
     }
@@ -2851,7 +2853,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waxing_crescent_2_96x96;
     case 128: return wi_moon_alt_waxing_crescent_2_128x128;
     case 160: return wi_moon_alt_waxing_crescent_2_160x160;
-    case 196: return wi_moon_alt_waxing_crescent_2_196x196;
+    case 196: return wi_moon_alt_waxing_crescent_2_196x196.runs;
     default:
       return nullptr;
     }
@@ -2865,7 +2867,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waxing_crescent_3_96x96;
     case 128: return wi_moon_alt_waxing_crescent_3_128x128;
     case 160: return wi_moon_alt_waxing_crescent_3_160x160;
-    case 196: return wi_moon_alt_waxing_crescent_3_196x196;
+    case 196: return wi_moon_alt_waxing_crescent_3_196x196.runs;
     default:
       return nullptr;
     }
@@ -2879,7 +2881,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waxing_crescent_4_96x96;
     case 128: return wi_moon_alt_waxing_crescent_4_128x128;
     case 160: return wi_moon_alt_waxing_crescent_4_160x160;
-    case 196: return wi_moon_alt_waxing_crescent_4_196x196;
+    case 196: return wi_moon_alt_waxing_crescent_4_196x196.runs;
     default:
       return nullptr;
     }
@@ -2893,7 +2895,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waxing_crescent_5_96x96;
     case 128: return wi_moon_alt_waxing_crescent_5_128x128;
     case 160: return wi_moon_alt_waxing_crescent_5_160x160;
-    case 196: return wi_moon_alt_waxing_crescent_5_196x196;
+    case 196: return wi_moon_alt_waxing_crescent_5_196x196.runs;
     default:
       return nullptr;
     }
@@ -2907,7 +2909,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waxing_crescent_6_96x96;
     case 128: return wi_moon_alt_waxing_crescent_6_128x128;
     case 160: return wi_moon_alt_waxing_crescent_6_160x160;
-    case 196: return wi_moon_alt_waxing_crescent_6_196x196;
+    case 196: return wi_moon_alt_waxing_crescent_6_196x196.runs;
     default:
       return nullptr;
     }
@@ -2921,7 +2923,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waxing_gibbous_1_96x96;
     case 128: return wi_moon_alt_waxing_gibbous_1_128x128;
     case 160: return wi_moon_alt_waxing_gibbous_1_160x160;
-    case 196: return wi_moon_alt_waxing_gibbous_1_196x196;
+    case 196: return wi_moon_alt_waxing_gibbous_1_196x196.runs;
     default:
       return nullptr;
     }
@@ -2935,7 +2937,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waxing_gibbous_2_96x96;
     case 128: return wi_moon_alt_waxing_gibbous_2_128x128;
     case 160: return wi_moon_alt_waxing_gibbous_2_160x160;
-    case 196: return wi_moon_alt_waxing_gibbous_2_196x196;
+    case 196: return wi_moon_alt_waxing_gibbous_2_196x196.runs;
     default:
       return nullptr;
     }
@@ -2949,7 +2951,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waxing_gibbous_3_96x96;
     case 128: return wi_moon_alt_waxing_gibbous_3_128x128;
     case 160: return wi_moon_alt_waxing_gibbous_3_160x160;
-    case 196: return wi_moon_alt_waxing_gibbous_3_196x196;
+    case 196: return wi_moon_alt_waxing_gibbous_3_196x196.runs;
     default:
       return nullptr;
     }
@@ -2963,7 +2965,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waxing_gibbous_4_96x96;
     case 128: return wi_moon_alt_waxing_gibbous_4_128x128;
     case 160: return wi_moon_alt_waxing_gibbous_4_160x160;
-    case 196: return wi_moon_alt_waxing_gibbous_4_196x196;
+    case 196: return wi_moon_alt_waxing_gibbous_4_196x196.runs;
     default:
       return nullptr;
     }
@@ -2977,7 +2979,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waxing_gibbous_5_96x96;
     case 128: return wi_moon_alt_waxing_gibbous_5_128x128;
     case 160: return wi_moon_alt_waxing_gibbous_5_160x160;
-    case 196: return wi_moon_alt_waxing_gibbous_5_196x196;
+    case 196: return wi_moon_alt_waxing_gibbous_5_196x196.runs;
     default:
       return nullptr;
     }
@@ -2991,7 +2993,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_alt_waxing_gibbous_6_96x96;
     case 128: return wi_moon_alt_waxing_gibbous_6_128x128;
     case 160: return wi_moon_alt_waxing_gibbous_6_160x160;
-    case 196: return wi_moon_alt_waxing_gibbous_6_196x196;
+    case 196: return wi_moon_alt_waxing_gibbous_6_196x196.runs;
     default:
       return nullptr;
     }
@@ -3005,7 +3007,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_first_quarter_96x96;
     case 128: return wi_moon_first_quarter_128x128;
     case 160: return wi_moon_first_quarter_160x160;
-    case 196: return wi_moon_first_quarter_196x196;
+    case 196: return wi_moon_first_quarter_196x196.runs;
     default:
       return nullptr;
     }
@@ -3019,7 +3021,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_full_96x96;
     case 128: return wi_moon_full_128x128;
     case 160: return wi_moon_full_160x160;
-    case 196: return wi_moon_full_196x196;
+    case 196: return wi_moon_full_196x196.runs;
     default:
       return nullptr;
     }
@@ -3033,7 +3035,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_new_96x96;
     case 128: return wi_moon_new_128x128;
     case 160: return wi_moon_new_160x160;
-    case 196: return wi_moon_new_196x196;
+    case 196: return wi_moon_new_196x196.runs;
     default:
       return nullptr;
     }
@@ -3047,7 +3049,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_third_quarter_96x96;
     case 128: return wi_moon_third_quarter_128x128;
     case 160: return wi_moon_third_quarter_160x160;
-    case 196: return wi_moon_third_quarter_196x196;
+    case 196: return wi_moon_third_quarter_196x196.runs;
     default:
       return nullptr;
     }
@@ -3061,7 +3063,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waning_crescent_1_96x96;
     case 128: return wi_moon_waning_crescent_1_128x128;
     case 160: return wi_moon_waning_crescent_1_160x160;
-    case 196: return wi_moon_waning_crescent_1_196x196;
+    case 196: return wi_moon_waning_crescent_1_196x196.runs;
     default:
       return nullptr;
     }
@@ -3075,7 +3077,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waning_crescent_2_96x96;
     case 128: return wi_moon_waning_crescent_2_128x128;
     case 160: return wi_moon_waning_crescent_2_160x160;
-    case 196: return wi_moon_waning_crescent_2_196x196;
+    case 196: return wi_moon_waning_crescent_2_196x196.runs;
     default:
       return nullptr;
     }
@@ -3089,7 +3091,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waning_crescent_3_96x96;
     case 128: return wi_moon_waning_crescent_3_128x128;
     case 160: return wi_moon_waning_crescent_3_160x160;
-    case 196: return wi_moon_waning_crescent_3_196x196;
+    case 196: return wi_moon_waning_crescent_3_196x196.runs;
     default:
       return nullptr;
     }
@@ -3103,7 +3105,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waning_crescent_4_96x96;
     case 128: return wi_moon_waning_crescent_4_128x128;
     case 160: return wi_moon_waning_crescent_4_160x160;
-    case 196: return wi_moon_waning_crescent_4_196x196;
+    case 196: return wi_moon_waning_crescent_4_196x196.runs;
     default:
       return nullptr;
     }
@@ -3117,7 +3119,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waning_crescent_5_96x96;
     case 128: return wi_moon_waning_crescent_5_128x128;
     case 160: return wi_moon_waning_crescent_5_160x160;
-    case 196: return wi_moon_waning_crescent_5_196x196;
+    case 196: return wi_moon_waning_crescent_5_196x196.runs;
     default:
       return nullptr;
     }
@@ -3131,7 +3133,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waning_crescent_6_96x96;
     case 128: return wi_moon_waning_crescent_6_128x128;
     case 160: return wi_moon_waning_crescent_6_160x160;
-    case 196: return wi_moon_waning_crescent_6_196x196;
+    case 196: return wi_moon_waning_crescent_6_196x196.runs;
     default:
       return nullptr;
     }
@@ -3145,7 +3147,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waning_gibbous_1_96x96;
     case 128: return wi_moon_waning_gibbous_1_128x128;
     case 160: return wi_moon_waning_gibbous_1_160x160;
-    case 196: return wi_moon_waning_gibbous_1_196x196;
+    case 196: return wi_moon_waning_gibbous_1_196x196.runs;
     default:
       return nullptr;
     }
@@ -3159,7 +3161,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waning_gibbous_2_96x96;
     case 128: return wi_moon_waning_gibbous_2_128x128;
     case 160: return wi_moon_waning_gibbous_2_160x160;
-    case 196: return wi_moon_waning_gibbous_2_196x196;
+    case 196: return wi_moon_waning_gibbous_2_196x196.runs;
     default:
       return nullptr;
     }
@@ -3173,7 +3175,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waning_gibbous_3_96x96;
     case 128: return wi_moon_waning_gibbous_3_128x128;
     case 160: return wi_moon_waning_gibbous_3_160x160;
-    case 196: return wi_moon_waning_gibbous_3_196x196;
+    case 196: return wi_moon_waning_gibbous_3_196x196.runs;
     default:
       return nullptr;
     }
@@ -3187,7 +3189,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waning_gibbous_4_96x96;
     case 128: return wi_moon_waning_gibbous_4_128x128;
     case 160: return wi_moon_waning_gibbous_4_160x160;
-    case 196: return wi_moon_waning_gibbous_4_196x196;
+    case 196: return wi_moon_waning_gibbous_4_196x196.runs;
     default:
       return nullptr;
     }
@@ -3201,7 +3203,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waning_gibbous_5_96x96;
     case 128: return wi_moon_waning_gibbous_5_128x128;
     case 160: return wi_moon_waning_gibbous_5_160x160;
-    case 196: return wi_moon_waning_gibbous_5_196x196;
+    case 196: return wi_moon_waning_gibbous_5_196x196.runs;
     default:
       return nullptr;
     }
@@ -3215,7 +3217,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waning_gibbous_6_96x96;
     case 128: return wi_moon_waning_gibbous_6_128x128;
     case 160: return wi_moon_waning_gibbous_6_160x160;
-    case 196: return wi_moon_waning_gibbous_6_196x196;
+    case 196: return wi_moon_waning_gibbous_6_196x196.runs;
     default:
       return nullptr;
     }
@@ -3229,7 +3231,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waxing_6_96x96;
     case 128: return wi_moon_waxing_6_128x128;
     case 160: return wi_moon_waxing_6_160x160;
-    case 196: return wi_moon_waxing_6_196x196;
+    case 196: return wi_moon_waxing_6_196x196.runs;
     default:
       return nullptr;
     }
@@ -3243,7 +3245,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waxing_crescent_1_96x96;
     case 128: return wi_moon_waxing_crescent_1_128x128;
     case 160: return wi_moon_waxing_crescent_1_160x160;
-    case 196: return wi_moon_waxing_crescent_1_196x196;
+    case 196: return wi_moon_waxing_crescent_1_196x196.runs;
     default:
       return nullptr;
     }
@@ -3257,7 +3259,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waxing_crescent_2_96x96;
     case 128: return wi_moon_waxing_crescent_2_128x128;
     case 160: return wi_moon_waxing_crescent_2_160x160;
-    case 196: return wi_moon_waxing_crescent_2_196x196;
+    case 196: return wi_moon_waxing_crescent_2_196x196.runs;
     default:
       return nullptr;
     }
@@ -3271,7 +3273,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waxing_crescent_3_96x96;
     case 128: return wi_moon_waxing_crescent_3_128x128;
     case 160: return wi_moon_waxing_crescent_3_160x160;
-    case 196: return wi_moon_waxing_crescent_3_196x196;
+    case 196: return wi_moon_waxing_crescent_3_196x196.runs;
     default:
       return nullptr;
     }
@@ -3285,7 +3287,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waxing_crescent_4_96x96;
     case 128: return wi_moon_waxing_crescent_4_128x128;
     case 160: return wi_moon_waxing_crescent_4_160x160;
-    case 196: return wi_moon_waxing_crescent_4_196x196;
+    case 196: return wi_moon_waxing_crescent_4_196x196.runs;
     default:
       return nullptr;
     }
@@ -3299,7 +3301,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waxing_crescent_5_96x96;
     case 128: return wi_moon_waxing_crescent_5_128x128;
     case 160: return wi_moon_waxing_crescent_5_160x160;
-    case 196: return wi_moon_waxing_crescent_5_196x196;
+    case 196: return wi_moon_waxing_crescent_5_196x196.runs;
     default:
       return nullptr;
     }
@@ -3313,7 +3315,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waxing_gibbous_1_96x96;
     case 128: return wi_moon_waxing_gibbous_1_128x128;
     case 160: return wi_moon_waxing_gibbous_1_160x160;
-    case 196: return wi_moon_waxing_gibbous_1_196x196;
+    case 196: return wi_moon_waxing_gibbous_1_196x196.runs;
     default:
       return nullptr;
     }
@@ -3327,7 +3329,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waxing_gibbous_2_96x96;
     case 128: return wi_moon_waxing_gibbous_2_128x128;
     case 160: return wi_moon_waxing_gibbous_2_160x160;
-    case 196: return wi_moon_waxing_gibbous_2_196x196;
+    case 196: return wi_moon_waxing_gibbous_2_196x196.runs;
     default:
       return nullptr;
     }
@@ -3341,7 +3343,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waxing_gibbous_3_96x96;
     case 128: return wi_moon_waxing_gibbous_3_128x128;
     case 160: return wi_moon_waxing_gibbous_3_160x160;
-    case 196: return wi_moon_waxing_gibbous_3_196x196;
+    case 196: return wi_moon_waxing_gibbous_3_196x196.runs;
     default:
       return nullptr;
     }
@@ -3355,7 +3357,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waxing_gibbous_4_96x96;
     case 128: return wi_moon_waxing_gibbous_4_128x128;
     case 160: return wi_moon_waxing_gibbous_4_160x160;
-    case 196: return wi_moon_waxing_gibbous_4_196x196;
+    case 196: return wi_moon_waxing_gibbous_4_196x196.runs;
     default:
       return nullptr;
     }
@@ -3369,7 +3371,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waxing_gibbous_5_96x96;
     case 128: return wi_moon_waxing_gibbous_5_128x128;
     case 160: return wi_moon_waxing_gibbous_5_160x160;
-    case 196: return wi_moon_waxing_gibbous_5_196x196;
+    case 196: return wi_moon_waxing_gibbous_5_196x196.runs;
     default:
       return nullptr;
     }
@@ -3383,7 +3385,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moon_waxing_gibbous_6_96x96;
     case 128: return wi_moon_waxing_gibbous_6_128x128;
     case 160: return wi_moon_waxing_gibbous_6_160x160;
-    case 196: return wi_moon_waxing_gibbous_6_196x196;
+    case 196: return wi_moon_waxing_gibbous_6_196x196.runs;
     default:
       return nullptr;
     }
@@ -3397,7 +3399,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moonrise_96x96;
     case 128: return wi_moonrise_128x128;
     case 160: return wi_moonrise_160x160;
-    case 196: return wi_moonrise_196x196;
+    case 196: return wi_moonrise_196x196.runs;
     default:
       return nullptr;
     }
@@ -3411,7 +3413,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_moonset_96x96;
     case 128: return wi_moonset_128x128;
     case 160: return wi_moonset_160x160;
-    case 196: return wi_moonset_196x196;
+    case 196: return wi_moonset_196x196.runs;
     default:
       return nullptr;
     }
@@ -3425,7 +3427,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_na_96x96;
     case 128: return wi_na_128x128;
     case 160: return wi_na_160x160;
-    case 196: return wi_na_196x196;
+    case 196: return wi_na_196x196.runs;
     default:
       return nullptr;
     }
@@ -3439,7 +3441,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_alt_cloudy_96x96;
     case 128: return wi_night_alt_cloudy_128x128;
     case 160: return wi_night_alt_cloudy_160x160;
-    case 196: return wi_night_alt_cloudy_196x196;
+    case 196: return wi_night_alt_cloudy_196x196.runs;
     default:
       return nullptr;
     }
@@ -3453,7 +3455,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_alt_cloudy_gusts_96x96;
     case 128: return wi_night_alt_cloudy_gusts_128x128;
     case 160: return wi_night_alt_cloudy_gusts_160x160;
-    case 196: return wi_night_alt_cloudy_gusts_196x196;
+    case 196: return wi_night_alt_cloudy_gusts_196x196.runs;
     default:
       return nullptr;
     }
@@ -3467,7 +3469,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_alt_cloudy_high_96x96;
     case 128: return wi_night_alt_cloudy_high_128x128;
     case 160: return wi_night_alt_cloudy_high_160x160;
-    case 196: return wi_night_alt_cloudy_high_196x196;
+    case 196: return wi_night_alt_cloudy_high_196x196.runs;
     default:
       return nullptr;
     }
@@ -3481,7 +3483,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_alt_cloudy_windy_96x96;
     case 128: return wi_night_alt_cloudy_windy_128x128;
     case 160: return wi_night_alt_cloudy_windy_160x160;
-    case 196: return wi_night_alt_cloudy_windy_196x196;
+    case 196: return wi_night_alt_cloudy_windy_196x196.runs;
     default:
       return nullptr;
     }
@@ -3495,7 +3497,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_alt_hail_96x96;
     case 128: return wi_night_alt_hail_128x128;
     case 160: return wi_night_alt_hail_160x160;
-    case 196: return wi_night_alt_hail_196x196;
+    case 196: return wi_night_alt_hail_196x196.runs;
     default:
       return nullptr;
     }
@@ -3509,7 +3511,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_alt_lightning_96x96;
     case 128: return wi_night_alt_lightning_128x128;
     case 160: return wi_night_alt_lightning_160x160;
-    case 196: return wi_night_alt_lightning_196x196;
+    case 196: return wi_night_alt_lightning_196x196.runs;
     default:
       return nullptr;
     }
@@ -3523,7 +3525,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_alt_partly_cloudy_96x96;
     case 128: return wi_night_alt_partly_cloudy_128x128;
     case 160: return wi_night_alt_partly_cloudy_160x160;
-    case 196: return wi_night_alt_partly_cloudy_196x196;
+    case 196: return wi_night_alt_partly_cloudy_196x196.runs;
     default:
       return nullptr;
     }
@@ -3537,7 +3539,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_alt_rain_96x96;
     case 128: return wi_night_alt_rain_128x128;
     case 160: return wi_night_alt_rain_160x160;
-    case 196: return wi_night_alt_rain_196x196;
+    case 196: return wi_night_alt_rain_196x196.runs;
     default:
       return nullptr;
     }
@@ -3551,7 +3553,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_alt_rain_mix_96x96;
     case 128: return wi_night_alt_rain_mix_128x128;
     case 160: return wi_night_alt_rain_mix_160x160;
-    case 196: return wi_night_alt_rain_mix_196x196;
+    case 196: return wi_night_alt_rain_mix_196x196.runs;
     default:
       return nullptr;
     }
@@ -3565,7 +3567,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_alt_rain_wind_96x96;
     case 128: return wi_night_alt_rain_wind_128x128;
     case 160: return wi_night_alt_rain_wind_160x160;
-    case 196: return wi_night_alt_rain_wind_196x196;
+    case 196: return wi_night_alt_rain_wind_196x196.runs;
     default:
       return nullptr;
     }
@@ -3579,7 +3581,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_alt_showers_96x96;
     case 128: return wi_night_alt_showers_128x128;
     case 160: return wi_night_alt_showers_160x160;
-    case 196: return wi_night_alt_showers_196x196;
+    case 196: return wi_night_alt_showers_196x196.runs;
     default:
       return nullptr;
     }
@@ -3593,7 +3595,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_alt_sleet_96x96;
     case 128: return wi_night_alt_sleet_128x128;
     case 160: return wi_night_alt_sleet_160x160;
-    case 196: return wi_night_alt_sleet_196x196;
+    case 196: return wi_night_alt_sleet_196x196.runs;
     default:
       return nullptr;
     }
@@ -3607,7 +3609,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_alt_sleet_storm_96x96;
     case 128: return wi_night_alt_sleet_storm_128x128;
     case 160: return wi_night_alt_sleet_storm_160x160;
-    case 196: return wi_night_alt_sleet_storm_196x196;
+    case 196: return wi_night_alt_sleet_storm_196x196.runs;
     default:
       return nullptr;
     }
@@ -3621,7 +3623,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_alt_snow_96x96;
     case 128: return wi_night_alt_snow_128x128;
     case 160: return wi_night_alt_snow_160x160;
-    case 196: return wi_night_alt_snow_196x196;
+    case 196: return wi_night_alt_snow_196x196.runs;
     default:
       return nullptr;
     }
@@ -3635,7 +3637,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_alt_snow_thunderstorm_96x96;
     case 128: return wi_night_alt_snow_thunderstorm_128x128;
     case 160: return wi_night_alt_snow_thunderstorm_160x160;
-    case 196: return wi_night_alt_snow_thunderstorm_196x196;
+    case 196: return wi_night_alt_snow_thunderstorm_196x196.runs;
     default:
       return nullptr;
     }
@@ -3649,7 +3651,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_alt_snow_wind_96x96;
     case 128: return wi_night_alt_snow_wind_128x128;
     case 160: return wi_night_alt_snow_wind_160x160;
-    case 196: return wi_night_alt_snow_wind_196x196;
+    case 196: return wi_night_alt_snow_wind_196x196.runs;
     default:
       return nullptr;
     }
@@ -3663,7 +3665,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_alt_sprinkle_96x96;
     case 128: return wi_night_alt_sprinkle_128x128;
     case 160: return wi_night_alt_sprinkle_160x160;
-    case 196: return wi_night_alt_sprinkle_196x196;
+    case 196: return wi_night_alt_sprinkle_196x196.runs;
     default:
       return nullptr;
     }
@@ -3677,7 +3679,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_alt_storm_showers_96x96;
     case 128: return wi_night_alt_storm_showers_128x128;
     case 160: return wi_night_alt_storm_showers_160x160;
-    case 196: return wi_night_alt_storm_showers_196x196;
+    case 196: return wi_night_alt_storm_showers_196x196.runs;
     default:
       return nullptr;
     }
@@ -3691,7 +3693,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_alt_thunderstorm_96x96;
     case 128: return wi_night_alt_thunderstorm_128x128;
     case 160: return wi_night_alt_thunderstorm_160x160;
-    case 196: return wi_night_alt_thunderstorm_196x196;
+    case 196: return wi_night_alt_thunderstorm_196x196.runs;
     default:
       return nullptr;
     }
@@ -3705,7 +3707,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_clear_96x96;
     case 128: return wi_night_clear_128x128;
     case 160: return wi_night_clear_160x160;
-    case 196: return wi_night_clear_196x196;
+    case 196: return wi_night_clear_196x196.runs;
     default:
       return nullptr;
     }
@@ -3719,7 +3721,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_cloudy_96x96;
     case 128: return wi_night_cloudy_128x128;
     case 160: return wi_night_cloudy_160x160;
-    case 196: return wi_night_cloudy_196x196;
+    case 196: return wi_night_cloudy_196x196.runs;
     default:
       return nullptr;
     }
@@ -3733,7 +3735,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_cloudy_gusts_96x96;
     case 128: return wi_night_cloudy_gusts_128x128;
     case 160: return wi_night_cloudy_gusts_160x160;
-    case 196: return wi_night_cloudy_gusts_196x196;
+    case 196: return wi_night_cloudy_gusts_196x196.runs;
     default:
       return nullptr;
     }
@@ -3747,7 +3749,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_cloudy_high_96x96;
     case 128: return wi_night_cloudy_high_128x128;
     case 160: return wi_night_cloudy_high_160x160;
-    case 196: return wi_night_cloudy_high_196x196;
+    case 196: return wi_night_cloudy_high_196x196.runs;
     default:
       return nullptr;
     }
@@ -3761,7 +3763,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_cloudy_windy_96x96;
     case 128: return wi_night_cloudy_windy_128x128;
     case 160: return wi_night_cloudy_windy_160x160;
-    case 196: return wi_night_cloudy_windy_196x196;
+    case 196: return wi_night_cloudy_windy_196x196.runs;
     default:
       return nullptr;
     }
@@ -3775,7 +3777,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_fog_96x96;
     case 128: return wi_night_fog_128x128;
     case 160: return wi_night_fog_160x160;
-    case 196: return wi_night_fog_196x196;
+    case 196: return wi_night_fog_196x196.runs;
     default:
       return nullptr;
     }
@@ -3789,7 +3791,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_hail_96x96;
     case 128: return wi_night_hail_128x128;
     case 160: return wi_night_hail_160x160;
-    case 196: return wi_night_hail_196x196;
+    case 196: return wi_night_hail_196x196.runs;
     default:
       return nullptr;
     }
@@ -3803,7 +3805,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_lightning_96x96;
     case 128: return wi_night_lightning_128x128;
     case 160: return wi_night_lightning_160x160;
-    case 196: return wi_night_lightning_196x196;
+    case 196: return wi_night_lightning_196x196.runs;
     default:
       return nullptr;
     }
@@ -3817,7 +3819,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_partly_cloudy_96x96;
     case 128: return wi_night_partly_cloudy_128x128;
     case 160: return wi_night_partly_cloudy_160x160;
-    case 196: return wi_night_partly_cloudy_196x196;
+    case 196: return wi_night_partly_cloudy_196x196.runs;
     default:
       return nullptr;
     }
@@ -3831,7 +3833,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_rain_96x96;
     case 128: return wi_night_rain_128x128;
     case 160: return wi_night_rain_160x160;
-    case 196: return wi_night_rain_196x196;
+    case 196: return wi_night_rain_196x196.runs;
     default:
       return nullptr;
     }
@@ -3845,7 +3847,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_rain_mix_96x96;
     case 128: return wi_night_rain_mix_128x128;
     case 160: return wi_night_rain_mix_160x160;
-    case 196: return wi_night_rain_mix_196x196;
+    case 196: return wi_night_rain_mix_196x196.runs;
     default:
       return nullptr;
     }
@@ -3859,7 +3861,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_rain_wind_96x96;
     case 128: return wi_night_rain_wind_128x128;
     case 160: return wi_night_rain_wind_160x160;
-    case 196: return wi_night_rain_wind_196x196;
+    case 196: return wi_night_rain_wind_196x196.runs;
     default:
       return nullptr;
     }
@@ -3873,7 +3875,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_showers_96x96;
     case 128: return wi_night_showers_128x128;
     case 160: return wi_night_showers_160x160;
-    case 196: return wi_night_showers_196x196;
+    case 196: return wi_night_showers_196x196.runs;
     default:
       return nullptr;
     }
@@ -3887,7 +3889,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_sleet_96x96;
     case 128: return wi_night_sleet_128x128;
     case 160: return wi_night_sleet_160x160;
-    case 196: return wi_night_sleet_196x196;
+    case 196: return wi_night_sleet_196x196.runs;
     default:
       return nullptr;
     }
@@ -3901,7 +3903,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_sleet_storm_96x96;
     case 128: return wi_night_sleet_storm_128x128;
     case 160: return wi_night_sleet_storm_160x160;
-    case 196: return wi_night_sleet_storm_196x196;
+    case 196: return wi_night_sleet_storm_196x196.runs;
     default:
       return nullptr;
     }
@@ -3915,7 +3917,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_snow_96x96;
     case 128: return wi_night_snow_128x128;
     case 160: return wi_night_snow_160x160;
-    case 196: return wi_night_snow_196x196;
+    case 196: return wi_night_snow_196x196.runs;
     default:
       return nullptr;
     }
@@ -3929,7 +3931,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_snow_thunderstorm_96x96;
     case 128: return wi_night_snow_thunderstorm_128x128;
     case 160: return wi_night_snow_thunderstorm_160x160;
-    case 196: return wi_night_snow_thunderstorm_196x196;
+    case 196: return wi_night_snow_thunderstorm_196x196.runs;
     default:
       return nullptr;
     }
@@ -3943,7 +3945,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_snow_wind_96x96;
     case 128: return wi_night_snow_wind_128x128;
     case 160: return wi_night_snow_wind_160x160;
-    case 196: return wi_night_snow_wind_196x196;
+    case 196: return wi_night_snow_wind_196x196.runs;
     default:
       return nullptr;
     }
@@ -3957,7 +3959,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_sprinkle_96x96;
     case 128: return wi_night_sprinkle_128x128;
     case 160: return wi_night_sprinkle_160x160;
-    case 196: return wi_night_sprinkle_196x196;
+    case 196: return wi_night_sprinkle_196x196.runs;
     default:
       return nullptr;
     }
@@ -3971,7 +3973,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_storm_showers_96x96;
     case 128: return wi_night_storm_showers_128x128;
     case 160: return wi_night_storm_showers_160x160;
-    case 196: return wi_night_storm_showers_196x196;
+    case 196: return wi_night_storm_showers_196x196.runs;
     default:
       return nullptr;
     }
@@ -3985,7 +3987,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_night_thunderstorm_96x96;
     case 128: return wi_night_thunderstorm_128x128;
     case 160: return wi_night_thunderstorm_160x160;
-    case 196: return wi_night_thunderstorm_196x196;
+    case 196: return wi_night_thunderstorm_196x196.runs;
     default:
       return nullptr;
     }
@@ -3999,7 +4001,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_rain_96x96;
     case 128: return wi_rain_128x128;
     case 160: return wi_rain_160x160;
-    case 196: return wi_rain_196x196;
+    case 196: return wi_rain_196x196.runs;
     default:
       return nullptr;
     }
@@ -4013,7 +4015,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_rain_mix_96x96;
     case 128: return wi_rain_mix_128x128;
     case 160: return wi_rain_mix_160x160;
-    case 196: return wi_rain_mix_196x196;
+    case 196: return wi_rain_mix_196x196.runs;
     default:
       return nullptr;
     }
@@ -4027,7 +4029,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_rain_wind_96x96;
     case 128: return wi_rain_wind_128x128;
     case 160: return wi_rain_wind_160x160;
-    case 196: return wi_rain_wind_196x196;
+    case 196: return wi_rain_wind_196x196.runs;
     default:
       return nullptr;
     }
@@ -4041,7 +4043,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_raindrop_96x96;
     case 128: return wi_raindrop_128x128;
     case 160: return wi_raindrop_160x160;
-    case 196: return wi_raindrop_196x196;
+    case 196: return wi_raindrop_196x196.runs;
     default:
       return nullptr;
     }
@@ -4055,7 +4057,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_raindrops_96x96;
     case 128: return wi_raindrops_128x128;
     case 160: return wi_raindrops_160x160;
-    case 196: return wi_raindrops_196x196;
+    case 196: return wi_raindrops_196x196.runs;
     default:
       return nullptr;
     }
@@ -4069,7 +4071,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_refresh_96x96;
     case 128: return wi_refresh_128x128;
     case 160: return wi_refresh_160x160;
-    case 196: return wi_refresh_196x196;
+    case 196: return wi_refresh_196x196.runs;
     default:
       return nullptr;
     }
@@ -4083,7 +4085,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_refresh_alt_96x96;
     case 128: return wi_refresh_alt_128x128;
     case 160: return wi_refresh_alt_160x160;
-    case 196: return wi_refresh_alt_196x196;
+    case 196: return wi_refresh_alt_196x196.runs;
     default:
       return nullptr;
     }
@@ -4097,7 +4099,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_sandstorm_96x96;
     case 128: return wi_sandstorm_128x128;
     case 160: return wi_sandstorm_160x160;
-    case 196: return wi_sandstorm_196x196;
+    case 196: return wi_sandstorm_196x196.runs;
     default:
       return nullptr;
     }
@@ -4111,7 +4113,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_showers_96x96;
     case 128: return wi_showers_128x128;
     case 160: return wi_showers_160x160;
-    case 196: return wi_showers_196x196;
+    case 196: return wi_showers_196x196.runs;
     default:
       return nullptr;
     }
@@ -4125,7 +4127,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_sleet_96x96;
     case 128: return wi_sleet_128x128;
     case 160: return wi_sleet_160x160;
-    case 196: return wi_sleet_196x196;
+    case 196: return wi_sleet_196x196.runs;
     default:
       return nullptr;
     }
@@ -4139,7 +4141,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_small_craft_advisory_96x96;
     case 128: return wi_small_craft_advisory_128x128;
     case 160: return wi_small_craft_advisory_160x160;
-    case 196: return wi_small_craft_advisory_196x196;
+    case 196: return wi_small_craft_advisory_196x196.runs;
     default:
       return nullptr;
     }
@@ -4153,7 +4155,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_smog_96x96;
     case 128: return wi_smog_128x128;
     case 160: return wi_smog_160x160;
-    case 196: return wi_smog_196x196;
+    case 196: return wi_smog_196x196.runs;
     default:
       return nullptr;
     }
@@ -4167,7 +4169,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_smoke_96x96;
     case 128: return wi_smoke_128x128;
     case 160: return wi_smoke_160x160;
-    case 196: return wi_smoke_196x196;
+    case 196: return wi_smoke_196x196.runs;
     default:
       return nullptr;
     }
@@ -4181,7 +4183,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_snow_96x96;
     case 128: return wi_snow_128x128;
     case 160: return wi_snow_160x160;
-    case 196: return wi_snow_196x196;
+    case 196: return wi_snow_196x196.runs;
     default:
       return nullptr;
     }
@@ -4195,7 +4197,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_snow_wind_96x96;
     case 128: return wi_snow_wind_128x128;
     case 160: return wi_snow_wind_160x160;
-    case 196: return wi_snow_wind_196x196;
+    case 196: return wi_snow_wind_196x196.runs;
     default:
       return nullptr;
     }
@@ -4209,7 +4211,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_snowflake_cold_96x96;
     case 128: return wi_snowflake_cold_128x128;
     case 160: return wi_snowflake_cold_160x160;
-    case 196: return wi_snowflake_cold_196x196;
+    case 196: return wi_snowflake_cold_196x196.runs;
     default:
       return nullptr;
     }
@@ -4223,7 +4225,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_solar_eclipse_96x96;
     case 128: return wi_solar_eclipse_128x128;
     case 160: return wi_solar_eclipse_160x160;
-    case 196: return wi_solar_eclipse_196x196;
+    case 196: return wi_solar_eclipse_196x196.runs;
     default:
       return nullptr;
     }
@@ -4237,7 +4239,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_sprinkle_96x96;
     case 128: return wi_sprinkle_128x128;
     case 160: return wi_sprinkle_160x160;
-    case 196: return wi_sprinkle_196x196;
+    case 196: return wi_sprinkle_196x196.runs;
     default:
       return nullptr;
     }
@@ -4251,7 +4253,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_stars_96x96;
     case 128: return wi_stars_128x128;
     case 160: return wi_stars_160x160;
-    case 196: return wi_stars_196x196;
+    case 196: return wi_stars_196x196.runs;
     default:
       return nullptr;
     }
@@ -4265,7 +4267,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_storm_showers_96x96;
     case 128: return wi_storm_showers_128x128;
     case 160: return wi_storm_showers_160x160;
-    case 196: return wi_storm_showers_196x196;
+    case 196: return wi_storm_showers_196x196.runs;
     default:
       return nullptr;
     }
@@ -4279,7 +4281,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_storm_warning_96x96;
     case 128: return wi_storm_warning_128x128;
     case 160: return wi_storm_warning_160x160;
-    case 196: return wi_storm_warning_196x196;
+    case 196: return wi_storm_warning_196x196.runs;
     default:
       return nullptr;
     }
@@ -4293,7 +4295,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_strong_wind_96x96;
     case 128: return wi_strong_wind_128x128;
     case 160: return wi_strong_wind_160x160;
-    case 196: return wi_strong_wind_196x196;
+    case 196: return wi_strong_wind_196x196.runs;
     default:
       return nullptr;
     }
@@ -4307,7 +4309,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_sunrise_96x96;
     case 128: return wi_sunrise_128x128;
     case 160: return wi_sunrise_160x160;
-    case 196: return wi_sunrise_196x196;
+    case 196: return wi_sunrise_196x196.runs;
     default:
       return nullptr;
     }
@@ -4321,7 +4323,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_sunset_96x96;
     case 128: return wi_sunset_128x128;
     case 160: return wi_sunset_160x160;
-    case 196: return wi_sunset_196x196;
+    case 196: return wi_sunset_196x196.runs;
     default:
       return nullptr;
     }
@@ -4335,7 +4337,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_thermometer_96x96;
     case 128: return wi_thermometer_128x128;
     case 160: return wi_thermometer_160x160;
-    case 196: return wi_thermometer_196x196;
+    case 196: return wi_thermometer_196x196.runs;
     default:
       return nullptr;
     }
@@ -4349,7 +4351,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_thermometer_exterior_96x96;
     case 128: return wi_thermometer_exterior_128x128;
     case 160: return wi_thermometer_exterior_160x160;
-    case 196: return wi_thermometer_exterior_196x196;
+    case 196: return wi_thermometer_exterior_196x196.runs;
     default:
       return nullptr;
     }
@@ -4363,7 +4365,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_thermometer_internal_96x96;
     case 128: return wi_thermometer_internal_128x128;
     case 160: return wi_thermometer_internal_160x160;
-    case 196: return wi_thermometer_internal_196x196;
+    case 196: return wi_thermometer_internal_196x196.runs;
     default:
       return nullptr;
     }
@@ -4377,7 +4379,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_thunderstorm_96x96;
     case 128: return wi_thunderstorm_128x128;
     case 160: return wi_thunderstorm_160x160;
-    case 196: return wi_thunderstorm_196x196;
+    case 196: return wi_thunderstorm_196x196.runs;
     default:
       return nullptr;
     }
@@ -4391,7 +4393,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_time_10_96x96;
     case 128: return wi_time_10_128x128;
     case 160: return wi_time_10_160x160;
-    case 196: return wi_time_10_196x196;
+    case 196: return wi_time_10_196x196.runs;
     default:
       return nullptr;
     }
@@ -4405,7 +4407,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_time_11_96x96;
     case 128: return wi_time_11_128x128;
     case 160: return wi_time_11_160x160;
-    case 196: return wi_time_11_196x196;
+    case 196: return wi_time_11_196x196.runs;
     default:
       return nullptr;
     }
@@ -4419,7 +4421,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_time_12_96x96;
     case 128: return wi_time_12_128x128;
     case 160: return wi_time_12_160x160;
-    case 196: return wi_time_12_196x196;
+    case 196: return wi_time_12_196x196.runs;
     default:
       return nullptr;
     }
@@ -4433,7 +4435,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_time_1_96x96;
     case 128: return wi_time_1_128x128;
     case 160: return wi_time_1_160x160;
-    case 196: return wi_time_1_196x196;
+    case 196: return wi_time_1_196x196.runs;
     default:
       return nullptr;
     }
@@ -4447,7 +4449,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_time_2_96x96;
     case 128: return wi_time_2_128x128;
     case 160: return wi_time_2_160x160;
-    case 196: return wi_time_2_196x196;
+    case 196: return wi_time_2_196x196.runs;
     default:
       return nullptr;
     }
@@ -4461,7 +4463,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_time_3_96x96;
     case 128: return wi_time_3_128x128;
     case 160: return wi_time_3_160x160;
-    case 196: return wi_time_3_196x196;
+    case 196: return wi_time_3_196x196.runs;
     default:
       return nullptr;
     }
@@ -4475,7 +4477,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_time_4_96x96;
     case 128: return wi_time_4_128x128;
     case 160: return wi_time_4_160x160;
-    case 196: return wi_time_4_196x196;
+    case 196: return wi_time_4_196x196.runs;
     default:
       return nullptr;
     }
@@ -4489,7 +4491,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_time_5_96x96;
     case 128: return wi_time_5_128x128;
     case 160: return wi_time_5_160x160;
-    case 196: return wi_time_5_196x196;
+    case 196: return wi_time_5_196x196.runs;
     default:
       return nullptr;
     }
@@ -4503,7 +4505,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_time_6_96x96;
     case 128: return wi_time_6_128x128;
     case 160: return wi_time_6_160x160;
-    case 196: return wi_time_6_196x196;
+    case 196: return wi_time_6_196x196.runs;
     default:
       return nullptr;
     }
@@ -4517,7 +4519,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_time_7_96x96;
     case 128: return wi_time_7_128x128;
     case 160: return wi_time_7_160x160;
-    case 196: return wi_time_7_196x196;
+    case 196: return wi_time_7_196x196.runs;
     default:
       return nullptr;
     }
@@ -4531,7 +4533,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_time_8_96x96;
     case 128: return wi_time_8_128x128;
     case 160: return wi_time_8_160x160;
-    case 196: return wi_time_8_196x196;
+    case 196: return wi_time_8_196x196.runs;
     default:
       return nullptr;
     }
@@ -4545,7 +4547,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_time_9_96x96;
     case 128: return wi_time_9_128x128;
     case 160: return wi_time_9_160x160;
-    case 196: return wi_time_9_196x196;
+    case 196: return wi_time_9_196x196.runs;
     default:
       return nullptr;
     }
@@ -4559,7 +4561,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_tornado_96x96;
     case 128: return wi_tornado_128x128;
     case 160: return wi_tornado_160x160;
-    case 196: return wi_tornado_196x196;
+    case 196: return wi_tornado_196x196.runs;
     default:
       return nullptr;
     }
@@ -4573,7 +4575,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_train_96x96;
     case 128: return wi_train_128x128;
     case 160: return wi_train_160x160;
-    case 196: return wi_train_196x196;
+    case 196: return wi_train_196x196.runs;
     default:
       return nullptr;
     }
@@ -4587,7 +4589,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_tsunami_96x96;
     case 128: return wi_tsunami_128x128;
     case 160: return wi_tsunami_160x160;
-    case 196: return wi_tsunami_196x196;
+    case 196: return wi_tsunami_196x196.runs;
     default:
       return nullptr;
     }
@@ -4601,7 +4603,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_umbrella_96x96;
     case 128: return wi_umbrella_128x128;
     case 160: return wi_umbrella_160x160;
-    case 196: return wi_umbrella_196x196;
+    case 196: return wi_umbrella_196x196.runs;
     default:
       return nullptr;
     }
@@ -4615,7 +4617,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_volcano_96x96;
     case 128: return wi_volcano_128x128;
     case 160: return wi_volcano_160x160;
-    case 196: return wi_volcano_196x196;
+    case 196: return wi_volcano_196x196.runs;
     default:
       return nullptr;
     }
@@ -4629,7 +4631,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_0deg_96x96;
     case 128: return wi_wind_0deg_128x128;
     case 160: return wi_wind_0deg_160x160;
-    case 196: return wi_wind_0deg_196x196;
+    case 196: return wi_wind_0deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4643,7 +4645,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_100deg_96x96;
     case 128: return wi_wind_100deg_128x128;
     case 160: return wi_wind_100deg_160x160;
-    case 196: return wi_wind_100deg_196x196;
+    case 196: return wi_wind_100deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4657,7 +4659,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_101_25deg_96x96;
     case 128: return wi_wind_101_25deg_128x128;
     case 160: return wi_wind_101_25deg_160x160;
-    case 196: return wi_wind_101_25deg_196x196;
+    case 196: return wi_wind_101_25deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4671,7 +4673,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_101deg_96x96;
     case 128: return wi_wind_101deg_128x128;
     case 160: return wi_wind_101deg_160x160;
-    case 196: return wi_wind_101deg_196x196;
+    case 196: return wi_wind_101deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4685,7 +4687,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_102deg_96x96;
     case 128: return wi_wind_102deg_128x128;
     case 160: return wi_wind_102deg_160x160;
-    case 196: return wi_wind_102deg_196x196;
+    case 196: return wi_wind_102deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4699,7 +4701,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_103deg_96x96;
     case 128: return wi_wind_103deg_128x128;
     case 160: return wi_wind_103deg_160x160;
-    case 196: return wi_wind_103deg_196x196;
+    case 196: return wi_wind_103deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4713,7 +4715,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_104deg_96x96;
     case 128: return wi_wind_104deg_128x128;
     case 160: return wi_wind_104deg_160x160;
-    case 196: return wi_wind_104deg_196x196;
+    case 196: return wi_wind_104deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4727,7 +4729,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_105deg_96x96;
     case 128: return wi_wind_105deg_128x128;
     case 160: return wi_wind_105deg_160x160;
-    case 196: return wi_wind_105deg_196x196;
+    case 196: return wi_wind_105deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4741,7 +4743,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_106deg_96x96;
     case 128: return wi_wind_106deg_128x128;
     case 160: return wi_wind_106deg_160x160;
-    case 196: return wi_wind_106deg_196x196;
+    case 196: return wi_wind_106deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4755,7 +4757,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_107deg_96x96;
     case 128: return wi_wind_107deg_128x128;
     case 160: return wi_wind_107deg_160x160;
-    case 196: return wi_wind_107deg_196x196;
+    case 196: return wi_wind_107deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4769,7 +4771,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_108deg_96x96;
     case 128: return wi_wind_108deg_128x128;
     case 160: return wi_wind_108deg_160x160;
-    case 196: return wi_wind_108deg_196x196;
+    case 196: return wi_wind_108deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4783,7 +4785,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_109deg_96x96;
     case 128: return wi_wind_109deg_128x128;
     case 160: return wi_wind_109deg_160x160;
-    case 196: return wi_wind_109deg_196x196;
+    case 196: return wi_wind_109deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4797,7 +4799,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_10deg_96x96;
     case 128: return wi_wind_10deg_128x128;
     case 160: return wi_wind_10deg_160x160;
-    case 196: return wi_wind_10deg_196x196;
+    case 196: return wi_wind_10deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4811,7 +4813,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_110deg_96x96;
     case 128: return wi_wind_110deg_128x128;
     case 160: return wi_wind_110deg_160x160;
-    case 196: return wi_wind_110deg_196x196;
+    case 196: return wi_wind_110deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4825,7 +4827,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_111deg_96x96;
     case 128: return wi_wind_111deg_128x128;
     case 160: return wi_wind_111deg_160x160;
-    case 196: return wi_wind_111deg_196x196;
+    case 196: return wi_wind_111deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4839,7 +4841,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_112_5deg_96x96;
     case 128: return wi_wind_112_5deg_128x128;
     case 160: return wi_wind_112_5deg_160x160;
-    case 196: return wi_wind_112_5deg_196x196;
+    case 196: return wi_wind_112_5deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4853,7 +4855,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_112deg_96x96;
     case 128: return wi_wind_112deg_128x128;
     case 160: return wi_wind_112deg_160x160;
-    case 196: return wi_wind_112deg_196x196;
+    case 196: return wi_wind_112deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4867,7 +4869,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_113deg_96x96;
     case 128: return wi_wind_113deg_128x128;
     case 160: return wi_wind_113deg_160x160;
-    case 196: return wi_wind_113deg_196x196;
+    case 196: return wi_wind_113deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4881,7 +4883,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_114deg_96x96;
     case 128: return wi_wind_114deg_128x128;
     case 160: return wi_wind_114deg_160x160;
-    case 196: return wi_wind_114deg_196x196;
+    case 196: return wi_wind_114deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4895,7 +4897,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_115deg_96x96;
     case 128: return wi_wind_115deg_128x128;
     case 160: return wi_wind_115deg_160x160;
-    case 196: return wi_wind_115deg_196x196;
+    case 196: return wi_wind_115deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4909,7 +4911,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_116deg_96x96;
     case 128: return wi_wind_116deg_128x128;
     case 160: return wi_wind_116deg_160x160;
-    case 196: return wi_wind_116deg_196x196;
+    case 196: return wi_wind_116deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4923,7 +4925,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_117deg_96x96;
     case 128: return wi_wind_117deg_128x128;
     case 160: return wi_wind_117deg_160x160;
-    case 196: return wi_wind_117deg_196x196;
+    case 196: return wi_wind_117deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4937,7 +4939,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_118deg_96x96;
     case 128: return wi_wind_118deg_128x128;
     case 160: return wi_wind_118deg_160x160;
-    case 196: return wi_wind_118deg_196x196;
+    case 196: return wi_wind_118deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4951,7 +4953,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_119deg_96x96;
     case 128: return wi_wind_119deg_128x128;
     case 160: return wi_wind_119deg_160x160;
-    case 196: return wi_wind_119deg_196x196;
+    case 196: return wi_wind_119deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4965,7 +4967,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_11_25deg_96x96;
     case 128: return wi_wind_11_25deg_128x128;
     case 160: return wi_wind_11_25deg_160x160;
-    case 196: return wi_wind_11_25deg_196x196;
+    case 196: return wi_wind_11_25deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4979,7 +4981,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_11deg_96x96;
     case 128: return wi_wind_11deg_128x128;
     case 160: return wi_wind_11deg_160x160;
-    case 196: return wi_wind_11deg_196x196;
+    case 196: return wi_wind_11deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -4993,7 +4995,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_120deg_96x96;
     case 128: return wi_wind_120deg_128x128;
     case 160: return wi_wind_120deg_160x160;
-    case 196: return wi_wind_120deg_196x196;
+    case 196: return wi_wind_120deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5007,7 +5009,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_121deg_96x96;
     case 128: return wi_wind_121deg_128x128;
     case 160: return wi_wind_121deg_160x160;
-    case 196: return wi_wind_121deg_196x196;
+    case 196: return wi_wind_121deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5021,7 +5023,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_122deg_96x96;
     case 128: return wi_wind_122deg_128x128;
     case 160: return wi_wind_122deg_160x160;
-    case 196: return wi_wind_122deg_196x196;
+    case 196: return wi_wind_122deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5035,7 +5037,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_123_75deg_96x96;
     case 128: return wi_wind_123_75deg_128x128;
     case 160: return wi_wind_123_75deg_160x160;
-    case 196: return wi_wind_123_75deg_196x196;
+    case 196: return wi_wind_123_75deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5049,7 +5051,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_123deg_96x96;
     case 128: return wi_wind_123deg_128x128;
     case 160: return wi_wind_123deg_160x160;
-    case 196: return wi_wind_123deg_196x196;
+    case 196: return wi_wind_123deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5063,7 +5065,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_124deg_96x96;
     case 128: return wi_wind_124deg_128x128;
     case 160: return wi_wind_124deg_160x160;
-    case 196: return wi_wind_124deg_196x196;
+    case 196: return wi_wind_124deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5077,7 +5079,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_125deg_96x96;
     case 128: return wi_wind_125deg_128x128;
     case 160: return wi_wind_125deg_160x160;
-    case 196: return wi_wind_125deg_196x196;
+    case 196: return wi_wind_125deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5091,7 +5093,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_126deg_96x96;
     case 128: return wi_wind_126deg_128x128;
     case 160: return wi_wind_126deg_160x160;
-    case 196: return wi_wind_126deg_196x196;
+    case 196: return wi_wind_126deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5105,7 +5107,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_127deg_96x96;
     case 128: return wi_wind_127deg_128x128;
     case 160: return wi_wind_127deg_160x160;
-    case 196: return wi_wind_127deg_196x196;
+    case 196: return wi_wind_127deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5119,7 +5121,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_128deg_96x96;
     case 128: return wi_wind_128deg_128x128;
     case 160: return wi_wind_128deg_160x160;
-    case 196: return wi_wind_128deg_196x196;
+    case 196: return wi_wind_128deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5133,7 +5135,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_129deg_96x96;
     case 128: return wi_wind_129deg_128x128;
     case 160: return wi_wind_129deg_160x160;
-    case 196: return wi_wind_129deg_196x196;
+    case 196: return wi_wind_129deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5147,7 +5149,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_12deg_96x96;
     case 128: return wi_wind_12deg_128x128;
     case 160: return wi_wind_12deg_160x160;
-    case 196: return wi_wind_12deg_196x196;
+    case 196: return wi_wind_12deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5161,7 +5163,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_130deg_96x96;
     case 128: return wi_wind_130deg_128x128;
     case 160: return wi_wind_130deg_160x160;
-    case 196: return wi_wind_130deg_196x196;
+    case 196: return wi_wind_130deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5175,7 +5177,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_131deg_96x96;
     case 128: return wi_wind_131deg_128x128;
     case 160: return wi_wind_131deg_160x160;
-    case 196: return wi_wind_131deg_196x196;
+    case 196: return wi_wind_131deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5189,7 +5191,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_132deg_96x96;
     case 128: return wi_wind_132deg_128x128;
     case 160: return wi_wind_132deg_160x160;
-    case 196: return wi_wind_132deg_196x196;
+    case 196: return wi_wind_132deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5203,7 +5205,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_133deg_96x96;
     case 128: return wi_wind_133deg_128x128;
     case 160: return wi_wind_133deg_160x160;
-    case 196: return wi_wind_133deg_196x196;
+    case 196: return wi_wind_133deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5217,7 +5219,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_134deg_96x96;
     case 128: return wi_wind_134deg_128x128;
     case 160: return wi_wind_134deg_160x160;
-    case 196: return wi_wind_134deg_196x196;
+    case 196: return wi_wind_134deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5231,7 +5233,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_135deg_96x96;
     case 128: return wi_wind_135deg_128x128;
     case 160: return wi_wind_135deg_160x160;
-    case 196: return wi_wind_135deg_196x196;
+    case 196: return wi_wind_135deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5245,7 +5247,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_136deg_96x96;
     case 128: return wi_wind_136deg_128x128;
     case 160: return wi_wind_136deg_160x160;
-    case 196: return wi_wind_136deg_196x196;
+    case 196: return wi_wind_136deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5259,7 +5261,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_137deg_96x96;
     case 128: return wi_wind_137deg_128x128;
     case 160: return wi_wind_137deg_160x160;
-    case 196: return wi_wind_137deg_196x196;
+    case 196: return wi_wind_137deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5273,7 +5275,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_138deg_96x96;
     case 128: return wi_wind_138deg_128x128;
     case 160: return wi_wind_138deg_160x160;
-    case 196: return wi_wind_138deg_196x196;
+    case 196: return wi_wind_138deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5287,7 +5289,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_139deg_96x96;
     case 128: return wi_wind_139deg_128x128;
     case 160: return wi_wind_139deg_160x160;
-    case 196: return wi_wind_139deg_196x196;
+    case 196: return wi_wind_139deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5301,7 +5303,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_13deg_96x96;
     case 128: return wi_wind_13deg_128x128;
     case 160: return wi_wind_13deg_160x160;
-    case 196: return wi_wind_13deg_196x196;
+    case 196: return wi_wind_13deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5315,7 +5317,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_140deg_96x96;
     case 128: return wi_wind_140deg_128x128;
     case 160: return wi_wind_140deg_160x160;
-    case 196: return wi_wind_140deg_196x196;
+    case 196: return wi_wind_140deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5329,7 +5331,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_141deg_96x96;
     case 128: return wi_wind_141deg_128x128;
     case 160: return wi_wind_141deg_160x160;
-    case 196: return wi_wind_141deg_196x196;
+    case 196: return wi_wind_141deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5343,7 +5345,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_142deg_96x96;
     case 128: return wi_wind_142deg_128x128;
     case 160: return wi_wind_142deg_160x160;
-    case 196: return wi_wind_142deg_196x196;
+    case 196: return wi_wind_142deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5357,7 +5359,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_143deg_96x96;
     case 128: return wi_wind_143deg_128x128;
     case 160: return wi_wind_143deg_160x160;
-    case 196: return wi_wind_143deg_196x196;
+    case 196: return wi_wind_143deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5371,7 +5373,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_144deg_96x96;
     case 128: return wi_wind_144deg_128x128;
     case 160: return wi_wind_144deg_160x160;
-    case 196: return wi_wind_144deg_196x196;
+    case 196: return wi_wind_144deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5385,7 +5387,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_145deg_96x96;
     case 128: return wi_wind_145deg_128x128;
     case 160: return wi_wind_145deg_160x160;
-    case 196: return wi_wind_145deg_196x196;
+    case 196: return wi_wind_145deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5399,7 +5401,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_146_25deg_96x96;
     case 128: return wi_wind_146_25deg_128x128;
     case 160: return wi_wind_146_25deg_160x160;
-    case 196: return wi_wind_146_25deg_196x196;
+    case 196: return wi_wind_146_25deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5413,7 +5415,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_146deg_96x96;
     case 128: return wi_wind_146deg_128x128;
     case 160: return wi_wind_146deg_160x160;
-    case 196: return wi_wind_146deg_196x196;
+    case 196: return wi_wind_146deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5427,7 +5429,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_147deg_96x96;
     case 128: return wi_wind_147deg_128x128;
     case 160: return wi_wind_147deg_160x160;
-    case 196: return wi_wind_147deg_196x196;
+    case 196: return wi_wind_147deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5441,7 +5443,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_148deg_96x96;
     case 128: return wi_wind_148deg_128x128;
     case 160: return wi_wind_148deg_160x160;
-    case 196: return wi_wind_148deg_196x196;
+    case 196: return wi_wind_148deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5455,7 +5457,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_149deg_96x96;
     case 128: return wi_wind_149deg_128x128;
     case 160: return wi_wind_149deg_160x160;
-    case 196: return wi_wind_149deg_196x196;
+    case 196: return wi_wind_149deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5469,7 +5471,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_14deg_96x96;
     case 128: return wi_wind_14deg_128x128;
     case 160: return wi_wind_14deg_160x160;
-    case 196: return wi_wind_14deg_196x196;
+    case 196: return wi_wind_14deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5483,7 +5485,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_150deg_96x96;
     case 128: return wi_wind_150deg_128x128;
     case 160: return wi_wind_150deg_160x160;
-    case 196: return wi_wind_150deg_196x196;
+    case 196: return wi_wind_150deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5497,7 +5499,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_151deg_96x96;
     case 128: return wi_wind_151deg_128x128;
     case 160: return wi_wind_151deg_160x160;
-    case 196: return wi_wind_151deg_196x196;
+    case 196: return wi_wind_151deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5511,7 +5513,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_152deg_96x96;
     case 128: return wi_wind_152deg_128x128;
     case 160: return wi_wind_152deg_160x160;
-    case 196: return wi_wind_152deg_196x196;
+    case 196: return wi_wind_152deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5525,7 +5527,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_153deg_96x96;
     case 128: return wi_wind_153deg_128x128;
     case 160: return wi_wind_153deg_160x160;
-    case 196: return wi_wind_153deg_196x196;
+    case 196: return wi_wind_153deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5539,7 +5541,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_154deg_96x96;
     case 128: return wi_wind_154deg_128x128;
     case 160: return wi_wind_154deg_160x160;
-    case 196: return wi_wind_154deg_196x196;
+    case 196: return wi_wind_154deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5553,7 +5555,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_155deg_96x96;
     case 128: return wi_wind_155deg_128x128;
     case 160: return wi_wind_155deg_160x160;
-    case 196: return wi_wind_155deg_196x196;
+    case 196: return wi_wind_155deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5567,7 +5569,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_156deg_96x96;
     case 128: return wi_wind_156deg_128x128;
     case 160: return wi_wind_156deg_160x160;
-    case 196: return wi_wind_156deg_196x196;
+    case 196: return wi_wind_156deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5581,7 +5583,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_157_5deg_96x96;
     case 128: return wi_wind_157_5deg_128x128;
     case 160: return wi_wind_157_5deg_160x160;
-    case 196: return wi_wind_157_5deg_196x196;
+    case 196: return wi_wind_157_5deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5595,7 +5597,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_157deg_96x96;
     case 128: return wi_wind_157deg_128x128;
     case 160: return wi_wind_157deg_160x160;
-    case 196: return wi_wind_157deg_196x196;
+    case 196: return wi_wind_157deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5609,7 +5611,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_158deg_96x96;
     case 128: return wi_wind_158deg_128x128;
     case 160: return wi_wind_158deg_160x160;
-    case 196: return wi_wind_158deg_196x196;
+    case 196: return wi_wind_158deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5623,7 +5625,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_159deg_96x96;
     case 128: return wi_wind_159deg_128x128;
     case 160: return wi_wind_159deg_160x160;
-    case 196: return wi_wind_159deg_196x196;
+    case 196: return wi_wind_159deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5637,7 +5639,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_15deg_96x96;
     case 128: return wi_wind_15deg_128x128;
     case 160: return wi_wind_15deg_160x160;
-    case 196: return wi_wind_15deg_196x196;
+    case 196: return wi_wind_15deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5651,7 +5653,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_160deg_96x96;
     case 128: return wi_wind_160deg_128x128;
     case 160: return wi_wind_160deg_160x160;
-    case 196: return wi_wind_160deg_196x196;
+    case 196: return wi_wind_160deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5665,7 +5667,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_161deg_96x96;
     case 128: return wi_wind_161deg_128x128;
     case 160: return wi_wind_161deg_160x160;
-    case 196: return wi_wind_161deg_196x196;
+    case 196: return wi_wind_161deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5679,7 +5681,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_162deg_96x96;
     case 128: return wi_wind_162deg_128x128;
     case 160: return wi_wind_162deg_160x160;
-    case 196: return wi_wind_162deg_196x196;
+    case 196: return wi_wind_162deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5693,7 +5695,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_163deg_96x96;
     case 128: return wi_wind_163deg_128x128;
     case 160: return wi_wind_163deg_160x160;
-    case 196: return wi_wind_163deg_196x196;
+    case 196: return wi_wind_163deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5707,7 +5709,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_164deg_96x96;
     case 128: return wi_wind_164deg_128x128;
     case 160: return wi_wind_164deg_160x160;
-    case 196: return wi_wind_164deg_196x196;
+    case 196: return wi_wind_164deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5721,7 +5723,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_165deg_96x96;
     case 128: return wi_wind_165deg_128x128;
     case 160: return wi_wind_165deg_160x160;
-    case 196: return wi_wind_165deg_196x196;
+    case 196: return wi_wind_165deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5735,7 +5737,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_166deg_96x96;
     case 128: return wi_wind_166deg_128x128;
     case 160: return wi_wind_166deg_160x160;
-    case 196: return wi_wind_166deg_196x196;
+    case 196: return wi_wind_166deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5749,7 +5751,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_167deg_96x96;
     case 128: return wi_wind_167deg_128x128;
     case 160: return wi_wind_167deg_160x160;
-    case 196: return wi_wind_167deg_196x196;
+    case 196: return wi_wind_167deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5763,7 +5765,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_168_75deg_96x96;
     case 128: return wi_wind_168_75deg_128x128;
     case 160: return wi_wind_168_75deg_160x160;
-    case 196: return wi_wind_168_75deg_196x196;
+    case 196: return wi_wind_168_75deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5777,7 +5779,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_168deg_96x96;
     case 128: return wi_wind_168deg_128x128;
     case 160: return wi_wind_168deg_160x160;
-    case 196: return wi_wind_168deg_196x196;
+    case 196: return wi_wind_168deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5791,7 +5793,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_169deg_96x96;
     case 128: return wi_wind_169deg_128x128;
     case 160: return wi_wind_169deg_160x160;
-    case 196: return wi_wind_169deg_196x196;
+    case 196: return wi_wind_169deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5805,7 +5807,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_16deg_96x96;
     case 128: return wi_wind_16deg_128x128;
     case 160: return wi_wind_16deg_160x160;
-    case 196: return wi_wind_16deg_196x196;
+    case 196: return wi_wind_16deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5819,7 +5821,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_170deg_96x96;
     case 128: return wi_wind_170deg_128x128;
     case 160: return wi_wind_170deg_160x160;
-    case 196: return wi_wind_170deg_196x196;
+    case 196: return wi_wind_170deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5833,7 +5835,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_171deg_96x96;
     case 128: return wi_wind_171deg_128x128;
     case 160: return wi_wind_171deg_160x160;
-    case 196: return wi_wind_171deg_196x196;
+    case 196: return wi_wind_171deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5847,7 +5849,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_172deg_96x96;
     case 128: return wi_wind_172deg_128x128;
     case 160: return wi_wind_172deg_160x160;
-    case 196: return wi_wind_172deg_196x196;
+    case 196: return wi_wind_172deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5861,7 +5863,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_173deg_96x96;
     case 128: return wi_wind_173deg_128x128;
     case 160: return wi_wind_173deg_160x160;
-    case 196: return wi_wind_173deg_196x196;
+    case 196: return wi_wind_173deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5875,7 +5877,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_174deg_96x96;
     case 128: return wi_wind_174deg_128x128;
     case 160: return wi_wind_174deg_160x160;
-    case 196: return wi_wind_174deg_196x196;
+    case 196: return wi_wind_174deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5889,7 +5891,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_175deg_96x96;
     case 128: return wi_wind_175deg_128x128;
     case 160: return wi_wind_175deg_160x160;
-    case 196: return wi_wind_175deg_196x196;
+    case 196: return wi_wind_175deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5903,7 +5905,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_176deg_96x96;
     case 128: return wi_wind_176deg_128x128;
     case 160: return wi_wind_176deg_160x160;
-    case 196: return wi_wind_176deg_196x196;
+    case 196: return wi_wind_176deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5917,7 +5919,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_177deg_96x96;
     case 128: return wi_wind_177deg_128x128;
     case 160: return wi_wind_177deg_160x160;
-    case 196: return wi_wind_177deg_196x196;
+    case 196: return wi_wind_177deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5931,7 +5933,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_178deg_96x96;
     case 128: return wi_wind_178deg_128x128;
     case 160: return wi_wind_178deg_160x160;
-    case 196: return wi_wind_178deg_196x196;
+    case 196: return wi_wind_178deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5945,7 +5947,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_179deg_96x96;
     case 128: return wi_wind_179deg_128x128;
     case 160: return wi_wind_179deg_160x160;
-    case 196: return wi_wind_179deg_196x196;
+    case 196: return wi_wind_179deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5959,7 +5961,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_17deg_96x96;
     case 128: return wi_wind_17deg_128x128;
     case 160: return wi_wind_17deg_160x160;
-    case 196: return wi_wind_17deg_196x196;
+    case 196: return wi_wind_17deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5973,7 +5975,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_180deg_96x96;
     case 128: return wi_wind_180deg_128x128;
     case 160: return wi_wind_180deg_160x160;
-    case 196: return wi_wind_180deg_196x196;
+    case 196: return wi_wind_180deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -5987,7 +5989,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_181deg_96x96;
     case 128: return wi_wind_181deg_128x128;
     case 160: return wi_wind_181deg_160x160;
-    case 196: return wi_wind_181deg_196x196;
+    case 196: return wi_wind_181deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6001,7 +6003,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_182deg_96x96;
     case 128: return wi_wind_182deg_128x128;
     case 160: return wi_wind_182deg_160x160;
-    case 196: return wi_wind_182deg_196x196;
+    case 196: return wi_wind_182deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6015,7 +6017,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_183deg_96x96;
     case 128: return wi_wind_183deg_128x128;
     case 160: return wi_wind_183deg_160x160;
-    case 196: return wi_wind_183deg_196x196;
+    case 196: return wi_wind_183deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6029,7 +6031,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_184deg_96x96;
     case 128: return wi_wind_184deg_128x128;
     case 160: return wi_wind_184deg_160x160;
-    case 196: return wi_wind_184deg_196x196;
+    case 196: return wi_wind_184deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6043,7 +6045,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_185deg_96x96;
     case 128: return wi_wind_185deg_128x128;
     case 160: return wi_wind_185deg_160x160;
-    case 196: return wi_wind_185deg_196x196;
+    case 196: return wi_wind_185deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6057,7 +6059,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_186deg_96x96;
     case 128: return wi_wind_186deg_128x128;
     case 160: return wi_wind_186deg_160x160;
-    case 196: return wi_wind_186deg_196x196;
+    case 196: return wi_wind_186deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6071,7 +6073,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_187deg_96x96;
     case 128: return wi_wind_187deg_128x128;
     case 160: return wi_wind_187deg_160x160;
-    case 196: return wi_wind_187deg_196x196;
+    case 196: return wi_wind_187deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6085,7 +6087,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_188deg_96x96;
     case 128: return wi_wind_188deg_128x128;
     case 160: return wi_wind_188deg_160x160;
-    case 196: return wi_wind_188deg_196x196;
+    case 196: return wi_wind_188deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6099,7 +6101,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_189deg_96x96;
     case 128: return wi_wind_189deg_128x128;
     case 160: return wi_wind_189deg_160x160;
-    case 196: return wi_wind_189deg_196x196;
+    case 196: return wi_wind_189deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6113,7 +6115,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_18deg_96x96;
     case 128: return wi_wind_18deg_128x128;
     case 160: return wi_wind_18deg_160x160;
-    case 196: return wi_wind_18deg_196x196;
+    case 196: return wi_wind_18deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6127,7 +6129,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_190deg_96x96;
     case 128: return wi_wind_190deg_128x128;
     case 160: return wi_wind_190deg_160x160;
-    case 196: return wi_wind_190deg_196x196;
+    case 196: return wi_wind_190deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6141,7 +6143,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_191_25deg_96x96;
     case 128: return wi_wind_191_25deg_128x128;
     case 160: return wi_wind_191_25deg_160x160;
-    case 196: return wi_wind_191_25deg_196x196;
+    case 196: return wi_wind_191_25deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6155,7 +6157,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_191deg_96x96;
     case 128: return wi_wind_191deg_128x128;
     case 160: return wi_wind_191deg_160x160;
-    case 196: return wi_wind_191deg_196x196;
+    case 196: return wi_wind_191deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6169,7 +6171,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_192deg_96x96;
     case 128: return wi_wind_192deg_128x128;
     case 160: return wi_wind_192deg_160x160;
-    case 196: return wi_wind_192deg_196x196;
+    case 196: return wi_wind_192deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6183,7 +6185,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_193deg_96x96;
     case 128: return wi_wind_193deg_128x128;
     case 160: return wi_wind_193deg_160x160;
-    case 196: return wi_wind_193deg_196x196;
+    case 196: return wi_wind_193deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6197,7 +6199,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_194deg_96x96;
     case 128: return wi_wind_194deg_128x128;
     case 160: return wi_wind_194deg_160x160;
-    case 196: return wi_wind_194deg_196x196;
+    case 196: return wi_wind_194deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6211,7 +6213,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_195deg_96x96;
     case 128: return wi_wind_195deg_128x128;
     case 160: return wi_wind_195deg_160x160;
-    case 196: return wi_wind_195deg_196x196;
+    case 196: return wi_wind_195deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6225,7 +6227,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_196deg_96x96;
     case 128: return wi_wind_196deg_128x128;
     case 160: return wi_wind_196deg_160x160;
-    case 196: return wi_wind_196deg_196x196;
+    case 196: return wi_wind_196deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6239,7 +6241,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_197deg_96x96;
     case 128: return wi_wind_197deg_128x128;
     case 160: return wi_wind_197deg_160x160;
-    case 196: return wi_wind_197deg_196x196;
+    case 196: return wi_wind_197deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6253,7 +6255,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_198deg_96x96;
     case 128: return wi_wind_198deg_128x128;
     case 160: return wi_wind_198deg_160x160;
-    case 196: return wi_wind_198deg_196x196;
+    case 196: return wi_wind_198deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6267,7 +6269,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_199deg_96x96;
     case 128: return wi_wind_199deg_128x128;
     case 160: return wi_wind_199deg_160x160;
-    case 196: return wi_wind_199deg_196x196;
+    case 196: return wi_wind_199deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6281,7 +6283,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_19deg_96x96;
     case 128: return wi_wind_19deg_128x128;
     case 160: return wi_wind_19deg_160x160;
-    case 196: return wi_wind_19deg_196x196;
+    case 196: return wi_wind_19deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6295,7 +6297,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_1deg_96x96;
     case 128: return wi_wind_1deg_128x128;
     case 160: return wi_wind_1deg_160x160;
-    case 196: return wi_wind_1deg_196x196;
+    case 196: return wi_wind_1deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6309,7 +6311,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_200deg_96x96;
     case 128: return wi_wind_200deg_128x128;
     case 160: return wi_wind_200deg_160x160;
-    case 196: return wi_wind_200deg_196x196;
+    case 196: return wi_wind_200deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6323,7 +6325,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_201deg_96x96;
     case 128: return wi_wind_201deg_128x128;
     case 160: return wi_wind_201deg_160x160;
-    case 196: return wi_wind_201deg_196x196;
+    case 196: return wi_wind_201deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6337,7 +6339,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_202_5deg_96x96;
     case 128: return wi_wind_202_5deg_128x128;
     case 160: return wi_wind_202_5deg_160x160;
-    case 196: return wi_wind_202_5deg_196x196;
+    case 196: return wi_wind_202_5deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6351,7 +6353,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_202deg_96x96;
     case 128: return wi_wind_202deg_128x128;
     case 160: return wi_wind_202deg_160x160;
-    case 196: return wi_wind_202deg_196x196;
+    case 196: return wi_wind_202deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6365,7 +6367,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_203deg_96x96;
     case 128: return wi_wind_203deg_128x128;
     case 160: return wi_wind_203deg_160x160;
-    case 196: return wi_wind_203deg_196x196;
+    case 196: return wi_wind_203deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6379,7 +6381,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_204deg_96x96;
     case 128: return wi_wind_204deg_128x128;
     case 160: return wi_wind_204deg_160x160;
-    case 196: return wi_wind_204deg_196x196;
+    case 196: return wi_wind_204deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6393,7 +6395,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_205deg_96x96;
     case 128: return wi_wind_205deg_128x128;
     case 160: return wi_wind_205deg_160x160;
-    case 196: return wi_wind_205deg_196x196;
+    case 196: return wi_wind_205deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6407,7 +6409,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_206deg_96x96;
     case 128: return wi_wind_206deg_128x128;
     case 160: return wi_wind_206deg_160x160;
-    case 196: return wi_wind_206deg_196x196;
+    case 196: return wi_wind_206deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6421,7 +6423,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_207deg_96x96;
     case 128: return wi_wind_207deg_128x128;
     case 160: return wi_wind_207deg_160x160;
-    case 196: return wi_wind_207deg_196x196;
+    case 196: return wi_wind_207deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6435,7 +6437,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_208deg_96x96;
     case 128: return wi_wind_208deg_128x128;
     case 160: return wi_wind_208deg_160x160;
-    case 196: return wi_wind_208deg_196x196;
+    case 196: return wi_wind_208deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6449,7 +6451,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_209deg_96x96;
     case 128: return wi_wind_209deg_128x128;
     case 160: return wi_wind_209deg_160x160;
-    case 196: return wi_wind_209deg_196x196;
+    case 196: return wi_wind_209deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6463,7 +6465,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_20deg_96x96;
     case 128: return wi_wind_20deg_128x128;
     case 160: return wi_wind_20deg_160x160;
-    case 196: return wi_wind_20deg_196x196;
+    case 196: return wi_wind_20deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6477,7 +6479,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_210deg_96x96;
     case 128: return wi_wind_210deg_128x128;
     case 160: return wi_wind_210deg_160x160;
-    case 196: return wi_wind_210deg_196x196;
+    case 196: return wi_wind_210deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6491,7 +6493,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_211deg_96x96;
     case 128: return wi_wind_211deg_128x128;
     case 160: return wi_wind_211deg_160x160;
-    case 196: return wi_wind_211deg_196x196;
+    case 196: return wi_wind_211deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6505,7 +6507,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_212deg_96x96;
     case 128: return wi_wind_212deg_128x128;
     case 160: return wi_wind_212deg_160x160;
-    case 196: return wi_wind_212deg_196x196;
+    case 196: return wi_wind_212deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6519,7 +6521,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_213_75deg_96x96;
     case 128: return wi_wind_213_75deg_128x128;
     case 160: return wi_wind_213_75deg_160x160;
-    case 196: return wi_wind_213_75deg_196x196;
+    case 196: return wi_wind_213_75deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6533,7 +6535,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_213deg_96x96;
     case 128: return wi_wind_213deg_128x128;
     case 160: return wi_wind_213deg_160x160;
-    case 196: return wi_wind_213deg_196x196;
+    case 196: return wi_wind_213deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6547,7 +6549,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_214deg_96x96;
     case 128: return wi_wind_214deg_128x128;
     case 160: return wi_wind_214deg_160x160;
-    case 196: return wi_wind_214deg_196x196;
+    case 196: return wi_wind_214deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6561,7 +6563,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_215deg_96x96;
     case 128: return wi_wind_215deg_128x128;
     case 160: return wi_wind_215deg_160x160;
-    case 196: return wi_wind_215deg_196x196;
+    case 196: return wi_wind_215deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6575,7 +6577,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_216deg_96x96;
     case 128: return wi_wind_216deg_128x128;
     case 160: return wi_wind_216deg_160x160;
-    case 196: return wi_wind_216deg_196x196;
+    case 196: return wi_wind_216deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6589,7 +6591,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_217deg_96x96;
     case 128: return wi_wind_217deg_128x128;
     case 160: return wi_wind_217deg_160x160;
-    case 196: return wi_wind_217deg_196x196;
+    case 196: return wi_wind_217deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6603,7 +6605,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_218deg_96x96;
     case 128: return wi_wind_218deg_128x128;
     case 160: return wi_wind_218deg_160x160;
-    case 196: return wi_wind_218deg_196x196;
+    case 196: return wi_wind_218deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6617,7 +6619,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_219deg_96x96;
     case 128: return wi_wind_219deg_128x128;
     case 160: return wi_wind_219deg_160x160;
-    case 196: return wi_wind_219deg_196x196;
+    case 196: return wi_wind_219deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6631,7 +6633,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_21deg_96x96;
     case 128: return wi_wind_21deg_128x128;
     case 160: return wi_wind_21deg_160x160;
-    case 196: return wi_wind_21deg_196x196;
+    case 196: return wi_wind_21deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6645,7 +6647,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_220deg_96x96;
     case 128: return wi_wind_220deg_128x128;
     case 160: return wi_wind_220deg_160x160;
-    case 196: return wi_wind_220deg_196x196;
+    case 196: return wi_wind_220deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6659,7 +6661,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_221deg_96x96;
     case 128: return wi_wind_221deg_128x128;
     case 160: return wi_wind_221deg_160x160;
-    case 196: return wi_wind_221deg_196x196;
+    case 196: return wi_wind_221deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6673,7 +6675,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_222deg_96x96;
     case 128: return wi_wind_222deg_128x128;
     case 160: return wi_wind_222deg_160x160;
-    case 196: return wi_wind_222deg_196x196;
+    case 196: return wi_wind_222deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6687,7 +6689,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_223deg_96x96;
     case 128: return wi_wind_223deg_128x128;
     case 160: return wi_wind_223deg_160x160;
-    case 196: return wi_wind_223deg_196x196;
+    case 196: return wi_wind_223deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6701,7 +6703,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_224deg_96x96;
     case 128: return wi_wind_224deg_128x128;
     case 160: return wi_wind_224deg_160x160;
-    case 196: return wi_wind_224deg_196x196;
+    case 196: return wi_wind_224deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6715,7 +6717,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_225deg_96x96;
     case 128: return wi_wind_225deg_128x128;
     case 160: return wi_wind_225deg_160x160;
-    case 196: return wi_wind_225deg_196x196;
+    case 196: return wi_wind_225deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6729,7 +6731,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_226deg_96x96;
     case 128: return wi_wind_226deg_128x128;
     case 160: return wi_wind_226deg_160x160;
-    case 196: return wi_wind_226deg_196x196;
+    case 196: return wi_wind_226deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6743,7 +6745,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_227deg_96x96;
     case 128: return wi_wind_227deg_128x128;
     case 160: return wi_wind_227deg_160x160;
-    case 196: return wi_wind_227deg_196x196;
+    case 196: return wi_wind_227deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6757,7 +6759,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_228deg_96x96;
     case 128: return wi_wind_228deg_128x128;
     case 160: return wi_wind_228deg_160x160;
-    case 196: return wi_wind_228deg_196x196;
+    case 196: return wi_wind_228deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6771,7 +6773,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_229deg_96x96;
     case 128: return wi_wind_229deg_128x128;
     case 160: return wi_wind_229deg_160x160;
-    case 196: return wi_wind_229deg_196x196;
+    case 196: return wi_wind_229deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6785,7 +6787,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_22_5deg_96x96;
     case 128: return wi_wind_22_5deg_128x128;
     case 160: return wi_wind_22_5deg_160x160;
-    case 196: return wi_wind_22_5deg_196x196;
+    case 196: return wi_wind_22_5deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6799,7 +6801,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_22deg_96x96;
     case 128: return wi_wind_22deg_128x128;
     case 160: return wi_wind_22deg_160x160;
-    case 196: return wi_wind_22deg_196x196;
+    case 196: return wi_wind_22deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6813,7 +6815,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_230deg_96x96;
     case 128: return wi_wind_230deg_128x128;
     case 160: return wi_wind_230deg_160x160;
-    case 196: return wi_wind_230deg_196x196;
+    case 196: return wi_wind_230deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6827,7 +6829,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_231deg_96x96;
     case 128: return wi_wind_231deg_128x128;
     case 160: return wi_wind_231deg_160x160;
-    case 196: return wi_wind_231deg_196x196;
+    case 196: return wi_wind_231deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6841,7 +6843,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_232deg_96x96;
     case 128: return wi_wind_232deg_128x128;
     case 160: return wi_wind_232deg_160x160;
-    case 196: return wi_wind_232deg_196x196;
+    case 196: return wi_wind_232deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6855,7 +6857,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_233deg_96x96;
     case 128: return wi_wind_233deg_128x128;
     case 160: return wi_wind_233deg_160x160;
-    case 196: return wi_wind_233deg_196x196;
+    case 196: return wi_wind_233deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6869,7 +6871,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_234deg_96x96;
     case 128: return wi_wind_234deg_128x128;
     case 160: return wi_wind_234deg_160x160;
-    case 196: return wi_wind_234deg_196x196;
+    case 196: return wi_wind_234deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6883,7 +6885,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_235deg_96x96;
     case 128: return wi_wind_235deg_128x128;
     case 160: return wi_wind_235deg_160x160;
-    case 196: return wi_wind_235deg_196x196;
+    case 196: return wi_wind_235deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6897,7 +6899,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_236_25deg_96x96;
     case 128: return wi_wind_236_25deg_128x128;
     case 160: return wi_wind_236_25deg_160x160;
-    case 196: return wi_wind_236_25deg_196x196;
+    case 196: return wi_wind_236_25deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6911,7 +6913,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_236deg_96x96;
     case 128: return wi_wind_236deg_128x128;
     case 160: return wi_wind_236deg_160x160;
-    case 196: return wi_wind_236deg_196x196;
+    case 196: return wi_wind_236deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6925,7 +6927,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_237deg_96x96;
     case 128: return wi_wind_237deg_128x128;
     case 160: return wi_wind_237deg_160x160;
-    case 196: return wi_wind_237deg_196x196;
+    case 196: return wi_wind_237deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6939,7 +6941,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_238deg_96x96;
     case 128: return wi_wind_238deg_128x128;
     case 160: return wi_wind_238deg_160x160;
-    case 196: return wi_wind_238deg_196x196;
+    case 196: return wi_wind_238deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6953,7 +6955,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_239deg_96x96;
     case 128: return wi_wind_239deg_128x128;
     case 160: return wi_wind_239deg_160x160;
-    case 196: return wi_wind_239deg_196x196;
+    case 196: return wi_wind_239deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6967,7 +6969,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_23deg_96x96;
     case 128: return wi_wind_23deg_128x128;
     case 160: return wi_wind_23deg_160x160;
-    case 196: return wi_wind_23deg_196x196;
+    case 196: return wi_wind_23deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6981,7 +6983,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_240deg_96x96;
     case 128: return wi_wind_240deg_128x128;
     case 160: return wi_wind_240deg_160x160;
-    case 196: return wi_wind_240deg_196x196;
+    case 196: return wi_wind_240deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -6995,7 +6997,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_241deg_96x96;
     case 128: return wi_wind_241deg_128x128;
     case 160: return wi_wind_241deg_160x160;
-    case 196: return wi_wind_241deg_196x196;
+    case 196: return wi_wind_241deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7009,7 +7011,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_242deg_96x96;
     case 128: return wi_wind_242deg_128x128;
     case 160: return wi_wind_242deg_160x160;
-    case 196: return wi_wind_242deg_196x196;
+    case 196: return wi_wind_242deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7023,7 +7025,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_243deg_96x96;
     case 128: return wi_wind_243deg_128x128;
     case 160: return wi_wind_243deg_160x160;
-    case 196: return wi_wind_243deg_196x196;
+    case 196: return wi_wind_243deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7037,7 +7039,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_244deg_96x96;
     case 128: return wi_wind_244deg_128x128;
     case 160: return wi_wind_244deg_160x160;
-    case 196: return wi_wind_244deg_196x196;
+    case 196: return wi_wind_244deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7051,7 +7053,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_245deg_96x96;
     case 128: return wi_wind_245deg_128x128;
     case 160: return wi_wind_245deg_160x160;
-    case 196: return wi_wind_245deg_196x196;
+    case 196: return wi_wind_245deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7065,7 +7067,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_246deg_96x96;
     case 128: return wi_wind_246deg_128x128;
     case 160: return wi_wind_246deg_160x160;
-    case 196: return wi_wind_246deg_196x196;
+    case 196: return wi_wind_246deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7079,7 +7081,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_247_5deg_96x96;
     case 128: return wi_wind_247_5deg_128x128;
     case 160: return wi_wind_247_5deg_160x160;
-    case 196: return wi_wind_247_5deg_196x196;
+    case 196: return wi_wind_247_5deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7093,7 +7095,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_247deg_96x96;
     case 128: return wi_wind_247deg_128x128;
     case 160: return wi_wind_247deg_160x160;
-    case 196: return wi_wind_247deg_196x196;
+    case 196: return wi_wind_247deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7107,7 +7109,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_248deg_96x96;
     case 128: return wi_wind_248deg_128x128;
     case 160: return wi_wind_248deg_160x160;
-    case 196: return wi_wind_248deg_196x196;
+    case 196: return wi_wind_248deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7121,7 +7123,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_249deg_96x96;
     case 128: return wi_wind_249deg_128x128;
     case 160: return wi_wind_249deg_160x160;
-    case 196: return wi_wind_249deg_196x196;
+    case 196: return wi_wind_249deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7135,7 +7137,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_24deg_96x96;
     case 128: return wi_wind_24deg_128x128;
     case 160: return wi_wind_24deg_160x160;
-    case 196: return wi_wind_24deg_196x196;
+    case 196: return wi_wind_24deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7149,7 +7151,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_250deg_96x96;
     case 128: return wi_wind_250deg_128x128;
     case 160: return wi_wind_250deg_160x160;
-    case 196: return wi_wind_250deg_196x196;
+    case 196: return wi_wind_250deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7163,7 +7165,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_251deg_96x96;
     case 128: return wi_wind_251deg_128x128;
     case 160: return wi_wind_251deg_160x160;
-    case 196: return wi_wind_251deg_196x196;
+    case 196: return wi_wind_251deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7177,7 +7179,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_252deg_96x96;
     case 128: return wi_wind_252deg_128x128;
     case 160: return wi_wind_252deg_160x160;
-    case 196: return wi_wind_252deg_196x196;
+    case 196: return wi_wind_252deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7191,7 +7193,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_253deg_96x96;
     case 128: return wi_wind_253deg_128x128;
     case 160: return wi_wind_253deg_160x160;
-    case 196: return wi_wind_253deg_196x196;
+    case 196: return wi_wind_253deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7205,7 +7207,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_254deg_96x96;
     case 128: return wi_wind_254deg_128x128;
     case 160: return wi_wind_254deg_160x160;
-    case 196: return wi_wind_254deg_196x196;
+    case 196: return wi_wind_254deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7219,7 +7221,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_255deg_96x96;
     case 128: return wi_wind_255deg_128x128;
     case 160: return wi_wind_255deg_160x160;
-    case 196: return wi_wind_255deg_196x196;
+    case 196: return wi_wind_255deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7233,7 +7235,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_256deg_96x96;
     case 128: return wi_wind_256deg_128x128;
     case 160: return wi_wind_256deg_160x160;
-    case 196: return wi_wind_256deg_196x196;
+    case 196: return wi_wind_256deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7247,7 +7249,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_257deg_96x96;
     case 128: return wi_wind_257deg_128x128;
     case 160: return wi_wind_257deg_160x160;
-    case 196: return wi_wind_257deg_196x196;
+    case 196: return wi_wind_257deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7261,7 +7263,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_258_75deg_96x96;
     case 128: return wi_wind_258_75deg_128x128;
     case 160: return wi_wind_258_75deg_160x160;
-    case 196: return wi_wind_258_75deg_196x196;
+    case 196: return wi_wind_258_75deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7275,7 +7277,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_258deg_96x96;
     case 128: return wi_wind_258deg_128x128;
     case 160: return wi_wind_258deg_160x160;
-    case 196: return wi_wind_258deg_196x196;
+    case 196: return wi_wind_258deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7289,7 +7291,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_259deg_96x96;
     case 128: return wi_wind_259deg_128x128;
     case 160: return wi_wind_259deg_160x160;
-    case 196: return wi_wind_259deg_196x196;
+    case 196: return wi_wind_259deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7303,7 +7305,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_25deg_96x96;
     case 128: return wi_wind_25deg_128x128;
     case 160: return wi_wind_25deg_160x160;
-    case 196: return wi_wind_25deg_196x196;
+    case 196: return wi_wind_25deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7317,7 +7319,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_260deg_96x96;
     case 128: return wi_wind_260deg_128x128;
     case 160: return wi_wind_260deg_160x160;
-    case 196: return wi_wind_260deg_196x196;
+    case 196: return wi_wind_260deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7331,7 +7333,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_261deg_96x96;
     case 128: return wi_wind_261deg_128x128;
     case 160: return wi_wind_261deg_160x160;
-    case 196: return wi_wind_261deg_196x196;
+    case 196: return wi_wind_261deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7345,7 +7347,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_262deg_96x96;
     case 128: return wi_wind_262deg_128x128;
     case 160: return wi_wind_262deg_160x160;
-    case 196: return wi_wind_262deg_196x196;
+    case 196: return wi_wind_262deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7359,7 +7361,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_263deg_96x96;
     case 128: return wi_wind_263deg_128x128;
     case 160: return wi_wind_263deg_160x160;
-    case 196: return wi_wind_263deg_196x196;
+    case 196: return wi_wind_263deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7373,7 +7375,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_264deg_96x96;
     case 128: return wi_wind_264deg_128x128;
     case 160: return wi_wind_264deg_160x160;
-    case 196: return wi_wind_264deg_196x196;
+    case 196: return wi_wind_264deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7387,7 +7389,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_265deg_96x96;
     case 128: return wi_wind_265deg_128x128;
     case 160: return wi_wind_265deg_160x160;
-    case 196: return wi_wind_265deg_196x196;
+    case 196: return wi_wind_265deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7401,7 +7403,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_266deg_96x96;
     case 128: return wi_wind_266deg_128x128;
     case 160: return wi_wind_266deg_160x160;
-    case 196: return wi_wind_266deg_196x196;
+    case 196: return wi_wind_266deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7415,7 +7417,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_267deg_96x96;
     case 128: return wi_wind_267deg_128x128;
     case 160: return wi_wind_267deg_160x160;
-    case 196: return wi_wind_267deg_196x196;
+    case 196: return wi_wind_267deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7429,7 +7431,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_268deg_96x96;
     case 128: return wi_wind_268deg_128x128;
     case 160: return wi_wind_268deg_160x160;
-    case 196: return wi_wind_268deg_196x196;
+    case 196: return wi_wind_268deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7443,7 +7445,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_269deg_96x96;
     case 128: return wi_wind_269deg_128x128;
     case 160: return wi_wind_269deg_160x160;
-    case 196: return wi_wind_269deg_196x196;
+    case 196: return wi_wind_269deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7457,7 +7459,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_26deg_96x96;
     case 128: return wi_wind_26deg_128x128;
     case 160: return wi_wind_26deg_160x160;
-    case 196: return wi_wind_26deg_196x196;
+    case 196: return wi_wind_26deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7471,7 +7473,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_270deg_96x96;
     case 128: return wi_wind_270deg_128x128;
     case 160: return wi_wind_270deg_160x160;
-    case 196: return wi_wind_270deg_196x196;
+    case 196: return wi_wind_270deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7485,7 +7487,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_271deg_96x96;
     case 128: return wi_wind_271deg_128x128;
     case 160: return wi_wind_271deg_160x160;
-    case 196: return wi_wind_271deg_196x196;
+    case 196: return wi_wind_271deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7499,7 +7501,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_272deg_96x96;
     case 128: return wi_wind_272deg_128x128;
     case 160: return wi_wind_272deg_160x160;
-    case 196: return wi_wind_272deg_196x196;
+    case 196: return wi_wind_272deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7513,7 +7515,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_273deg_96x96;
     case 128: return wi_wind_273deg_128x128;
     case 160: return wi_wind_273deg_160x160;
-    case 196: return wi_wind_273deg_196x196;
+    case 196: return wi_wind_273deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7527,7 +7529,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_274deg_96x96;
     case 128: return wi_wind_274deg_128x128;
     case 160: return wi_wind_274deg_160x160;
-    case 196: return wi_wind_274deg_196x196;
+    case 196: return wi_wind_274deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7541,7 +7543,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_275deg_96x96;
     case 128: return wi_wind_275deg_128x128;
     case 160: return wi_wind_275deg_160x160;
-    case 196: return wi_wind_275deg_196x196;
+    case 196: return wi_wind_275deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7555,7 +7557,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_276deg_96x96;
     case 128: return wi_wind_276deg_128x128;
     case 160: return wi_wind_276deg_160x160;
-    case 196: return wi_wind_276deg_196x196;
+    case 196: return wi_wind_276deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7569,7 +7571,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_277deg_96x96;
     case 128: return wi_wind_277deg_128x128;
     case 160: return wi_wind_277deg_160x160;
-    case 196: return wi_wind_277deg_196x196;
+    case 196: return wi_wind_277deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7583,7 +7585,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_278deg_96x96;
     case 128: return wi_wind_278deg_128x128;
     case 160: return wi_wind_278deg_160x160;
-    case 196: return wi_wind_278deg_196x196;
+    case 196: return wi_wind_278deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7597,7 +7599,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_279deg_96x96;
     case 128: return wi_wind_279deg_128x128;
     case 160: return wi_wind_279deg_160x160;
-    case 196: return wi_wind_279deg_196x196;
+    case 196: return wi_wind_279deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7611,7 +7613,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_27deg_96x96;
     case 128: return wi_wind_27deg_128x128;
     case 160: return wi_wind_27deg_160x160;
-    case 196: return wi_wind_27deg_196x196;
+    case 196: return wi_wind_27deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7625,7 +7627,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_280deg_96x96;
     case 128: return wi_wind_280deg_128x128;
     case 160: return wi_wind_280deg_160x160;
-    case 196: return wi_wind_280deg_196x196;
+    case 196: return wi_wind_280deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7639,7 +7641,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_281_25deg_96x96;
     case 128: return wi_wind_281_25deg_128x128;
     case 160: return wi_wind_281_25deg_160x160;
-    case 196: return wi_wind_281_25deg_196x196;
+    case 196: return wi_wind_281_25deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7653,7 +7655,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_281deg_96x96;
     case 128: return wi_wind_281deg_128x128;
     case 160: return wi_wind_281deg_160x160;
-    case 196: return wi_wind_281deg_196x196;
+    case 196: return wi_wind_281deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7667,7 +7669,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_282deg_96x96;
     case 128: return wi_wind_282deg_128x128;
     case 160: return wi_wind_282deg_160x160;
-    case 196: return wi_wind_282deg_196x196;
+    case 196: return wi_wind_282deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7681,7 +7683,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_283deg_96x96;
     case 128: return wi_wind_283deg_128x128;
     case 160: return wi_wind_283deg_160x160;
-    case 196: return wi_wind_283deg_196x196;
+    case 196: return wi_wind_283deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7695,7 +7697,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_284deg_96x96;
     case 128: return wi_wind_284deg_128x128;
     case 160: return wi_wind_284deg_160x160;
-    case 196: return wi_wind_284deg_196x196;
+    case 196: return wi_wind_284deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7709,7 +7711,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_285deg_96x96;
     case 128: return wi_wind_285deg_128x128;
     case 160: return wi_wind_285deg_160x160;
-    case 196: return wi_wind_285deg_196x196;
+    case 196: return wi_wind_285deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7723,7 +7725,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_286deg_96x96;
     case 128: return wi_wind_286deg_128x128;
     case 160: return wi_wind_286deg_160x160;
-    case 196: return wi_wind_286deg_196x196;
+    case 196: return wi_wind_286deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7737,7 +7739,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_287deg_96x96;
     case 128: return wi_wind_287deg_128x128;
     case 160: return wi_wind_287deg_160x160;
-    case 196: return wi_wind_287deg_196x196;
+    case 196: return wi_wind_287deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7751,7 +7753,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_288deg_96x96;
     case 128: return wi_wind_288deg_128x128;
     case 160: return wi_wind_288deg_160x160;
-    case 196: return wi_wind_288deg_196x196;
+    case 196: return wi_wind_288deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7765,7 +7767,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_289deg_96x96;
     case 128: return wi_wind_289deg_128x128;
     case 160: return wi_wind_289deg_160x160;
-    case 196: return wi_wind_289deg_196x196;
+    case 196: return wi_wind_289deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7779,7 +7781,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_28deg_96x96;
     case 128: return wi_wind_28deg_128x128;
     case 160: return wi_wind_28deg_160x160;
-    case 196: return wi_wind_28deg_196x196;
+    case 196: return wi_wind_28deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7793,7 +7795,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_290deg_96x96;
     case 128: return wi_wind_290deg_128x128;
     case 160: return wi_wind_290deg_160x160;
-    case 196: return wi_wind_290deg_196x196;
+    case 196: return wi_wind_290deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7807,7 +7809,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_291deg_96x96;
     case 128: return wi_wind_291deg_128x128;
     case 160: return wi_wind_291deg_160x160;
-    case 196: return wi_wind_291deg_196x196;
+    case 196: return wi_wind_291deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7821,7 +7823,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_292_5deg_96x96;
     case 128: return wi_wind_292_5deg_128x128;
     case 160: return wi_wind_292_5deg_160x160;
-    case 196: return wi_wind_292_5deg_196x196;
+    case 196: return wi_wind_292_5deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7835,7 +7837,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_292deg_96x96;
     case 128: return wi_wind_292deg_128x128;
     case 160: return wi_wind_292deg_160x160;
-    case 196: return wi_wind_292deg_196x196;
+    case 196: return wi_wind_292deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7849,7 +7851,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_293deg_96x96;
     case 128: return wi_wind_293deg_128x128;
     case 160: return wi_wind_293deg_160x160;
-    case 196: return wi_wind_293deg_196x196;
+    case 196: return wi_wind_293deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7863,7 +7865,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_294deg_96x96;
     case 128: return wi_wind_294deg_128x128;
     case 160: return wi_wind_294deg_160x160;
-    case 196: return wi_wind_294deg_196x196;
+    case 196: return wi_wind_294deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7877,7 +7879,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_295deg_96x96;
     case 128: return wi_wind_295deg_128x128;
     case 160: return wi_wind_295deg_160x160;
-    case 196: return wi_wind_295deg_196x196;
+    case 196: return wi_wind_295deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7891,7 +7893,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_296deg_96x96;
     case 128: return wi_wind_296deg_128x128;
     case 160: return wi_wind_296deg_160x160;
-    case 196: return wi_wind_296deg_196x196;
+    case 196: return wi_wind_296deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7905,7 +7907,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_297deg_96x96;
     case 128: return wi_wind_297deg_128x128;
     case 160: return wi_wind_297deg_160x160;
-    case 196: return wi_wind_297deg_196x196;
+    case 196: return wi_wind_297deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7919,7 +7921,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_298deg_96x96;
     case 128: return wi_wind_298deg_128x128;
     case 160: return wi_wind_298deg_160x160;
-    case 196: return wi_wind_298deg_196x196;
+    case 196: return wi_wind_298deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7933,7 +7935,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_299deg_96x96;
     case 128: return wi_wind_299deg_128x128;
     case 160: return wi_wind_299deg_160x160;
-    case 196: return wi_wind_299deg_196x196;
+    case 196: return wi_wind_299deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7947,7 +7949,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_29deg_96x96;
     case 128: return wi_wind_29deg_128x128;
     case 160: return wi_wind_29deg_160x160;
-    case 196: return wi_wind_29deg_196x196;
+    case 196: return wi_wind_29deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7961,7 +7963,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_2deg_96x96;
     case 128: return wi_wind_2deg_128x128;
     case 160: return wi_wind_2deg_160x160;
-    case 196: return wi_wind_2deg_196x196;
+    case 196: return wi_wind_2deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7975,7 +7977,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_300deg_96x96;
     case 128: return wi_wind_300deg_128x128;
     case 160: return wi_wind_300deg_160x160;
-    case 196: return wi_wind_300deg_196x196;
+    case 196: return wi_wind_300deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -7989,7 +7991,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_301deg_96x96;
     case 128: return wi_wind_301deg_128x128;
     case 160: return wi_wind_301deg_160x160;
-    case 196: return wi_wind_301deg_196x196;
+    case 196: return wi_wind_301deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8003,7 +8005,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_302deg_96x96;
     case 128: return wi_wind_302deg_128x128;
     case 160: return wi_wind_302deg_160x160;
-    case 196: return wi_wind_302deg_196x196;
+    case 196: return wi_wind_302deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8017,7 +8019,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_303_75deg_96x96;
     case 128: return wi_wind_303_75deg_128x128;
     case 160: return wi_wind_303_75deg_160x160;
-    case 196: return wi_wind_303_75deg_196x196;
+    case 196: return wi_wind_303_75deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8031,7 +8033,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_303deg_96x96;
     case 128: return wi_wind_303deg_128x128;
     case 160: return wi_wind_303deg_160x160;
-    case 196: return wi_wind_303deg_196x196;
+    case 196: return wi_wind_303deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8045,7 +8047,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_304deg_96x96;
     case 128: return wi_wind_304deg_128x128;
     case 160: return wi_wind_304deg_160x160;
-    case 196: return wi_wind_304deg_196x196;
+    case 196: return wi_wind_304deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8059,7 +8061,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_305deg_96x96;
     case 128: return wi_wind_305deg_128x128;
     case 160: return wi_wind_305deg_160x160;
-    case 196: return wi_wind_305deg_196x196;
+    case 196: return wi_wind_305deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8073,7 +8075,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_306deg_96x96;
     case 128: return wi_wind_306deg_128x128;
     case 160: return wi_wind_306deg_160x160;
-    case 196: return wi_wind_306deg_196x196;
+    case 196: return wi_wind_306deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8087,7 +8089,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_307deg_96x96;
     case 128: return wi_wind_307deg_128x128;
     case 160: return wi_wind_307deg_160x160;
-    case 196: return wi_wind_307deg_196x196;
+    case 196: return wi_wind_307deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8101,7 +8103,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_308deg_96x96;
     case 128: return wi_wind_308deg_128x128;
     case 160: return wi_wind_308deg_160x160;
-    case 196: return wi_wind_308deg_196x196;
+    case 196: return wi_wind_308deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8115,7 +8117,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_309deg_96x96;
     case 128: return wi_wind_309deg_128x128;
     case 160: return wi_wind_309deg_160x160;
-    case 196: return wi_wind_309deg_196x196;
+    case 196: return wi_wind_309deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8129,7 +8131,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_30deg_96x96;
     case 128: return wi_wind_30deg_128x128;
     case 160: return wi_wind_30deg_160x160;
-    case 196: return wi_wind_30deg_196x196;
+    case 196: return wi_wind_30deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8143,7 +8145,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_310deg_96x96;
     case 128: return wi_wind_310deg_128x128;
     case 160: return wi_wind_310deg_160x160;
-    case 196: return wi_wind_310deg_196x196;
+    case 196: return wi_wind_310deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8157,7 +8159,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_311deg_96x96;
     case 128: return wi_wind_311deg_128x128;
     case 160: return wi_wind_311deg_160x160;
-    case 196: return wi_wind_311deg_196x196;
+    case 196: return wi_wind_311deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8171,7 +8173,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_312deg_96x96;
     case 128: return wi_wind_312deg_128x128;
     case 160: return wi_wind_312deg_160x160;
-    case 196: return wi_wind_312deg_196x196;
+    case 196: return wi_wind_312deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8185,7 +8187,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_313deg_96x96;
     case 128: return wi_wind_313deg_128x128;
     case 160: return wi_wind_313deg_160x160;
-    case 196: return wi_wind_313deg_196x196;
+    case 196: return wi_wind_313deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8199,7 +8201,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_314deg_96x96;
     case 128: return wi_wind_314deg_128x128;
     case 160: return wi_wind_314deg_160x160;
-    case 196: return wi_wind_314deg_196x196;
+    case 196: return wi_wind_314deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8213,7 +8215,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_315deg_96x96;
     case 128: return wi_wind_315deg_128x128;
     case 160: return wi_wind_315deg_160x160;
-    case 196: return wi_wind_315deg_196x196;
+    case 196: return wi_wind_315deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8227,7 +8229,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_316deg_96x96;
     case 128: return wi_wind_316deg_128x128;
     case 160: return wi_wind_316deg_160x160;
-    case 196: return wi_wind_316deg_196x196;
+    case 196: return wi_wind_316deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8241,7 +8243,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_317deg_96x96;
     case 128: return wi_wind_317deg_128x128;
     case 160: return wi_wind_317deg_160x160;
-    case 196: return wi_wind_317deg_196x196;
+    case 196: return wi_wind_317deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8255,7 +8257,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_318deg_96x96;
     case 128: return wi_wind_318deg_128x128;
     case 160: return wi_wind_318deg_160x160;
-    case 196: return wi_wind_318deg_196x196;
+    case 196: return wi_wind_318deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8269,7 +8271,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_319deg_96x96;
     case 128: return wi_wind_319deg_128x128;
     case 160: return wi_wind_319deg_160x160;
-    case 196: return wi_wind_319deg_196x196;
+    case 196: return wi_wind_319deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8283,7 +8285,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_31deg_96x96;
     case 128: return wi_wind_31deg_128x128;
     case 160: return wi_wind_31deg_160x160;
-    case 196: return wi_wind_31deg_196x196;
+    case 196: return wi_wind_31deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8297,7 +8299,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_320deg_96x96;
     case 128: return wi_wind_320deg_128x128;
     case 160: return wi_wind_320deg_160x160;
-    case 196: return wi_wind_320deg_196x196;
+    case 196: return wi_wind_320deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8311,7 +8313,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_321deg_96x96;
     case 128: return wi_wind_321deg_128x128;
     case 160: return wi_wind_321deg_160x160;
-    case 196: return wi_wind_321deg_196x196;
+    case 196: return wi_wind_321deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8325,7 +8327,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_322deg_96x96;
     case 128: return wi_wind_322deg_128x128;
     case 160: return wi_wind_322deg_160x160;
-    case 196: return wi_wind_322deg_196x196;
+    case 196: return wi_wind_322deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8339,7 +8341,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_323deg_96x96;
     case 128: return wi_wind_323deg_128x128;
     case 160: return wi_wind_323deg_160x160;
-    case 196: return wi_wind_323deg_196x196;
+    case 196: return wi_wind_323deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8353,7 +8355,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_324deg_96x96;
     case 128: return wi_wind_324deg_128x128;
     case 160: return wi_wind_324deg_160x160;
-    case 196: return wi_wind_324deg_196x196;
+    case 196: return wi_wind_324deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8367,7 +8369,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_325deg_96x96;
     case 128: return wi_wind_325deg_128x128;
     case 160: return wi_wind_325deg_160x160;
-    case 196: return wi_wind_325deg_196x196;
+    case 196: return wi_wind_325deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8381,7 +8383,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_326_25deg_96x96;
     case 128: return wi_wind_326_25deg_128x128;
     case 160: return wi_wind_326_25deg_160x160;
-    case 196: return wi_wind_326_25deg_196x196;
+    case 196: return wi_wind_326_25deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8395,7 +8397,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_326deg_96x96;
     case 128: return wi_wind_326deg_128x128;
     case 160: return wi_wind_326deg_160x160;
-    case 196: return wi_wind_326deg_196x196;
+    case 196: return wi_wind_326deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8409,7 +8411,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_327deg_96x96;
     case 128: return wi_wind_327deg_128x128;
     case 160: return wi_wind_327deg_160x160;
-    case 196: return wi_wind_327deg_196x196;
+    case 196: return wi_wind_327deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8423,7 +8425,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_328deg_96x96;
     case 128: return wi_wind_328deg_128x128;
     case 160: return wi_wind_328deg_160x160;
-    case 196: return wi_wind_328deg_196x196;
+    case 196: return wi_wind_328deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8437,7 +8439,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_329deg_96x96;
     case 128: return wi_wind_329deg_128x128;
     case 160: return wi_wind_329deg_160x160;
-    case 196: return wi_wind_329deg_196x196;
+    case 196: return wi_wind_329deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8451,7 +8453,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_32deg_96x96;
     case 128: return wi_wind_32deg_128x128;
     case 160: return wi_wind_32deg_160x160;
-    case 196: return wi_wind_32deg_196x196;
+    case 196: return wi_wind_32deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8465,7 +8467,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_330deg_96x96;
     case 128: return wi_wind_330deg_128x128;
     case 160: return wi_wind_330deg_160x160;
-    case 196: return wi_wind_330deg_196x196;
+    case 196: return wi_wind_330deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8479,7 +8481,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_331deg_96x96;
     case 128: return wi_wind_331deg_128x128;
     case 160: return wi_wind_331deg_160x160;
-    case 196: return wi_wind_331deg_196x196;
+    case 196: return wi_wind_331deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8493,7 +8495,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_332deg_96x96;
     case 128: return wi_wind_332deg_128x128;
     case 160: return wi_wind_332deg_160x160;
-    case 196: return wi_wind_332deg_196x196;
+    case 196: return wi_wind_332deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8507,7 +8509,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_333deg_96x96;
     case 128: return wi_wind_333deg_128x128;
     case 160: return wi_wind_333deg_160x160;
-    case 196: return wi_wind_333deg_196x196;
+    case 196: return wi_wind_333deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8521,7 +8523,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_334deg_96x96;
     case 128: return wi_wind_334deg_128x128;
     case 160: return wi_wind_334deg_160x160;
-    case 196: return wi_wind_334deg_196x196;
+    case 196: return wi_wind_334deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8535,7 +8537,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_335deg_96x96;
     case 128: return wi_wind_335deg_128x128;
     case 160: return wi_wind_335deg_160x160;
-    case 196: return wi_wind_335deg_196x196;
+    case 196: return wi_wind_335deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8549,7 +8551,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_336deg_96x96;
     case 128: return wi_wind_336deg_128x128;
     case 160: return wi_wind_336deg_160x160;
-    case 196: return wi_wind_336deg_196x196;
+    case 196: return wi_wind_336deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8563,7 +8565,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_337_5deg_96x96;
     case 128: return wi_wind_337_5deg_128x128;
     case 160: return wi_wind_337_5deg_160x160;
-    case 196: return wi_wind_337_5deg_196x196;
+    case 196: return wi_wind_337_5deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8577,7 +8579,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_337deg_96x96;
     case 128: return wi_wind_337deg_128x128;
     case 160: return wi_wind_337deg_160x160;
-    case 196: return wi_wind_337deg_196x196;
+    case 196: return wi_wind_337deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8591,7 +8593,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_338deg_96x96;
     case 128: return wi_wind_338deg_128x128;
     case 160: return wi_wind_338deg_160x160;
-    case 196: return wi_wind_338deg_196x196;
+    case 196: return wi_wind_338deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8605,7 +8607,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_339deg_96x96;
     case 128: return wi_wind_339deg_128x128;
     case 160: return wi_wind_339deg_160x160;
-    case 196: return wi_wind_339deg_196x196;
+    case 196: return wi_wind_339deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8619,7 +8621,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_33_75deg_96x96;
     case 128: return wi_wind_33_75deg_128x128;
     case 160: return wi_wind_33_75deg_160x160;
-    case 196: return wi_wind_33_75deg_196x196;
+    case 196: return wi_wind_33_75deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8633,7 +8635,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_33deg_96x96;
     case 128: return wi_wind_33deg_128x128;
     case 160: return wi_wind_33deg_160x160;
-    case 196: return wi_wind_33deg_196x196;
+    case 196: return wi_wind_33deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8647,7 +8649,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_340deg_96x96;
     case 128: return wi_wind_340deg_128x128;
     case 160: return wi_wind_340deg_160x160;
-    case 196: return wi_wind_340deg_196x196;
+    case 196: return wi_wind_340deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8661,7 +8663,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_341deg_96x96;
     case 128: return wi_wind_341deg_128x128;
     case 160: return wi_wind_341deg_160x160;
-    case 196: return wi_wind_341deg_196x196;
+    case 196: return wi_wind_341deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8675,7 +8677,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_342deg_96x96;
     case 128: return wi_wind_342deg_128x128;
     case 160: return wi_wind_342deg_160x160;
-    case 196: return wi_wind_342deg_196x196;
+    case 196: return wi_wind_342deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8689,7 +8691,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_343deg_96x96;
     case 128: return wi_wind_343deg_128x128;
     case 160: return wi_wind_343deg_160x160;
-    case 196: return wi_wind_343deg_196x196;
+    case 196: return wi_wind_343deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8703,7 +8705,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_344deg_96x96;
     case 128: return wi_wind_344deg_128x128;
     case 160: return wi_wind_344deg_160x160;
-    case 196: return wi_wind_344deg_196x196;
+    case 196: return wi_wind_344deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8717,7 +8719,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_345deg_96x96;
     case 128: return wi_wind_345deg_128x128;
     case 160: return wi_wind_345deg_160x160;
-    case 196: return wi_wind_345deg_196x196;
+    case 196: return wi_wind_345deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8731,7 +8733,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_346deg_96x96;
     case 128: return wi_wind_346deg_128x128;
     case 160: return wi_wind_346deg_160x160;
-    case 196: return wi_wind_346deg_196x196;
+    case 196: return wi_wind_346deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8745,7 +8747,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_347deg_96x96;
     case 128: return wi_wind_347deg_128x128;
     case 160: return wi_wind_347deg_160x160;
-    case 196: return wi_wind_347deg_196x196;
+    case 196: return wi_wind_347deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8759,7 +8761,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_348_75deg_96x96;
     case 128: return wi_wind_348_75deg_128x128;
     case 160: return wi_wind_348_75deg_160x160;
-    case 196: return wi_wind_348_75deg_196x196;
+    case 196: return wi_wind_348_75deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8773,7 +8775,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_348deg_96x96;
     case 128: return wi_wind_348deg_128x128;
     case 160: return wi_wind_348deg_160x160;
-    case 196: return wi_wind_348deg_196x196;
+    case 196: return wi_wind_348deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8787,7 +8789,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_349deg_96x96;
     case 128: return wi_wind_349deg_128x128;
     case 160: return wi_wind_349deg_160x160;
-    case 196: return wi_wind_349deg_196x196;
+    case 196: return wi_wind_349deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8801,7 +8803,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_34deg_96x96;
     case 128: return wi_wind_34deg_128x128;
     case 160: return wi_wind_34deg_160x160;
-    case 196: return wi_wind_34deg_196x196;
+    case 196: return wi_wind_34deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8815,7 +8817,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_350deg_96x96;
     case 128: return wi_wind_350deg_128x128;
     case 160: return wi_wind_350deg_160x160;
-    case 196: return wi_wind_350deg_196x196;
+    case 196: return wi_wind_350deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8829,7 +8831,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_351deg_96x96;
     case 128: return wi_wind_351deg_128x128;
     case 160: return wi_wind_351deg_160x160;
-    case 196: return wi_wind_351deg_196x196;
+    case 196: return wi_wind_351deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8843,7 +8845,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_352deg_96x96;
     case 128: return wi_wind_352deg_128x128;
     case 160: return wi_wind_352deg_160x160;
-    case 196: return wi_wind_352deg_196x196;
+    case 196: return wi_wind_352deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8857,7 +8859,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_353deg_96x96;
     case 128: return wi_wind_353deg_128x128;
     case 160: return wi_wind_353deg_160x160;
-    case 196: return wi_wind_353deg_196x196;
+    case 196: return wi_wind_353deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8871,7 +8873,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_354deg_96x96;
     case 128: return wi_wind_354deg_128x128;
     case 160: return wi_wind_354deg_160x160;
-    case 196: return wi_wind_354deg_196x196;
+    case 196: return wi_wind_354deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8885,7 +8887,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_355deg_96x96;
     case 128: return wi_wind_355deg_128x128;
     case 160: return wi_wind_355deg_160x160;
-    case 196: return wi_wind_355deg_196x196;
+    case 196: return wi_wind_355deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8899,7 +8901,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_356deg_96x96;
     case 128: return wi_wind_356deg_128x128;
     case 160: return wi_wind_356deg_160x160;
-    case 196: return wi_wind_356deg_196x196;
+    case 196: return wi_wind_356deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8913,7 +8915,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_357deg_96x96;
     case 128: return wi_wind_357deg_128x128;
     case 160: return wi_wind_357deg_160x160;
-    case 196: return wi_wind_357deg_196x196;
+    case 196: return wi_wind_357deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8927,7 +8929,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_358deg_96x96;
     case 128: return wi_wind_358deg_128x128;
     case 160: return wi_wind_358deg_160x160;
-    case 196: return wi_wind_358deg_196x196;
+    case 196: return wi_wind_358deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8941,7 +8943,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_359deg_96x96;
     case 128: return wi_wind_359deg_128x128;
     case 160: return wi_wind_359deg_160x160;
-    case 196: return wi_wind_359deg_196x196;
+    case 196: return wi_wind_359deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8955,7 +8957,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_35deg_96x96;
     case 128: return wi_wind_35deg_128x128;
     case 160: return wi_wind_35deg_160x160;
-    case 196: return wi_wind_35deg_196x196;
+    case 196: return wi_wind_35deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8969,7 +8971,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_36deg_96x96;
     case 128: return wi_wind_36deg_128x128;
     case 160: return wi_wind_36deg_160x160;
-    case 196: return wi_wind_36deg_196x196;
+    case 196: return wi_wind_36deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8983,7 +8985,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_37deg_96x96;
     case 128: return wi_wind_37deg_128x128;
     case 160: return wi_wind_37deg_160x160;
-    case 196: return wi_wind_37deg_196x196;
+    case 196: return wi_wind_37deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -8997,7 +8999,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_38deg_96x96;
     case 128: return wi_wind_38deg_128x128;
     case 160: return wi_wind_38deg_160x160;
-    case 196: return wi_wind_38deg_196x196;
+    case 196: return wi_wind_38deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9011,7 +9013,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_39deg_96x96;
     case 128: return wi_wind_39deg_128x128;
     case 160: return wi_wind_39deg_160x160;
-    case 196: return wi_wind_39deg_196x196;
+    case 196: return wi_wind_39deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9025,7 +9027,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_3deg_96x96;
     case 128: return wi_wind_3deg_128x128;
     case 160: return wi_wind_3deg_160x160;
-    case 196: return wi_wind_3deg_196x196;
+    case 196: return wi_wind_3deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9039,7 +9041,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_40deg_96x96;
     case 128: return wi_wind_40deg_128x128;
     case 160: return wi_wind_40deg_160x160;
-    case 196: return wi_wind_40deg_196x196;
+    case 196: return wi_wind_40deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9053,7 +9055,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_41deg_96x96;
     case 128: return wi_wind_41deg_128x128;
     case 160: return wi_wind_41deg_160x160;
-    case 196: return wi_wind_41deg_196x196;
+    case 196: return wi_wind_41deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9067,7 +9069,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_42deg_96x96;
     case 128: return wi_wind_42deg_128x128;
     case 160: return wi_wind_42deg_160x160;
-    case 196: return wi_wind_42deg_196x196;
+    case 196: return wi_wind_42deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9081,7 +9083,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_43deg_96x96;
     case 128: return wi_wind_43deg_128x128;
     case 160: return wi_wind_43deg_160x160;
-    case 196: return wi_wind_43deg_196x196;
+    case 196: return wi_wind_43deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9095,7 +9097,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_44deg_96x96;
     case 128: return wi_wind_44deg_128x128;
     case 160: return wi_wind_44deg_160x160;
-    case 196: return wi_wind_44deg_196x196;
+    case 196: return wi_wind_44deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9109,7 +9111,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_45deg_96x96;
     case 128: return wi_wind_45deg_128x128;
     case 160: return wi_wind_45deg_160x160;
-    case 196: return wi_wind_45deg_196x196;
+    case 196: return wi_wind_45deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9123,7 +9125,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_46deg_96x96;
     case 128: return wi_wind_46deg_128x128;
     case 160: return wi_wind_46deg_160x160;
-    case 196: return wi_wind_46deg_196x196;
+    case 196: return wi_wind_46deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9137,7 +9139,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_47deg_96x96;
     case 128: return wi_wind_47deg_128x128;
     case 160: return wi_wind_47deg_160x160;
-    case 196: return wi_wind_47deg_196x196;
+    case 196: return wi_wind_47deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9151,7 +9153,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_48deg_96x96;
     case 128: return wi_wind_48deg_128x128;
     case 160: return wi_wind_48deg_160x160;
-    case 196: return wi_wind_48deg_196x196;
+    case 196: return wi_wind_48deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9165,7 +9167,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_49deg_96x96;
     case 128: return wi_wind_49deg_128x128;
     case 160: return wi_wind_49deg_160x160;
-    case 196: return wi_wind_49deg_196x196;
+    case 196: return wi_wind_49deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9179,7 +9181,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_4deg_96x96;
     case 128: return wi_wind_4deg_128x128;
     case 160: return wi_wind_4deg_160x160;
-    case 196: return wi_wind_4deg_196x196;
+    case 196: return wi_wind_4deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9193,7 +9195,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_50deg_96x96;
     case 128: return wi_wind_50deg_128x128;
     case 160: return wi_wind_50deg_160x160;
-    case 196: return wi_wind_50deg_196x196;
+    case 196: return wi_wind_50deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9207,7 +9209,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_51deg_96x96;
     case 128: return wi_wind_51deg_128x128;
     case 160: return wi_wind_51deg_160x160;
-    case 196: return wi_wind_51deg_196x196;
+    case 196: return wi_wind_51deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9221,7 +9223,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_52deg_96x96;
     case 128: return wi_wind_52deg_128x128;
     case 160: return wi_wind_52deg_160x160;
-    case 196: return wi_wind_52deg_196x196;
+    case 196: return wi_wind_52deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9235,7 +9237,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_53deg_96x96;
     case 128: return wi_wind_53deg_128x128;
     case 160: return wi_wind_53deg_160x160;
-    case 196: return wi_wind_53deg_196x196;
+    case 196: return wi_wind_53deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9249,7 +9251,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_54deg_96x96;
     case 128: return wi_wind_54deg_128x128;
     case 160: return wi_wind_54deg_160x160;
-    case 196: return wi_wind_54deg_196x196;
+    case 196: return wi_wind_54deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9263,7 +9265,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_55deg_96x96;
     case 128: return wi_wind_55deg_128x128;
     case 160: return wi_wind_55deg_160x160;
-    case 196: return wi_wind_55deg_196x196;
+    case 196: return wi_wind_55deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9277,7 +9279,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_56_25deg_96x96;
     case 128: return wi_wind_56_25deg_128x128;
     case 160: return wi_wind_56_25deg_160x160;
-    case 196: return wi_wind_56_25deg_196x196;
+    case 196: return wi_wind_56_25deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9291,7 +9293,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_56deg_96x96;
     case 128: return wi_wind_56deg_128x128;
     case 160: return wi_wind_56deg_160x160;
-    case 196: return wi_wind_56deg_196x196;
+    case 196: return wi_wind_56deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9305,7 +9307,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_57deg_96x96;
     case 128: return wi_wind_57deg_128x128;
     case 160: return wi_wind_57deg_160x160;
-    case 196: return wi_wind_57deg_196x196;
+    case 196: return wi_wind_57deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9319,7 +9321,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_58deg_96x96;
     case 128: return wi_wind_58deg_128x128;
     case 160: return wi_wind_58deg_160x160;
-    case 196: return wi_wind_58deg_196x196;
+    case 196: return wi_wind_58deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9333,7 +9335,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_59deg_96x96;
     case 128: return wi_wind_59deg_128x128;
     case 160: return wi_wind_59deg_160x160;
-    case 196: return wi_wind_59deg_196x196;
+    case 196: return wi_wind_59deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9347,7 +9349,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_5deg_96x96;
     case 128: return wi_wind_5deg_128x128;
     case 160: return wi_wind_5deg_160x160;
-    case 196: return wi_wind_5deg_196x196;
+    case 196: return wi_wind_5deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9361,7 +9363,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_60deg_96x96;
     case 128: return wi_wind_60deg_128x128;
     case 160: return wi_wind_60deg_160x160;
-    case 196: return wi_wind_60deg_196x196;
+    case 196: return wi_wind_60deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9375,7 +9377,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_61deg_96x96;
     case 128: return wi_wind_61deg_128x128;
     case 160: return wi_wind_61deg_160x160;
-    case 196: return wi_wind_61deg_196x196;
+    case 196: return wi_wind_61deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9389,7 +9391,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_62deg_96x96;
     case 128: return wi_wind_62deg_128x128;
     case 160: return wi_wind_62deg_160x160;
-    case 196: return wi_wind_62deg_196x196;
+    case 196: return wi_wind_62deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9403,7 +9405,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_63deg_96x96;
     case 128: return wi_wind_63deg_128x128;
     case 160: return wi_wind_63deg_160x160;
-    case 196: return wi_wind_63deg_196x196;
+    case 196: return wi_wind_63deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9417,7 +9419,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_64deg_96x96;
     case 128: return wi_wind_64deg_128x128;
     case 160: return wi_wind_64deg_160x160;
-    case 196: return wi_wind_64deg_196x196;
+    case 196: return wi_wind_64deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9431,7 +9433,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_65deg_96x96;
     case 128: return wi_wind_65deg_128x128;
     case 160: return wi_wind_65deg_160x160;
-    case 196: return wi_wind_65deg_196x196;
+    case 196: return wi_wind_65deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9445,7 +9447,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_66deg_96x96;
     case 128: return wi_wind_66deg_128x128;
     case 160: return wi_wind_66deg_160x160;
-    case 196: return wi_wind_66deg_196x196;
+    case 196: return wi_wind_66deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9459,7 +9461,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_67_5deg_96x96;
     case 128: return wi_wind_67_5deg_128x128;
     case 160: return wi_wind_67_5deg_160x160;
-    case 196: return wi_wind_67_5deg_196x196;
+    case 196: return wi_wind_67_5deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9473,7 +9475,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_67deg_96x96;
     case 128: return wi_wind_67deg_128x128;
     case 160: return wi_wind_67deg_160x160;
-    case 196: return wi_wind_67deg_196x196;
+    case 196: return wi_wind_67deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9487,7 +9489,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_68deg_96x96;
     case 128: return wi_wind_68deg_128x128;
     case 160: return wi_wind_68deg_160x160;
-    case 196: return wi_wind_68deg_196x196;
+    case 196: return wi_wind_68deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9501,7 +9503,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_69deg_96x96;
     case 128: return wi_wind_69deg_128x128;
     case 160: return wi_wind_69deg_160x160;
-    case 196: return wi_wind_69deg_196x196;
+    case 196: return wi_wind_69deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9515,7 +9517,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_6deg_96x96;
     case 128: return wi_wind_6deg_128x128;
     case 160: return wi_wind_6deg_160x160;
-    case 196: return wi_wind_6deg_196x196;
+    case 196: return wi_wind_6deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9529,7 +9531,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_70deg_96x96;
     case 128: return wi_wind_70deg_128x128;
     case 160: return wi_wind_70deg_160x160;
-    case 196: return wi_wind_70deg_196x196;
+    case 196: return wi_wind_70deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9543,7 +9545,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_71deg_96x96;
     case 128: return wi_wind_71deg_128x128;
     case 160: return wi_wind_71deg_160x160;
-    case 196: return wi_wind_71deg_196x196;
+    case 196: return wi_wind_71deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9557,7 +9559,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_72deg_96x96;
     case 128: return wi_wind_72deg_128x128;
     case 160: return wi_wind_72deg_160x160;
-    case 196: return wi_wind_72deg_196x196;
+    case 196: return wi_wind_72deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9571,7 +9573,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_73deg_96x96;
     case 128: return wi_wind_73deg_128x128;
     case 160: return wi_wind_73deg_160x160;
-    case 196: return wi_wind_73deg_196x196;
+    case 196: return wi_wind_73deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9585,7 +9587,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_74deg_96x96;
     case 128: return wi_wind_74deg_128x128;
     case 160: return wi_wind_74deg_160x160;
-    case 196: return wi_wind_74deg_196x196;
+    case 196: return wi_wind_74deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9599,7 +9601,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_75deg_96x96;
     case 128: return wi_wind_75deg_128x128;
     case 160: return wi_wind_75deg_160x160;
-    case 196: return wi_wind_75deg_196x196;
+    case 196: return wi_wind_75deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9613,7 +9615,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_76deg_96x96;
     case 128: return wi_wind_76deg_128x128;
     case 160: return wi_wind_76deg_160x160;
-    case 196: return wi_wind_76deg_196x196;
+    case 196: return wi_wind_76deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9627,7 +9629,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_77deg_96x96;
     case 128: return wi_wind_77deg_128x128;
     case 160: return wi_wind_77deg_160x160;
-    case 196: return wi_wind_77deg_196x196;
+    case 196: return wi_wind_77deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9641,7 +9643,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_78_75deg_96x96;
     case 128: return wi_wind_78_75deg_128x128;
     case 160: return wi_wind_78_75deg_160x160;
-    case 196: return wi_wind_78_75deg_196x196;
+    case 196: return wi_wind_78_75deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9655,7 +9657,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_78deg_96x96;
     case 128: return wi_wind_78deg_128x128;
     case 160: return wi_wind_78deg_160x160;
-    case 196: return wi_wind_78deg_196x196;
+    case 196: return wi_wind_78deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9669,7 +9671,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_79deg_96x96;
     case 128: return wi_wind_79deg_128x128;
     case 160: return wi_wind_79deg_160x160;
-    case 196: return wi_wind_79deg_196x196;
+    case 196: return wi_wind_79deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9683,7 +9685,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_7deg_96x96;
     case 128: return wi_wind_7deg_128x128;
     case 160: return wi_wind_7deg_160x160;
-    case 196: return wi_wind_7deg_196x196;
+    case 196: return wi_wind_7deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9697,7 +9699,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_80deg_96x96;
     case 128: return wi_wind_80deg_128x128;
     case 160: return wi_wind_80deg_160x160;
-    case 196: return wi_wind_80deg_196x196;
+    case 196: return wi_wind_80deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9711,7 +9713,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_81deg_96x96;
     case 128: return wi_wind_81deg_128x128;
     case 160: return wi_wind_81deg_160x160;
-    case 196: return wi_wind_81deg_196x196;
+    case 196: return wi_wind_81deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9725,7 +9727,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_82deg_96x96;
     case 128: return wi_wind_82deg_128x128;
     case 160: return wi_wind_82deg_160x160;
-    case 196: return wi_wind_82deg_196x196;
+    case 196: return wi_wind_82deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9739,7 +9741,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_83deg_96x96;
     case 128: return wi_wind_83deg_128x128;
     case 160: return wi_wind_83deg_160x160;
-    case 196: return wi_wind_83deg_196x196;
+    case 196: return wi_wind_83deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9753,7 +9755,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_84deg_96x96;
     case 128: return wi_wind_84deg_128x128;
     case 160: return wi_wind_84deg_160x160;
-    case 196: return wi_wind_84deg_196x196;
+    case 196: return wi_wind_84deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9767,7 +9769,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_85deg_96x96;
     case 128: return wi_wind_85deg_128x128;
     case 160: return wi_wind_85deg_160x160;
-    case 196: return wi_wind_85deg_196x196;
+    case 196: return wi_wind_85deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9781,7 +9783,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_86deg_96x96;
     case 128: return wi_wind_86deg_128x128;
     case 160: return wi_wind_86deg_160x160;
-    case 196: return wi_wind_86deg_196x196;
+    case 196: return wi_wind_86deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9795,7 +9797,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_87deg_96x96;
     case 128: return wi_wind_87deg_128x128;
     case 160: return wi_wind_87deg_160x160;
-    case 196: return wi_wind_87deg_196x196;
+    case 196: return wi_wind_87deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9809,7 +9811,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_88deg_96x96;
     case 128: return wi_wind_88deg_128x128;
     case 160: return wi_wind_88deg_160x160;
-    case 196: return wi_wind_88deg_196x196;
+    case 196: return wi_wind_88deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9823,7 +9825,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_89deg_96x96;
     case 128: return wi_wind_89deg_128x128;
     case 160: return wi_wind_89deg_160x160;
-    case 196: return wi_wind_89deg_196x196;
+    case 196: return wi_wind_89deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9837,7 +9839,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_8deg_96x96;
     case 128: return wi_wind_8deg_128x128;
     case 160: return wi_wind_8deg_160x160;
-    case 196: return wi_wind_8deg_196x196;
+    case 196: return wi_wind_8deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9851,7 +9853,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_90deg_96x96;
     case 128: return wi_wind_90deg_128x128;
     case 160: return wi_wind_90deg_160x160;
-    case 196: return wi_wind_90deg_196x196;
+    case 196: return wi_wind_90deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9865,7 +9867,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_91deg_96x96;
     case 128: return wi_wind_91deg_128x128;
     case 160: return wi_wind_91deg_160x160;
-    case 196: return wi_wind_91deg_196x196;
+    case 196: return wi_wind_91deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9879,7 +9881,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_92deg_96x96;
     case 128: return wi_wind_92deg_128x128;
     case 160: return wi_wind_92deg_160x160;
-    case 196: return wi_wind_92deg_196x196;
+    case 196: return wi_wind_92deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9893,7 +9895,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_93deg_96x96;
     case 128: return wi_wind_93deg_128x128;
     case 160: return wi_wind_93deg_160x160;
-    case 196: return wi_wind_93deg_196x196;
+    case 196: return wi_wind_93deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9907,7 +9909,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_94deg_96x96;
     case 128: return wi_wind_94deg_128x128;
     case 160: return wi_wind_94deg_160x160;
-    case 196: return wi_wind_94deg_196x196;
+    case 196: return wi_wind_94deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9921,7 +9923,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_95deg_96x96;
     case 128: return wi_wind_95deg_128x128;
     case 160: return wi_wind_95deg_160x160;
-    case 196: return wi_wind_95deg_196x196;
+    case 196: return wi_wind_95deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9935,7 +9937,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_96deg_96x96;
     case 128: return wi_wind_96deg_128x128;
     case 160: return wi_wind_96deg_160x160;
-    case 196: return wi_wind_96deg_196x196;
+    case 196: return wi_wind_96deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9949,7 +9951,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_97deg_96x96;
     case 128: return wi_wind_97deg_128x128;
     case 160: return wi_wind_97deg_160x160;
-    case 196: return wi_wind_97deg_196x196;
+    case 196: return wi_wind_97deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9963,7 +9965,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_98deg_96x96;
     case 128: return wi_wind_98deg_128x128;
     case 160: return wi_wind_98deg_160x160;
-    case 196: return wi_wind_98deg_196x196;
+    case 196: return wi_wind_98deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9977,7 +9979,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_99deg_96x96;
     case 128: return wi_wind_99deg_128x128;
     case 160: return wi_wind_99deg_160x160;
-    case 196: return wi_wind_99deg_196x196;
+    case 196: return wi_wind_99deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -9991,7 +9993,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_9deg_96x96;
     case 128: return wi_wind_9deg_128x128;
     case 160: return wi_wind_9deg_160x160;
-    case 196: return wi_wind_9deg_196x196;
+    case 196: return wi_wind_9deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10005,7 +10007,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_beaufort_0_96x96;
     case 128: return wi_wind_beaufort_0_128x128;
     case 160: return wi_wind_beaufort_0_160x160;
-    case 196: return wi_wind_beaufort_0_196x196;
+    case 196: return wi_wind_beaufort_0_196x196.runs;
     default:
       return nullptr;
     }
@@ -10019,7 +10021,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_beaufort_10_96x96;
     case 128: return wi_wind_beaufort_10_128x128;
     case 160: return wi_wind_beaufort_10_160x160;
-    case 196: return wi_wind_beaufort_10_196x196;
+    case 196: return wi_wind_beaufort_10_196x196.runs;
     default:
       return nullptr;
     }
@@ -10033,7 +10035,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_beaufort_11_96x96;
     case 128: return wi_wind_beaufort_11_128x128;
     case 160: return wi_wind_beaufort_11_160x160;
-    case 196: return wi_wind_beaufort_11_196x196;
+    case 196: return wi_wind_beaufort_11_196x196.runs;
     default:
       return nullptr;
     }
@@ -10047,7 +10049,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_beaufort_12_96x96;
     case 128: return wi_wind_beaufort_12_128x128;
     case 160: return wi_wind_beaufort_12_160x160;
-    case 196: return wi_wind_beaufort_12_196x196;
+    case 196: return wi_wind_beaufort_12_196x196.runs;
     default:
       return nullptr;
     }
@@ -10061,7 +10063,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_beaufort_1_96x96;
     case 128: return wi_wind_beaufort_1_128x128;
     case 160: return wi_wind_beaufort_1_160x160;
-    case 196: return wi_wind_beaufort_1_196x196;
+    case 196: return wi_wind_beaufort_1_196x196.runs;
     default:
       return nullptr;
     }
@@ -10075,7 +10077,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_beaufort_2_96x96;
     case 128: return wi_wind_beaufort_2_128x128;
     case 160: return wi_wind_beaufort_2_160x160;
-    case 196: return wi_wind_beaufort_2_196x196;
+    case 196: return wi_wind_beaufort_2_196x196.runs;
     default:
       return nullptr;
     }
@@ -10089,7 +10091,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_beaufort_3_96x96;
     case 128: return wi_wind_beaufort_3_128x128;
     case 160: return wi_wind_beaufort_3_160x160;
-    case 196: return wi_wind_beaufort_3_196x196;
+    case 196: return wi_wind_beaufort_3_196x196.runs;
     default:
       return nullptr;
     }
@@ -10103,7 +10105,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_beaufort_4_96x96;
     case 128: return wi_wind_beaufort_4_128x128;
     case 160: return wi_wind_beaufort_4_160x160;
-    case 196: return wi_wind_beaufort_4_196x196;
+    case 196: return wi_wind_beaufort_4_196x196.runs;
     default:
       return nullptr;
     }
@@ -10117,7 +10119,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_beaufort_5_96x96;
     case 128: return wi_wind_beaufort_5_128x128;
     case 160: return wi_wind_beaufort_5_160x160;
-    case 196: return wi_wind_beaufort_5_196x196;
+    case 196: return wi_wind_beaufort_5_196x196.runs;
     default:
       return nullptr;
     }
@@ -10131,7 +10133,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_beaufort_6_96x96;
     case 128: return wi_wind_beaufort_6_128x128;
     case 160: return wi_wind_beaufort_6_160x160;
-    case 196: return wi_wind_beaufort_6_196x196;
+    case 196: return wi_wind_beaufort_6_196x196.runs;
     default:
       return nullptr;
     }
@@ -10145,7 +10147,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_beaufort_7_96x96;
     case 128: return wi_wind_beaufort_7_128x128;
     case 160: return wi_wind_beaufort_7_160x160;
-    case 196: return wi_wind_beaufort_7_196x196;
+    case 196: return wi_wind_beaufort_7_196x196.runs;
     default:
       return nullptr;
     }
@@ -10159,7 +10161,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_beaufort_8_96x96;
     case 128: return wi_wind_beaufort_8_128x128;
     case 160: return wi_wind_beaufort_8_160x160;
-    case 196: return wi_wind_beaufort_8_196x196;
+    case 196: return wi_wind_beaufort_8_196x196.runs;
     default:
       return nullptr;
     }
@@ -10173,7 +10175,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_wind_beaufort_9_96x96;
     case 128: return wi_wind_beaufort_9_128x128;
     case 160: return wi_wind_beaufort_9_160x160;
-    case 196: return wi_wind_beaufort_9_196x196;
+    case 196: return wi_wind_beaufort_9_196x196.runs;
     default:
       return nullptr;
     }
@@ -10187,7 +10189,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wi_windy_96x96;
     case 128: return wi_windy_128x128;
     case 160: return wi_windy_160x160;
-    case 196: return wi_windy_196x196;
+    case 196: return wi_windy_196x196.runs;
     default:
       return nullptr;
     }
@@ -10201,7 +10203,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wifi_96x96;
     case 128: return wifi_128x128;
     case 160: return wifi_160x160;
-    case 196: return wifi_196x196;
+    case 196: return wifi_196x196.runs;
     default:
       return nullptr;
     }
@@ -10215,7 +10217,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wifi_1_bar_96x96;
     case 128: return wifi_1_bar_128x128;
     case 160: return wifi_1_bar_160x160;
-    case 196: return wifi_1_bar_196x196;
+    case 196: return wifi_1_bar_196x196.runs;
     default:
       return nullptr;
     }
@@ -10229,7 +10231,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wifi_2_bar_96x96;
     case 128: return wifi_2_bar_128x128;
     case 160: return wifi_2_bar_160x160;
-    case 196: return wifi_2_bar_196x196;
+    case 196: return wifi_2_bar_196x196.runs;
     default:
       return nullptr;
     }
@@ -10243,7 +10245,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wifi_3_bar_96x96;
     case 128: return wifi_3_bar_128x128;
     case 160: return wifi_3_bar_160x160;
-    case 196: return wifi_3_bar_196x196;
+    case 196: return wifi_3_bar_196x196.runs;
     default:
       return nullptr;
     }
@@ -10257,7 +10259,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wifi_off_96x96;
     case 128: return wifi_off_128x128;
     case 160: return wifi_off_160x160;
-    case 196: return wifi_off_196x196;
+    case 196: return wifi_off_196x196.runs;
     default:
       return nullptr;
     }
@@ -10271,7 +10273,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wifi_x_96x96;
     case 128: return wifi_x_128x128;
     case 160: return wifi_x_160x160;
-    case 196: return wifi_x_196x196;
+    case 196: return wifi_x_196x196.runs;
     default:
       return nullptr;
     }
@@ -10285,7 +10287,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_0deg_96x96;
     case 128: return wind_direction_meteorological_0deg_128x128;
     case 160: return wind_direction_meteorological_0deg_160x160;
-    case 196: return wind_direction_meteorological_0deg_196x196;
+    case 196: return wind_direction_meteorological_0deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10299,7 +10301,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_100deg_96x96;
     case 128: return wind_direction_meteorological_100deg_128x128;
     case 160: return wind_direction_meteorological_100deg_160x160;
-    case 196: return wind_direction_meteorological_100deg_196x196;
+    case 196: return wind_direction_meteorological_100deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10313,7 +10315,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_101_25deg_96x96;
     case 128: return wind_direction_meteorological_101_25deg_128x128;
     case 160: return wind_direction_meteorological_101_25deg_160x160;
-    case 196: return wind_direction_meteorological_101_25deg_196x196;
+    case 196: return wind_direction_meteorological_101_25deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10327,7 +10329,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_101deg_96x96;
     case 128: return wind_direction_meteorological_101deg_128x128;
     case 160: return wind_direction_meteorological_101deg_160x160;
-    case 196: return wind_direction_meteorological_101deg_196x196;
+    case 196: return wind_direction_meteorological_101deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10341,7 +10343,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_102deg_96x96;
     case 128: return wind_direction_meteorological_102deg_128x128;
     case 160: return wind_direction_meteorological_102deg_160x160;
-    case 196: return wind_direction_meteorological_102deg_196x196;
+    case 196: return wind_direction_meteorological_102deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10355,7 +10357,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_103deg_96x96;
     case 128: return wind_direction_meteorological_103deg_128x128;
     case 160: return wind_direction_meteorological_103deg_160x160;
-    case 196: return wind_direction_meteorological_103deg_196x196;
+    case 196: return wind_direction_meteorological_103deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10369,7 +10371,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_104deg_96x96;
     case 128: return wind_direction_meteorological_104deg_128x128;
     case 160: return wind_direction_meteorological_104deg_160x160;
-    case 196: return wind_direction_meteorological_104deg_196x196;
+    case 196: return wind_direction_meteorological_104deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10383,7 +10385,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_105deg_96x96;
     case 128: return wind_direction_meteorological_105deg_128x128;
     case 160: return wind_direction_meteorological_105deg_160x160;
-    case 196: return wind_direction_meteorological_105deg_196x196;
+    case 196: return wind_direction_meteorological_105deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10397,7 +10399,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_106deg_96x96;
     case 128: return wind_direction_meteorological_106deg_128x128;
     case 160: return wind_direction_meteorological_106deg_160x160;
-    case 196: return wind_direction_meteorological_106deg_196x196;
+    case 196: return wind_direction_meteorological_106deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10411,7 +10413,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_107deg_96x96;
     case 128: return wind_direction_meteorological_107deg_128x128;
     case 160: return wind_direction_meteorological_107deg_160x160;
-    case 196: return wind_direction_meteorological_107deg_196x196;
+    case 196: return wind_direction_meteorological_107deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10425,7 +10427,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_108deg_96x96;
     case 128: return wind_direction_meteorological_108deg_128x128;
     case 160: return wind_direction_meteorological_108deg_160x160;
-    case 196: return wind_direction_meteorological_108deg_196x196;
+    case 196: return wind_direction_meteorological_108deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10439,7 +10441,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_109deg_96x96;
     case 128: return wind_direction_meteorological_109deg_128x128;
     case 160: return wind_direction_meteorological_109deg_160x160;
-    case 196: return wind_direction_meteorological_109deg_196x196;
+    case 196: return wind_direction_meteorological_109deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10453,7 +10455,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_10deg_96x96;
     case 128: return wind_direction_meteorological_10deg_128x128;
     case 160: return wind_direction_meteorological_10deg_160x160;
-    case 196: return wind_direction_meteorological_10deg_196x196;
+    case 196: return wind_direction_meteorological_10deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10467,7 +10469,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_110deg_96x96;
     case 128: return wind_direction_meteorological_110deg_128x128;
     case 160: return wind_direction_meteorological_110deg_160x160;
-    case 196: return wind_direction_meteorological_110deg_196x196;
+    case 196: return wind_direction_meteorological_110deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10481,7 +10483,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_111deg_96x96;
     case 128: return wind_direction_meteorological_111deg_128x128;
     case 160: return wind_direction_meteorological_111deg_160x160;
-    case 196: return wind_direction_meteorological_111deg_196x196;
+    case 196: return wind_direction_meteorological_111deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10495,7 +10497,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_112_5deg_96x96;
     case 128: return wind_direction_meteorological_112_5deg_128x128;
     case 160: return wind_direction_meteorological_112_5deg_160x160;
-    case 196: return wind_direction_meteorological_112_5deg_196x196;
+    case 196: return wind_direction_meteorological_112_5deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10509,7 +10511,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_112deg_96x96;
     case 128: return wind_direction_meteorological_112deg_128x128;
     case 160: return wind_direction_meteorological_112deg_160x160;
-    case 196: return wind_direction_meteorological_112deg_196x196;
+    case 196: return wind_direction_meteorological_112deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10523,7 +10525,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_113deg_96x96;
     case 128: return wind_direction_meteorological_113deg_128x128;
     case 160: return wind_direction_meteorological_113deg_160x160;
-    case 196: return wind_direction_meteorological_113deg_196x196;
+    case 196: return wind_direction_meteorological_113deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10537,7 +10539,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_114deg_96x96;
     case 128: return wind_direction_meteorological_114deg_128x128;
     case 160: return wind_direction_meteorological_114deg_160x160;
-    case 196: return wind_direction_meteorological_114deg_196x196;
+    case 196: return wind_direction_meteorological_114deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10551,7 +10553,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_115deg_96x96;
     case 128: return wind_direction_meteorological_115deg_128x128;
     case 160: return wind_direction_meteorological_115deg_160x160;
-    case 196: return wind_direction_meteorological_115deg_196x196;
+    case 196: return wind_direction_meteorological_115deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10565,7 +10567,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_116deg_96x96;
     case 128: return wind_direction_meteorological_116deg_128x128;
     case 160: return wind_direction_meteorological_116deg_160x160;
-    case 196: return wind_direction_meteorological_116deg_196x196;
+    case 196: return wind_direction_meteorological_116deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10579,7 +10581,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_117deg_96x96;
     case 128: return wind_direction_meteorological_117deg_128x128;
     case 160: return wind_direction_meteorological_117deg_160x160;
-    case 196: return wind_direction_meteorological_117deg_196x196;
+    case 196: return wind_direction_meteorological_117deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10593,7 +10595,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_118deg_96x96;
     case 128: return wind_direction_meteorological_118deg_128x128;
     case 160: return wind_direction_meteorological_118deg_160x160;
-    case 196: return wind_direction_meteorological_118deg_196x196;
+    case 196: return wind_direction_meteorological_118deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10607,7 +10609,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_119deg_96x96;
     case 128: return wind_direction_meteorological_119deg_128x128;
     case 160: return wind_direction_meteorological_119deg_160x160;
-    case 196: return wind_direction_meteorological_119deg_196x196;
+    case 196: return wind_direction_meteorological_119deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10621,7 +10623,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_11_25deg_96x96;
     case 128: return wind_direction_meteorological_11_25deg_128x128;
     case 160: return wind_direction_meteorological_11_25deg_160x160;
-    case 196: return wind_direction_meteorological_11_25deg_196x196;
+    case 196: return wind_direction_meteorological_11_25deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10635,7 +10637,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_11deg_96x96;
     case 128: return wind_direction_meteorological_11deg_128x128;
     case 160: return wind_direction_meteorological_11deg_160x160;
-    case 196: return wind_direction_meteorological_11deg_196x196;
+    case 196: return wind_direction_meteorological_11deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10649,7 +10651,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_120deg_96x96;
     case 128: return wind_direction_meteorological_120deg_128x128;
     case 160: return wind_direction_meteorological_120deg_160x160;
-    case 196: return wind_direction_meteorological_120deg_196x196;
+    case 196: return wind_direction_meteorological_120deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10663,7 +10665,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_121deg_96x96;
     case 128: return wind_direction_meteorological_121deg_128x128;
     case 160: return wind_direction_meteorological_121deg_160x160;
-    case 196: return wind_direction_meteorological_121deg_196x196;
+    case 196: return wind_direction_meteorological_121deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10677,7 +10679,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_122deg_96x96;
     case 128: return wind_direction_meteorological_122deg_128x128;
     case 160: return wind_direction_meteorological_122deg_160x160;
-    case 196: return wind_direction_meteorological_122deg_196x196;
+    case 196: return wind_direction_meteorological_122deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10691,7 +10693,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_123_75deg_96x96;
     case 128: return wind_direction_meteorological_123_75deg_128x128;
     case 160: return wind_direction_meteorological_123_75deg_160x160;
-    case 196: return wind_direction_meteorological_123_75deg_196x196;
+    case 196: return wind_direction_meteorological_123_75deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10705,7 +10707,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_123deg_96x96;
     case 128: return wind_direction_meteorological_123deg_128x128;
     case 160: return wind_direction_meteorological_123deg_160x160;
-    case 196: return wind_direction_meteorological_123deg_196x196;
+    case 196: return wind_direction_meteorological_123deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10719,7 +10721,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_124deg_96x96;
     case 128: return wind_direction_meteorological_124deg_128x128;
     case 160: return wind_direction_meteorological_124deg_160x160;
-    case 196: return wind_direction_meteorological_124deg_196x196;
+    case 196: return wind_direction_meteorological_124deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10733,7 +10735,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_125deg_96x96;
     case 128: return wind_direction_meteorological_125deg_128x128;
     case 160: return wind_direction_meteorological_125deg_160x160;
-    case 196: return wind_direction_meteorological_125deg_196x196;
+    case 196: return wind_direction_meteorological_125deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10747,7 +10749,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_126deg_96x96;
     case 128: return wind_direction_meteorological_126deg_128x128;
     case 160: return wind_direction_meteorological_126deg_160x160;
-    case 196: return wind_direction_meteorological_126deg_196x196;
+    case 196: return wind_direction_meteorological_126deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10761,7 +10763,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_127deg_96x96;
     case 128: return wind_direction_meteorological_127deg_128x128;
     case 160: return wind_direction_meteorological_127deg_160x160;
-    case 196: return wind_direction_meteorological_127deg_196x196;
+    case 196: return wind_direction_meteorological_127deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10775,7 +10777,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_128deg_96x96;
     case 128: return wind_direction_meteorological_128deg_128x128;
     case 160: return wind_direction_meteorological_128deg_160x160;
-    case 196: return wind_direction_meteorological_128deg_196x196;
+    case 196: return wind_direction_meteorological_128deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10789,7 +10791,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_129deg_96x96;
     case 128: return wind_direction_meteorological_129deg_128x128;
     case 160: return wind_direction_meteorological_129deg_160x160;
-    case 196: return wind_direction_meteorological_129deg_196x196;
+    case 196: return wind_direction_meteorological_129deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10803,7 +10805,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_12deg_96x96;
     case 128: return wind_direction_meteorological_12deg_128x128;
     case 160: return wind_direction_meteorological_12deg_160x160;
-    case 196: return wind_direction_meteorological_12deg_196x196;
+    case 196: return wind_direction_meteorological_12deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10817,7 +10819,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_130deg_96x96;
     case 128: return wind_direction_meteorological_130deg_128x128;
     case 160: return wind_direction_meteorological_130deg_160x160;
-    case 196: return wind_direction_meteorological_130deg_196x196;
+    case 196: return wind_direction_meteorological_130deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10831,7 +10833,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_131deg_96x96;
     case 128: return wind_direction_meteorological_131deg_128x128;
     case 160: return wind_direction_meteorological_131deg_160x160;
-    case 196: return wind_direction_meteorological_131deg_196x196;
+    case 196: return wind_direction_meteorological_131deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10845,7 +10847,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_132deg_96x96;
     case 128: return wind_direction_meteorological_132deg_128x128;
     case 160: return wind_direction_meteorological_132deg_160x160;
-    case 196: return wind_direction_meteorological_132deg_196x196;
+    case 196: return wind_direction_meteorological_132deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10859,7 +10861,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_133deg_96x96;
     case 128: return wind_direction_meteorological_133deg_128x128;
     case 160: return wind_direction_meteorological_133deg_160x160;
-    case 196: return wind_direction_meteorological_133deg_196x196;
+    case 196: return wind_direction_meteorological_133deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10873,7 +10875,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_134deg_96x96;
     case 128: return wind_direction_meteorological_134deg_128x128;
     case 160: return wind_direction_meteorological_134deg_160x160;
-    case 196: return wind_direction_meteorological_134deg_196x196;
+    case 196: return wind_direction_meteorological_134deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10887,7 +10889,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_135deg_96x96;
     case 128: return wind_direction_meteorological_135deg_128x128;
     case 160: return wind_direction_meteorological_135deg_160x160;
-    case 196: return wind_direction_meteorological_135deg_196x196;
+    case 196: return wind_direction_meteorological_135deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10901,7 +10903,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_136deg_96x96;
     case 128: return wind_direction_meteorological_136deg_128x128;
     case 160: return wind_direction_meteorological_136deg_160x160;
-    case 196: return wind_direction_meteorological_136deg_196x196;
+    case 196: return wind_direction_meteorological_136deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10915,7 +10917,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_137deg_96x96;
     case 128: return wind_direction_meteorological_137deg_128x128;
     case 160: return wind_direction_meteorological_137deg_160x160;
-    case 196: return wind_direction_meteorological_137deg_196x196;
+    case 196: return wind_direction_meteorological_137deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10929,7 +10931,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_138deg_96x96;
     case 128: return wind_direction_meteorological_138deg_128x128;
     case 160: return wind_direction_meteorological_138deg_160x160;
-    case 196: return wind_direction_meteorological_138deg_196x196;
+    case 196: return wind_direction_meteorological_138deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10943,7 +10945,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_139deg_96x96;
     case 128: return wind_direction_meteorological_139deg_128x128;
     case 160: return wind_direction_meteorological_139deg_160x160;
-    case 196: return wind_direction_meteorological_139deg_196x196;
+    case 196: return wind_direction_meteorological_139deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10957,7 +10959,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_13deg_96x96;
     case 128: return wind_direction_meteorological_13deg_128x128;
     case 160: return wind_direction_meteorological_13deg_160x160;
-    case 196: return wind_direction_meteorological_13deg_196x196;
+    case 196: return wind_direction_meteorological_13deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10971,7 +10973,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_140deg_96x96;
     case 128: return wind_direction_meteorological_140deg_128x128;
     case 160: return wind_direction_meteorological_140deg_160x160;
-    case 196: return wind_direction_meteorological_140deg_196x196;
+    case 196: return wind_direction_meteorological_140deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10985,7 +10987,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_141deg_96x96;
     case 128: return wind_direction_meteorological_141deg_128x128;
     case 160: return wind_direction_meteorological_141deg_160x160;
-    case 196: return wind_direction_meteorological_141deg_196x196;
+    case 196: return wind_direction_meteorological_141deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -10999,7 +11001,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_142deg_96x96;
     case 128: return wind_direction_meteorological_142deg_128x128;
     case 160: return wind_direction_meteorological_142deg_160x160;
-    case 196: return wind_direction_meteorological_142deg_196x196;
+    case 196: return wind_direction_meteorological_142deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11013,7 +11015,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_143deg_96x96;
     case 128: return wind_direction_meteorological_143deg_128x128;
     case 160: return wind_direction_meteorological_143deg_160x160;
-    case 196: return wind_direction_meteorological_143deg_196x196;
+    case 196: return wind_direction_meteorological_143deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11027,7 +11029,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_144deg_96x96;
     case 128: return wind_direction_meteorological_144deg_128x128;
     case 160: return wind_direction_meteorological_144deg_160x160;
-    case 196: return wind_direction_meteorological_144deg_196x196;
+    case 196: return wind_direction_meteorological_144deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11041,7 +11043,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_145deg_96x96;
     case 128: return wind_direction_meteorological_145deg_128x128;
     case 160: return wind_direction_meteorological_145deg_160x160;
-    case 196: return wind_direction_meteorological_145deg_196x196;
+    case 196: return wind_direction_meteorological_145deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11055,7 +11057,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_146_25deg_96x96;
     case 128: return wind_direction_meteorological_146_25deg_128x128;
     case 160: return wind_direction_meteorological_146_25deg_160x160;
-    case 196: return wind_direction_meteorological_146_25deg_196x196;
+    case 196: return wind_direction_meteorological_146_25deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11069,7 +11071,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_146deg_96x96;
     case 128: return wind_direction_meteorological_146deg_128x128;
     case 160: return wind_direction_meteorological_146deg_160x160;
-    case 196: return wind_direction_meteorological_146deg_196x196;
+    case 196: return wind_direction_meteorological_146deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11083,7 +11085,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_147deg_96x96;
     case 128: return wind_direction_meteorological_147deg_128x128;
     case 160: return wind_direction_meteorological_147deg_160x160;
-    case 196: return wind_direction_meteorological_147deg_196x196;
+    case 196: return wind_direction_meteorological_147deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11097,7 +11099,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_148deg_96x96;
     case 128: return wind_direction_meteorological_148deg_128x128;
     case 160: return wind_direction_meteorological_148deg_160x160;
-    case 196: return wind_direction_meteorological_148deg_196x196;
+    case 196: return wind_direction_meteorological_148deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11111,7 +11113,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_149deg_96x96;
     case 128: return wind_direction_meteorological_149deg_128x128;
     case 160: return wind_direction_meteorological_149deg_160x160;
-    case 196: return wind_direction_meteorological_149deg_196x196;
+    case 196: return wind_direction_meteorological_149deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11125,7 +11127,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_14deg_96x96;
     case 128: return wind_direction_meteorological_14deg_128x128;
     case 160: return wind_direction_meteorological_14deg_160x160;
-    case 196: return wind_direction_meteorological_14deg_196x196;
+    case 196: return wind_direction_meteorological_14deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11139,7 +11141,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_150deg_96x96;
     case 128: return wind_direction_meteorological_150deg_128x128;
     case 160: return wind_direction_meteorological_150deg_160x160;
-    case 196: return wind_direction_meteorological_150deg_196x196;
+    case 196: return wind_direction_meteorological_150deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11153,7 +11155,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_151deg_96x96;
     case 128: return wind_direction_meteorological_151deg_128x128;
     case 160: return wind_direction_meteorological_151deg_160x160;
-    case 196: return wind_direction_meteorological_151deg_196x196;
+    case 196: return wind_direction_meteorological_151deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11167,7 +11169,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_152deg_96x96;
     case 128: return wind_direction_meteorological_152deg_128x128;
     case 160: return wind_direction_meteorological_152deg_160x160;
-    case 196: return wind_direction_meteorological_152deg_196x196;
+    case 196: return wind_direction_meteorological_152deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11181,7 +11183,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_153deg_96x96;
     case 128: return wind_direction_meteorological_153deg_128x128;
     case 160: return wind_direction_meteorological_153deg_160x160;
-    case 196: return wind_direction_meteorological_153deg_196x196;
+    case 196: return wind_direction_meteorological_153deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11195,7 +11197,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_154deg_96x96;
     case 128: return wind_direction_meteorological_154deg_128x128;
     case 160: return wind_direction_meteorological_154deg_160x160;
-    case 196: return wind_direction_meteorological_154deg_196x196;
+    case 196: return wind_direction_meteorological_154deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11209,7 +11211,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_155deg_96x96;
     case 128: return wind_direction_meteorological_155deg_128x128;
     case 160: return wind_direction_meteorological_155deg_160x160;
-    case 196: return wind_direction_meteorological_155deg_196x196;
+    case 196: return wind_direction_meteorological_155deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11223,7 +11225,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_156deg_96x96;
     case 128: return wind_direction_meteorological_156deg_128x128;
     case 160: return wind_direction_meteorological_156deg_160x160;
-    case 196: return wind_direction_meteorological_156deg_196x196;
+    case 196: return wind_direction_meteorological_156deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11237,7 +11239,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_157_5deg_96x96;
     case 128: return wind_direction_meteorological_157_5deg_128x128;
     case 160: return wind_direction_meteorological_157_5deg_160x160;
-    case 196: return wind_direction_meteorological_157_5deg_196x196;
+    case 196: return wind_direction_meteorological_157_5deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11251,7 +11253,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_157deg_96x96;
     case 128: return wind_direction_meteorological_157deg_128x128;
     case 160: return wind_direction_meteorological_157deg_160x160;
-    case 196: return wind_direction_meteorological_157deg_196x196;
+    case 196: return wind_direction_meteorological_157deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11265,7 +11267,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_158deg_96x96;
     case 128: return wind_direction_meteorological_158deg_128x128;
     case 160: return wind_direction_meteorological_158deg_160x160;
-    case 196: return wind_direction_meteorological_158deg_196x196;
+    case 196: return wind_direction_meteorological_158deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11279,7 +11281,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_159deg_96x96;
     case 128: return wind_direction_meteorological_159deg_128x128;
     case 160: return wind_direction_meteorological_159deg_160x160;
-    case 196: return wind_direction_meteorological_159deg_196x196;
+    case 196: return wind_direction_meteorological_159deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11293,7 +11295,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_15deg_96x96;
     case 128: return wind_direction_meteorological_15deg_128x128;
     case 160: return wind_direction_meteorological_15deg_160x160;
-    case 196: return wind_direction_meteorological_15deg_196x196;
+    case 196: return wind_direction_meteorological_15deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11307,7 +11309,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_160deg_96x96;
     case 128: return wind_direction_meteorological_160deg_128x128;
     case 160: return wind_direction_meteorological_160deg_160x160;
-    case 196: return wind_direction_meteorological_160deg_196x196;
+    case 196: return wind_direction_meteorological_160deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11321,7 +11323,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_161deg_96x96;
     case 128: return wind_direction_meteorological_161deg_128x128;
     case 160: return wind_direction_meteorological_161deg_160x160;
-    case 196: return wind_direction_meteorological_161deg_196x196;
+    case 196: return wind_direction_meteorological_161deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11335,7 +11337,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_162deg_96x96;
     case 128: return wind_direction_meteorological_162deg_128x128;
     case 160: return wind_direction_meteorological_162deg_160x160;
-    case 196: return wind_direction_meteorological_162deg_196x196;
+    case 196: return wind_direction_meteorological_162deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11349,7 +11351,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_163deg_96x96;
     case 128: return wind_direction_meteorological_163deg_128x128;
     case 160: return wind_direction_meteorological_163deg_160x160;
-    case 196: return wind_direction_meteorological_163deg_196x196;
+    case 196: return wind_direction_meteorological_163deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11363,7 +11365,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_164deg_96x96;
     case 128: return wind_direction_meteorological_164deg_128x128;
     case 160: return wind_direction_meteorological_164deg_160x160;
-    case 196: return wind_direction_meteorological_164deg_196x196;
+    case 196: return wind_direction_meteorological_164deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11377,7 +11379,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_165deg_96x96;
     case 128: return wind_direction_meteorological_165deg_128x128;
     case 160: return wind_direction_meteorological_165deg_160x160;
-    case 196: return wind_direction_meteorological_165deg_196x196;
+    case 196: return wind_direction_meteorological_165deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11391,7 +11393,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_166deg_96x96;
     case 128: return wind_direction_meteorological_166deg_128x128;
     case 160: return wind_direction_meteorological_166deg_160x160;
-    case 196: return wind_direction_meteorological_166deg_196x196;
+    case 196: return wind_direction_meteorological_166deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11405,7 +11407,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_167deg_96x96;
     case 128: return wind_direction_meteorological_167deg_128x128;
     case 160: return wind_direction_meteorological_167deg_160x160;
-    case 196: return wind_direction_meteorological_167deg_196x196;
+    case 196: return wind_direction_meteorological_167deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11419,7 +11421,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_168_75deg_96x96;
     case 128: return wind_direction_meteorological_168_75deg_128x128;
     case 160: return wind_direction_meteorological_168_75deg_160x160;
-    case 196: return wind_direction_meteorological_168_75deg_196x196;
+    case 196: return wind_direction_meteorological_168_75deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11433,7 +11435,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_168deg_96x96;
     case 128: return wind_direction_meteorological_168deg_128x128;
     case 160: return wind_direction_meteorological_168deg_160x160;
-    case 196: return wind_direction_meteorological_168deg_196x196;
+    case 196: return wind_direction_meteorological_168deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11447,7 +11449,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_169deg_96x96;
     case 128: return wind_direction_meteorological_169deg_128x128;
     case 160: return wind_direction_meteorological_169deg_160x160;
-    case 196: return wind_direction_meteorological_169deg_196x196;
+    case 196: return wind_direction_meteorological_169deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11461,7 +11463,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_16deg_96x96;
     case 128: return wind_direction_meteorological_16deg_128x128;
     case 160: return wind_direction_meteorological_16deg_160x160;
-    case 196: return wind_direction_meteorological_16deg_196x196;
+    case 196: return wind_direction_meteorological_16deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11475,7 +11477,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_170deg_96x96;
     case 128: return wind_direction_meteorological_170deg_128x128;
     case 160: return wind_direction_meteorological_170deg_160x160;
-    case 196: return wind_direction_meteorological_170deg_196x196;
+    case 196: return wind_direction_meteorological_170deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11489,7 +11491,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_171deg_96x96;
     case 128: return wind_direction_meteorological_171deg_128x128;
     case 160: return wind_direction_meteorological_171deg_160x160;
-    case 196: return wind_direction_meteorological_171deg_196x196;
+    case 196: return wind_direction_meteorological_171deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11503,7 +11505,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_172deg_96x96;
     case 128: return wind_direction_meteorological_172deg_128x128;
     case 160: return wind_direction_meteorological_172deg_160x160;
-    case 196: return wind_direction_meteorological_172deg_196x196;
+    case 196: return wind_direction_meteorological_172deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11517,7 +11519,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_173deg_96x96;
     case 128: return wind_direction_meteorological_173deg_128x128;
     case 160: return wind_direction_meteorological_173deg_160x160;
-    case 196: return wind_direction_meteorological_173deg_196x196;
+    case 196: return wind_direction_meteorological_173deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11531,7 +11533,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_174deg_96x96;
     case 128: return wind_direction_meteorological_174deg_128x128;
     case 160: return wind_direction_meteorological_174deg_160x160;
-    case 196: return wind_direction_meteorological_174deg_196x196;
+    case 196: return wind_direction_meteorological_174deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11545,7 +11547,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_175deg_96x96;
     case 128: return wind_direction_meteorological_175deg_128x128;
     case 160: return wind_direction_meteorological_175deg_160x160;
-    case 196: return wind_direction_meteorological_175deg_196x196;
+    case 196: return wind_direction_meteorological_175deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11559,7 +11561,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_176deg_96x96;
     case 128: return wind_direction_meteorological_176deg_128x128;
     case 160: return wind_direction_meteorological_176deg_160x160;
-    case 196: return wind_direction_meteorological_176deg_196x196;
+    case 196: return wind_direction_meteorological_176deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11573,7 +11575,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_177deg_96x96;
     case 128: return wind_direction_meteorological_177deg_128x128;
     case 160: return wind_direction_meteorological_177deg_160x160;
-    case 196: return wind_direction_meteorological_177deg_196x196;
+    case 196: return wind_direction_meteorological_177deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11587,7 +11589,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_178deg_96x96;
     case 128: return wind_direction_meteorological_178deg_128x128;
     case 160: return wind_direction_meteorological_178deg_160x160;
-    case 196: return wind_direction_meteorological_178deg_196x196;
+    case 196: return wind_direction_meteorological_178deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11601,7 +11603,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_179deg_96x96;
     case 128: return wind_direction_meteorological_179deg_128x128;
     case 160: return wind_direction_meteorological_179deg_160x160;
-    case 196: return wind_direction_meteorological_179deg_196x196;
+    case 196: return wind_direction_meteorological_179deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11615,7 +11617,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_17deg_96x96;
     case 128: return wind_direction_meteorological_17deg_128x128;
     case 160: return wind_direction_meteorological_17deg_160x160;
-    case 196: return wind_direction_meteorological_17deg_196x196;
+    case 196: return wind_direction_meteorological_17deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11629,7 +11631,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_180deg_96x96;
     case 128: return wind_direction_meteorological_180deg_128x128;
     case 160: return wind_direction_meteorological_180deg_160x160;
-    case 196: return wind_direction_meteorological_180deg_196x196;
+    case 196: return wind_direction_meteorological_180deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11643,7 +11645,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_181deg_96x96;
     case 128: return wind_direction_meteorological_181deg_128x128;
     case 160: return wind_direction_meteorological_181deg_160x160;
-    case 196: return wind_direction_meteorological_181deg_196x196;
+    case 196: return wind_direction_meteorological_181deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11657,7 +11659,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_182deg_96x96;
     case 128: return wind_direction_meteorological_182deg_128x128;
     case 160: return wind_direction_meteorological_182deg_160x160;
-    case 196: return wind_direction_meteorological_182deg_196x196;
+    case 196: return wind_direction_meteorological_182deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11671,7 +11673,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_183deg_96x96;
     case 128: return wind_direction_meteorological_183deg_128x128;
     case 160: return wind_direction_meteorological_183deg_160x160;
-    case 196: return wind_direction_meteorological_183deg_196x196;
+    case 196: return wind_direction_meteorological_183deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11685,7 +11687,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_184deg_96x96;
     case 128: return wind_direction_meteorological_184deg_128x128;
     case 160: return wind_direction_meteorological_184deg_160x160;
-    case 196: return wind_direction_meteorological_184deg_196x196;
+    case 196: return wind_direction_meteorological_184deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11699,7 +11701,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_185deg_96x96;
     case 128: return wind_direction_meteorological_185deg_128x128;
     case 160: return wind_direction_meteorological_185deg_160x160;
-    case 196: return wind_direction_meteorological_185deg_196x196;
+    case 196: return wind_direction_meteorological_185deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11713,7 +11715,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_186deg_96x96;
     case 128: return wind_direction_meteorological_186deg_128x128;
     case 160: return wind_direction_meteorological_186deg_160x160;
-    case 196: return wind_direction_meteorological_186deg_196x196;
+    case 196: return wind_direction_meteorological_186deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11727,7 +11729,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_187deg_96x96;
     case 128: return wind_direction_meteorological_187deg_128x128;
     case 160: return wind_direction_meteorological_187deg_160x160;
-    case 196: return wind_direction_meteorological_187deg_196x196;
+    case 196: return wind_direction_meteorological_187deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11741,7 +11743,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_188deg_96x96;
     case 128: return wind_direction_meteorological_188deg_128x128;
     case 160: return wind_direction_meteorological_188deg_160x160;
-    case 196: return wind_direction_meteorological_188deg_196x196;
+    case 196: return wind_direction_meteorological_188deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11755,7 +11757,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_189deg_96x96;
     case 128: return wind_direction_meteorological_189deg_128x128;
     case 160: return wind_direction_meteorological_189deg_160x160;
-    case 196: return wind_direction_meteorological_189deg_196x196;
+    case 196: return wind_direction_meteorological_189deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11769,7 +11771,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_18deg_96x96;
     case 128: return wind_direction_meteorological_18deg_128x128;
     case 160: return wind_direction_meteorological_18deg_160x160;
-    case 196: return wind_direction_meteorological_18deg_196x196;
+    case 196: return wind_direction_meteorological_18deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11783,7 +11785,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_190deg_96x96;
     case 128: return wind_direction_meteorological_190deg_128x128;
     case 160: return wind_direction_meteorological_190deg_160x160;
-    case 196: return wind_direction_meteorological_190deg_196x196;
+    case 196: return wind_direction_meteorological_190deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11797,7 +11799,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_191_25deg_96x96;
     case 128: return wind_direction_meteorological_191_25deg_128x128;
     case 160: return wind_direction_meteorological_191_25deg_160x160;
-    case 196: return wind_direction_meteorological_191_25deg_196x196;
+    case 196: return wind_direction_meteorological_191_25deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11811,7 +11813,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_191deg_96x96;
     case 128: return wind_direction_meteorological_191deg_128x128;
     case 160: return wind_direction_meteorological_191deg_160x160;
-    case 196: return wind_direction_meteorological_191deg_196x196;
+    case 196: return wind_direction_meteorological_191deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11825,7 +11827,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_192deg_96x96;
     case 128: return wind_direction_meteorological_192deg_128x128;
     case 160: return wind_direction_meteorological_192deg_160x160;
-    case 196: return wind_direction_meteorological_192deg_196x196;
+    case 196: return wind_direction_meteorological_192deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11839,7 +11841,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_193deg_96x96;
     case 128: return wind_direction_meteorological_193deg_128x128;
     case 160: return wind_direction_meteorological_193deg_160x160;
-    case 196: return wind_direction_meteorological_193deg_196x196;
+    case 196: return wind_direction_meteorological_193deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11853,7 +11855,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_194deg_96x96;
     case 128: return wind_direction_meteorological_194deg_128x128;
     case 160: return wind_direction_meteorological_194deg_160x160;
-    case 196: return wind_direction_meteorological_194deg_196x196;
+    case 196: return wind_direction_meteorological_194deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11867,7 +11869,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_195deg_96x96;
     case 128: return wind_direction_meteorological_195deg_128x128;
     case 160: return wind_direction_meteorological_195deg_160x160;
-    case 196: return wind_direction_meteorological_195deg_196x196;
+    case 196: return wind_direction_meteorological_195deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11881,7 +11883,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_196deg_96x96;
     case 128: return wind_direction_meteorological_196deg_128x128;
     case 160: return wind_direction_meteorological_196deg_160x160;
-    case 196: return wind_direction_meteorological_196deg_196x196;
+    case 196: return wind_direction_meteorological_196deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11895,7 +11897,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_197deg_96x96;
     case 128: return wind_direction_meteorological_197deg_128x128;
     case 160: return wind_direction_meteorological_197deg_160x160;
-    case 196: return wind_direction_meteorological_197deg_196x196;
+    case 196: return wind_direction_meteorological_197deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11909,7 +11911,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_198deg_96x96;
     case 128: return wind_direction_meteorological_198deg_128x128;
     case 160: return wind_direction_meteorological_198deg_160x160;
-    case 196: return wind_direction_meteorological_198deg_196x196;
+    case 196: return wind_direction_meteorological_198deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11923,7 +11925,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_199deg_96x96;
     case 128: return wind_direction_meteorological_199deg_128x128;
     case 160: return wind_direction_meteorological_199deg_160x160;
-    case 196: return wind_direction_meteorological_199deg_196x196;
+    case 196: return wind_direction_meteorological_199deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11937,7 +11939,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_19deg_96x96;
     case 128: return wind_direction_meteorological_19deg_128x128;
     case 160: return wind_direction_meteorological_19deg_160x160;
-    case 196: return wind_direction_meteorological_19deg_196x196;
+    case 196: return wind_direction_meteorological_19deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11951,7 +11953,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_1deg_96x96;
     case 128: return wind_direction_meteorological_1deg_128x128;
     case 160: return wind_direction_meteorological_1deg_160x160;
-    case 196: return wind_direction_meteorological_1deg_196x196;
+    case 196: return wind_direction_meteorological_1deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11965,7 +11967,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_200deg_96x96;
     case 128: return wind_direction_meteorological_200deg_128x128;
     case 160: return wind_direction_meteorological_200deg_160x160;
-    case 196: return wind_direction_meteorological_200deg_196x196;
+    case 196: return wind_direction_meteorological_200deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11979,7 +11981,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_201deg_96x96;
     case 128: return wind_direction_meteorological_201deg_128x128;
     case 160: return wind_direction_meteorological_201deg_160x160;
-    case 196: return wind_direction_meteorological_201deg_196x196;
+    case 196: return wind_direction_meteorological_201deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -11993,7 +11995,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_202_5deg_96x96;
     case 128: return wind_direction_meteorological_202_5deg_128x128;
     case 160: return wind_direction_meteorological_202_5deg_160x160;
-    case 196: return wind_direction_meteorological_202_5deg_196x196;
+    case 196: return wind_direction_meteorological_202_5deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12007,7 +12009,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_202deg_96x96;
     case 128: return wind_direction_meteorological_202deg_128x128;
     case 160: return wind_direction_meteorological_202deg_160x160;
-    case 196: return wind_direction_meteorological_202deg_196x196;
+    case 196: return wind_direction_meteorological_202deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12021,7 +12023,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_203deg_96x96;
     case 128: return wind_direction_meteorological_203deg_128x128;
     case 160: return wind_direction_meteorological_203deg_160x160;
-    case 196: return wind_direction_meteorological_203deg_196x196;
+    case 196: return wind_direction_meteorological_203deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12035,7 +12037,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_204deg_96x96;
     case 128: return wind_direction_meteorological_204deg_128x128;
     case 160: return wind_direction_meteorological_204deg_160x160;
-    case 196: return wind_direction_meteorological_204deg_196x196;
+    case 196: return wind_direction_meteorological_204deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12049,7 +12051,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_205deg_96x96;
     case 128: return wind_direction_meteorological_205deg_128x128;
     case 160: return wind_direction_meteorological_205deg_160x160;
-    case 196: return wind_direction_meteorological_205deg_196x196;
+    case 196: return wind_direction_meteorological_205deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12063,7 +12065,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_206deg_96x96;
     case 128: return wind_direction_meteorological_206deg_128x128;
     case 160: return wind_direction_meteorological_206deg_160x160;
-    case 196: return wind_direction_meteorological_206deg_196x196;
+    case 196: return wind_direction_meteorological_206deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12077,7 +12079,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_207deg_96x96;
     case 128: return wind_direction_meteorological_207deg_128x128;
     case 160: return wind_direction_meteorological_207deg_160x160;
-    case 196: return wind_direction_meteorological_207deg_196x196;
+    case 196: return wind_direction_meteorological_207deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12091,7 +12093,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_208deg_96x96;
     case 128: return wind_direction_meteorological_208deg_128x128;
     case 160: return wind_direction_meteorological_208deg_160x160;
-    case 196: return wind_direction_meteorological_208deg_196x196;
+    case 196: return wind_direction_meteorological_208deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12105,7 +12107,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_209deg_96x96;
     case 128: return wind_direction_meteorological_209deg_128x128;
     case 160: return wind_direction_meteorological_209deg_160x160;
-    case 196: return wind_direction_meteorological_209deg_196x196;
+    case 196: return wind_direction_meteorological_209deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12119,7 +12121,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_20deg_96x96;
     case 128: return wind_direction_meteorological_20deg_128x128;
     case 160: return wind_direction_meteorological_20deg_160x160;
-    case 196: return wind_direction_meteorological_20deg_196x196;
+    case 196: return wind_direction_meteorological_20deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12133,7 +12135,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_210deg_96x96;
     case 128: return wind_direction_meteorological_210deg_128x128;
     case 160: return wind_direction_meteorological_210deg_160x160;
-    case 196: return wind_direction_meteorological_210deg_196x196;
+    case 196: return wind_direction_meteorological_210deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12147,7 +12149,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_211deg_96x96;
     case 128: return wind_direction_meteorological_211deg_128x128;
     case 160: return wind_direction_meteorological_211deg_160x160;
-    case 196: return wind_direction_meteorological_211deg_196x196;
+    case 196: return wind_direction_meteorological_211deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12161,7 +12163,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_212deg_96x96;
     case 128: return wind_direction_meteorological_212deg_128x128;
     case 160: return wind_direction_meteorological_212deg_160x160;
-    case 196: return wind_direction_meteorological_212deg_196x196;
+    case 196: return wind_direction_meteorological_212deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12175,7 +12177,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_213_75deg_96x96;
     case 128: return wind_direction_meteorological_213_75deg_128x128;
     case 160: return wind_direction_meteorological_213_75deg_160x160;
-    case 196: return wind_direction_meteorological_213_75deg_196x196;
+    case 196: return wind_direction_meteorological_213_75deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12189,7 +12191,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_213deg_96x96;
     case 128: return wind_direction_meteorological_213deg_128x128;
     case 160: return wind_direction_meteorological_213deg_160x160;
-    case 196: return wind_direction_meteorological_213deg_196x196;
+    case 196: return wind_direction_meteorological_213deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12203,7 +12205,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_214deg_96x96;
     case 128: return wind_direction_meteorological_214deg_128x128;
     case 160: return wind_direction_meteorological_214deg_160x160;
-    case 196: return wind_direction_meteorological_214deg_196x196;
+    case 196: return wind_direction_meteorological_214deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12217,7 +12219,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_215deg_96x96;
     case 128: return wind_direction_meteorological_215deg_128x128;
     case 160: return wind_direction_meteorological_215deg_160x160;
-    case 196: return wind_direction_meteorological_215deg_196x196;
+    case 196: return wind_direction_meteorological_215deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12231,7 +12233,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_216deg_96x96;
     case 128: return wind_direction_meteorological_216deg_128x128;
     case 160: return wind_direction_meteorological_216deg_160x160;
-    case 196: return wind_direction_meteorological_216deg_196x196;
+    case 196: return wind_direction_meteorological_216deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12245,7 +12247,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_217deg_96x96;
     case 128: return wind_direction_meteorological_217deg_128x128;
     case 160: return wind_direction_meteorological_217deg_160x160;
-    case 196: return wind_direction_meteorological_217deg_196x196;
+    case 196: return wind_direction_meteorological_217deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12259,7 +12261,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_218deg_96x96;
     case 128: return wind_direction_meteorological_218deg_128x128;
     case 160: return wind_direction_meteorological_218deg_160x160;
-    case 196: return wind_direction_meteorological_218deg_196x196;
+    case 196: return wind_direction_meteorological_218deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12273,7 +12275,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_219deg_96x96;
     case 128: return wind_direction_meteorological_219deg_128x128;
     case 160: return wind_direction_meteorological_219deg_160x160;
-    case 196: return wind_direction_meteorological_219deg_196x196;
+    case 196: return wind_direction_meteorological_219deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12287,7 +12289,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_21deg_96x96;
     case 128: return wind_direction_meteorological_21deg_128x128;
     case 160: return wind_direction_meteorological_21deg_160x160;
-    case 196: return wind_direction_meteorological_21deg_196x196;
+    case 196: return wind_direction_meteorological_21deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12301,7 +12303,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_220deg_96x96;
     case 128: return wind_direction_meteorological_220deg_128x128;
     case 160: return wind_direction_meteorological_220deg_160x160;
-    case 196: return wind_direction_meteorological_220deg_196x196;
+    case 196: return wind_direction_meteorological_220deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12315,7 +12317,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_221deg_96x96;
     case 128: return wind_direction_meteorological_221deg_128x128;
     case 160: return wind_direction_meteorological_221deg_160x160;
-    case 196: return wind_direction_meteorological_221deg_196x196;
+    case 196: return wind_direction_meteorological_221deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12329,7 +12331,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_222deg_96x96;
     case 128: return wind_direction_meteorological_222deg_128x128;
     case 160: return wind_direction_meteorological_222deg_160x160;
-    case 196: return wind_direction_meteorological_222deg_196x196;
+    case 196: return wind_direction_meteorological_222deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12343,7 +12345,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_223deg_96x96;
     case 128: return wind_direction_meteorological_223deg_128x128;
     case 160: return wind_direction_meteorological_223deg_160x160;
-    case 196: return wind_direction_meteorological_223deg_196x196;
+    case 196: return wind_direction_meteorological_223deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12357,7 +12359,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_224deg_96x96;
     case 128: return wind_direction_meteorological_224deg_128x128;
     case 160: return wind_direction_meteorological_224deg_160x160;
-    case 196: return wind_direction_meteorological_224deg_196x196;
+    case 196: return wind_direction_meteorological_224deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12371,7 +12373,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_225deg_96x96;
     case 128: return wind_direction_meteorological_225deg_128x128;
     case 160: return wind_direction_meteorological_225deg_160x160;
-    case 196: return wind_direction_meteorological_225deg_196x196;
+    case 196: return wind_direction_meteorological_225deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12385,7 +12387,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_226deg_96x96;
     case 128: return wind_direction_meteorological_226deg_128x128;
     case 160: return wind_direction_meteorological_226deg_160x160;
-    case 196: return wind_direction_meteorological_226deg_196x196;
+    case 196: return wind_direction_meteorological_226deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12399,7 +12401,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_227deg_96x96;
     case 128: return wind_direction_meteorological_227deg_128x128;
     case 160: return wind_direction_meteorological_227deg_160x160;
-    case 196: return wind_direction_meteorological_227deg_196x196;
+    case 196: return wind_direction_meteorological_227deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12413,7 +12415,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_228deg_96x96;
     case 128: return wind_direction_meteorological_228deg_128x128;
     case 160: return wind_direction_meteorological_228deg_160x160;
-    case 196: return wind_direction_meteorological_228deg_196x196;
+    case 196: return wind_direction_meteorological_228deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12427,7 +12429,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_229deg_96x96;
     case 128: return wind_direction_meteorological_229deg_128x128;
     case 160: return wind_direction_meteorological_229deg_160x160;
-    case 196: return wind_direction_meteorological_229deg_196x196;
+    case 196: return wind_direction_meteorological_229deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12441,7 +12443,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_22_5deg_96x96;
     case 128: return wind_direction_meteorological_22_5deg_128x128;
     case 160: return wind_direction_meteorological_22_5deg_160x160;
-    case 196: return wind_direction_meteorological_22_5deg_196x196;
+    case 196: return wind_direction_meteorological_22_5deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12455,7 +12457,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_22deg_96x96;
     case 128: return wind_direction_meteorological_22deg_128x128;
     case 160: return wind_direction_meteorological_22deg_160x160;
-    case 196: return wind_direction_meteorological_22deg_196x196;
+    case 196: return wind_direction_meteorological_22deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12469,7 +12471,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_230deg_96x96;
     case 128: return wind_direction_meteorological_230deg_128x128;
     case 160: return wind_direction_meteorological_230deg_160x160;
-    case 196: return wind_direction_meteorological_230deg_196x196;
+    case 196: return wind_direction_meteorological_230deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12483,7 +12485,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_231deg_96x96;
     case 128: return wind_direction_meteorological_231deg_128x128;
     case 160: return wind_direction_meteorological_231deg_160x160;
-    case 196: return wind_direction_meteorological_231deg_196x196;
+    case 196: return wind_direction_meteorological_231deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12497,7 +12499,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_232deg_96x96;
     case 128: return wind_direction_meteorological_232deg_128x128;
     case 160: return wind_direction_meteorological_232deg_160x160;
-    case 196: return wind_direction_meteorological_232deg_196x196;
+    case 196: return wind_direction_meteorological_232deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12511,7 +12513,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_233deg_96x96;
     case 128: return wind_direction_meteorological_233deg_128x128;
     case 160: return wind_direction_meteorological_233deg_160x160;
-    case 196: return wind_direction_meteorological_233deg_196x196;
+    case 196: return wind_direction_meteorological_233deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12525,7 +12527,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_234deg_96x96;
     case 128: return wind_direction_meteorological_234deg_128x128;
     case 160: return wind_direction_meteorological_234deg_160x160;
-    case 196: return wind_direction_meteorological_234deg_196x196;
+    case 196: return wind_direction_meteorological_234deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12539,7 +12541,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_235deg_96x96;
     case 128: return wind_direction_meteorological_235deg_128x128;
     case 160: return wind_direction_meteorological_235deg_160x160;
-    case 196: return wind_direction_meteorological_235deg_196x196;
+    case 196: return wind_direction_meteorological_235deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12553,7 +12555,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_236_25deg_96x96;
     case 128: return wind_direction_meteorological_236_25deg_128x128;
     case 160: return wind_direction_meteorological_236_25deg_160x160;
-    case 196: return wind_direction_meteorological_236_25deg_196x196;
+    case 196: return wind_direction_meteorological_236_25deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12567,7 +12569,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_236deg_96x96;
     case 128: return wind_direction_meteorological_236deg_128x128;
     case 160: return wind_direction_meteorological_236deg_160x160;
-    case 196: return wind_direction_meteorological_236deg_196x196;
+    case 196: return wind_direction_meteorological_236deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12581,7 +12583,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_237deg_96x96;
     case 128: return wind_direction_meteorological_237deg_128x128;
     case 160: return wind_direction_meteorological_237deg_160x160;
-    case 196: return wind_direction_meteorological_237deg_196x196;
+    case 196: return wind_direction_meteorological_237deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12595,7 +12597,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_238deg_96x96;
     case 128: return wind_direction_meteorological_238deg_128x128;
     case 160: return wind_direction_meteorological_238deg_160x160;
-    case 196: return wind_direction_meteorological_238deg_196x196;
+    case 196: return wind_direction_meteorological_238deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12609,7 +12611,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_239deg_96x96;
     case 128: return wind_direction_meteorological_239deg_128x128;
     case 160: return wind_direction_meteorological_239deg_160x160;
-    case 196: return wind_direction_meteorological_239deg_196x196;
+    case 196: return wind_direction_meteorological_239deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12623,7 +12625,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_23deg_96x96;
     case 128: return wind_direction_meteorological_23deg_128x128;
     case 160: return wind_direction_meteorological_23deg_160x160;
-    case 196: return wind_direction_meteorological_23deg_196x196;
+    case 196: return wind_direction_meteorological_23deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12637,7 +12639,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_240deg_96x96;
     case 128: return wind_direction_meteorological_240deg_128x128;
     case 160: return wind_direction_meteorological_240deg_160x160;
-    case 196: return wind_direction_meteorological_240deg_196x196;
+    case 196: return wind_direction_meteorological_240deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12651,7 +12653,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_241deg_96x96;
     case 128: return wind_direction_meteorological_241deg_128x128;
     case 160: return wind_direction_meteorological_241deg_160x160;
-    case 196: return wind_direction_meteorological_241deg_196x196;
+    case 196: return wind_direction_meteorological_241deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12665,7 +12667,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_242deg_96x96;
     case 128: return wind_direction_meteorological_242deg_128x128;
     case 160: return wind_direction_meteorological_242deg_160x160;
-    case 196: return wind_direction_meteorological_242deg_196x196;
+    case 196: return wind_direction_meteorological_242deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12679,7 +12681,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_243deg_96x96;
     case 128: return wind_direction_meteorological_243deg_128x128;
     case 160: return wind_direction_meteorological_243deg_160x160;
-    case 196: return wind_direction_meteorological_243deg_196x196;
+    case 196: return wind_direction_meteorological_243deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12693,7 +12695,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_244deg_96x96;
     case 128: return wind_direction_meteorological_244deg_128x128;
     case 160: return wind_direction_meteorological_244deg_160x160;
-    case 196: return wind_direction_meteorological_244deg_196x196;
+    case 196: return wind_direction_meteorological_244deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12707,7 +12709,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_245deg_96x96;
     case 128: return wind_direction_meteorological_245deg_128x128;
     case 160: return wind_direction_meteorological_245deg_160x160;
-    case 196: return wind_direction_meteorological_245deg_196x196;
+    case 196: return wind_direction_meteorological_245deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12721,7 +12723,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_246deg_96x96;
     case 128: return wind_direction_meteorological_246deg_128x128;
     case 160: return wind_direction_meteorological_246deg_160x160;
-    case 196: return wind_direction_meteorological_246deg_196x196;
+    case 196: return wind_direction_meteorological_246deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12735,7 +12737,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_247_5deg_96x96;
     case 128: return wind_direction_meteorological_247_5deg_128x128;
     case 160: return wind_direction_meteorological_247_5deg_160x160;
-    case 196: return wind_direction_meteorological_247_5deg_196x196;
+    case 196: return wind_direction_meteorological_247_5deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12749,7 +12751,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_247deg_96x96;
     case 128: return wind_direction_meteorological_247deg_128x128;
     case 160: return wind_direction_meteorological_247deg_160x160;
-    case 196: return wind_direction_meteorological_247deg_196x196;
+    case 196: return wind_direction_meteorological_247deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12763,7 +12765,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_248deg_96x96;
     case 128: return wind_direction_meteorological_248deg_128x128;
     case 160: return wind_direction_meteorological_248deg_160x160;
-    case 196: return wind_direction_meteorological_248deg_196x196;
+    case 196: return wind_direction_meteorological_248deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12777,7 +12779,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_249deg_96x96;
     case 128: return wind_direction_meteorological_249deg_128x128;
     case 160: return wind_direction_meteorological_249deg_160x160;
-    case 196: return wind_direction_meteorological_249deg_196x196;
+    case 196: return wind_direction_meteorological_249deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12791,7 +12793,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_24deg_96x96;
     case 128: return wind_direction_meteorological_24deg_128x128;
     case 160: return wind_direction_meteorological_24deg_160x160;
-    case 196: return wind_direction_meteorological_24deg_196x196;
+    case 196: return wind_direction_meteorological_24deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12805,7 +12807,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_250deg_96x96;
     case 128: return wind_direction_meteorological_250deg_128x128;
     case 160: return wind_direction_meteorological_250deg_160x160;
-    case 196: return wind_direction_meteorological_250deg_196x196;
+    case 196: return wind_direction_meteorological_250deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12819,7 +12821,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_251deg_96x96;
     case 128: return wind_direction_meteorological_251deg_128x128;
     case 160: return wind_direction_meteorological_251deg_160x160;
-    case 196: return wind_direction_meteorological_251deg_196x196;
+    case 196: return wind_direction_meteorological_251deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12833,7 +12835,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_252deg_96x96;
     case 128: return wind_direction_meteorological_252deg_128x128;
     case 160: return wind_direction_meteorological_252deg_160x160;
-    case 196: return wind_direction_meteorological_252deg_196x196;
+    case 196: return wind_direction_meteorological_252deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12847,7 +12849,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_253deg_96x96;
     case 128: return wind_direction_meteorological_253deg_128x128;
     case 160: return wind_direction_meteorological_253deg_160x160;
-    case 196: return wind_direction_meteorological_253deg_196x196;
+    case 196: return wind_direction_meteorological_253deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12861,7 +12863,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_254deg_96x96;
     case 128: return wind_direction_meteorological_254deg_128x128;
     case 160: return wind_direction_meteorological_254deg_160x160;
-    case 196: return wind_direction_meteorological_254deg_196x196;
+    case 196: return wind_direction_meteorological_254deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12875,7 +12877,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_255deg_96x96;
     case 128: return wind_direction_meteorological_255deg_128x128;
     case 160: return wind_direction_meteorological_255deg_160x160;
-    case 196: return wind_direction_meteorological_255deg_196x196;
+    case 196: return wind_direction_meteorological_255deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12889,7 +12891,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_256deg_96x96;
     case 128: return wind_direction_meteorological_256deg_128x128;
     case 160: return wind_direction_meteorological_256deg_160x160;
-    case 196: return wind_direction_meteorological_256deg_196x196;
+    case 196: return wind_direction_meteorological_256deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12903,7 +12905,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_257deg_96x96;
     case 128: return wind_direction_meteorological_257deg_128x128;
     case 160: return wind_direction_meteorological_257deg_160x160;
-    case 196: return wind_direction_meteorological_257deg_196x196;
+    case 196: return wind_direction_meteorological_257deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12917,7 +12919,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_258_75deg_96x96;
     case 128: return wind_direction_meteorological_258_75deg_128x128;
     case 160: return wind_direction_meteorological_258_75deg_160x160;
-    case 196: return wind_direction_meteorological_258_75deg_196x196;
+    case 196: return wind_direction_meteorological_258_75deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12931,7 +12933,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_258deg_96x96;
     case 128: return wind_direction_meteorological_258deg_128x128;
     case 160: return wind_direction_meteorological_258deg_160x160;
-    case 196: return wind_direction_meteorological_258deg_196x196;
+    case 196: return wind_direction_meteorological_258deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12945,7 +12947,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_259deg_96x96;
     case 128: return wind_direction_meteorological_259deg_128x128;
     case 160: return wind_direction_meteorological_259deg_160x160;
-    case 196: return wind_direction_meteorological_259deg_196x196;
+    case 196: return wind_direction_meteorological_259deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12959,7 +12961,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_25deg_96x96;
     case 128: return wind_direction_meteorological_25deg_128x128;
     case 160: return wind_direction_meteorological_25deg_160x160;
-    case 196: return wind_direction_meteorological_25deg_196x196;
+    case 196: return wind_direction_meteorological_25deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12973,7 +12975,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_260deg_96x96;
     case 128: return wind_direction_meteorological_260deg_128x128;
     case 160: return wind_direction_meteorological_260deg_160x160;
-    case 196: return wind_direction_meteorological_260deg_196x196;
+    case 196: return wind_direction_meteorological_260deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -12987,7 +12989,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_261deg_96x96;
     case 128: return wind_direction_meteorological_261deg_128x128;
     case 160: return wind_direction_meteorological_261deg_160x160;
-    case 196: return wind_direction_meteorological_261deg_196x196;
+    case 196: return wind_direction_meteorological_261deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13001,7 +13003,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_262deg_96x96;
     case 128: return wind_direction_meteorological_262deg_128x128;
     case 160: return wind_direction_meteorological_262deg_160x160;
-    case 196: return wind_direction_meteorological_262deg_196x196;
+    case 196: return wind_direction_meteorological_262deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13015,7 +13017,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_263deg_96x96;
     case 128: return wind_direction_meteorological_263deg_128x128;
     case 160: return wind_direction_meteorological_263deg_160x160;
-    case 196: return wind_direction_meteorological_263deg_196x196;
+    case 196: return wind_direction_meteorological_263deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13029,7 +13031,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_264deg_96x96;
     case 128: return wind_direction_meteorological_264deg_128x128;
     case 160: return wind_direction_meteorological_264deg_160x160;
-    case 196: return wind_direction_meteorological_264deg_196x196;
+    case 196: return wind_direction_meteorological_264deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13043,7 +13045,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_265deg_96x96;
     case 128: return wind_direction_meteorological_265deg_128x128;
     case 160: return wind_direction_meteorological_265deg_160x160;
-    case 196: return wind_direction_meteorological_265deg_196x196;
+    case 196: return wind_direction_meteorological_265deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13057,7 +13059,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_266deg_96x96;
     case 128: return wind_direction_meteorological_266deg_128x128;
     case 160: return wind_direction_meteorological_266deg_160x160;
-    case 196: return wind_direction_meteorological_266deg_196x196;
+    case 196: return wind_direction_meteorological_266deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13071,7 +13073,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_267deg_96x96;
     case 128: return wind_direction_meteorological_267deg_128x128;
     case 160: return wind_direction_meteorological_267deg_160x160;
-    case 196: return wind_direction_meteorological_267deg_196x196;
+    case 196: return wind_direction_meteorological_267deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13085,7 +13087,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_268deg_96x96;
     case 128: return wind_direction_meteorological_268deg_128x128;
     case 160: return wind_direction_meteorological_268deg_160x160;
-    case 196: return wind_direction_meteorological_268deg_196x196;
+    case 196: return wind_direction_meteorological_268deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13099,7 +13101,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_269deg_96x96;
     case 128: return wind_direction_meteorological_269deg_128x128;
     case 160: return wind_direction_meteorological_269deg_160x160;
-    case 196: return wind_direction_meteorological_269deg_196x196;
+    case 196: return wind_direction_meteorological_269deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13113,7 +13115,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_26deg_96x96;
     case 128: return wind_direction_meteorological_26deg_128x128;
     case 160: return wind_direction_meteorological_26deg_160x160;
-    case 196: return wind_direction_meteorological_26deg_196x196;
+    case 196: return wind_direction_meteorological_26deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13127,7 +13129,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_270deg_96x96;
     case 128: return wind_direction_meteorological_270deg_128x128;
     case 160: return wind_direction_meteorological_270deg_160x160;
-    case 196: return wind_direction_meteorological_270deg_196x196;
+    case 196: return wind_direction_meteorological_270deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13141,7 +13143,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_271deg_96x96;
     case 128: return wind_direction_meteorological_271deg_128x128;
     case 160: return wind_direction_meteorological_271deg_160x160;
-    case 196: return wind_direction_meteorological_271deg_196x196;
+    case 196: return wind_direction_meteorological_271deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13155,7 +13157,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_272deg_96x96;
     case 128: return wind_direction_meteorological_272deg_128x128;
     case 160: return wind_direction_meteorological_272deg_160x160;
-    case 196: return wind_direction_meteorological_272deg_196x196;
+    case 196: return wind_direction_meteorological_272deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13169,7 +13171,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_273deg_96x96;
     case 128: return wind_direction_meteorological_273deg_128x128;
     case 160: return wind_direction_meteorological_273deg_160x160;
-    case 196: return wind_direction_meteorological_273deg_196x196;
+    case 196: return wind_direction_meteorological_273deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13183,7 +13185,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_274deg_96x96;
     case 128: return wind_direction_meteorological_274deg_128x128;
     case 160: return wind_direction_meteorological_274deg_160x160;
-    case 196: return wind_direction_meteorological_274deg_196x196;
+    case 196: return wind_direction_meteorological_274deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13197,7 +13199,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_275deg_96x96;
     case 128: return wind_direction_meteorological_275deg_128x128;
     case 160: return wind_direction_meteorological_275deg_160x160;
-    case 196: return wind_direction_meteorological_275deg_196x196;
+    case 196: return wind_direction_meteorological_275deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13211,7 +13213,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_276deg_96x96;
     case 128: return wind_direction_meteorological_276deg_128x128;
     case 160: return wind_direction_meteorological_276deg_160x160;
-    case 196: return wind_direction_meteorological_276deg_196x196;
+    case 196: return wind_direction_meteorological_276deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13225,7 +13227,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_277deg_96x96;
     case 128: return wind_direction_meteorological_277deg_128x128;
     case 160: return wind_direction_meteorological_277deg_160x160;
-    case 196: return wind_direction_meteorological_277deg_196x196;
+    case 196: return wind_direction_meteorological_277deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13239,7 +13241,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_278deg_96x96;
     case 128: return wind_direction_meteorological_278deg_128x128;
     case 160: return wind_direction_meteorological_278deg_160x160;
-    case 196: return wind_direction_meteorological_278deg_196x196;
+    case 196: return wind_direction_meteorological_278deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13253,7 +13255,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_279deg_96x96;
     case 128: return wind_direction_meteorological_279deg_128x128;
     case 160: return wind_direction_meteorological_279deg_160x160;
-    case 196: return wind_direction_meteorological_279deg_196x196;
+    case 196: return wind_direction_meteorological_279deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13267,7 +13269,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_27deg_96x96;
     case 128: return wind_direction_meteorological_27deg_128x128;
     case 160: return wind_direction_meteorological_27deg_160x160;
-    case 196: return wind_direction_meteorological_27deg_196x196;
+    case 196: return wind_direction_meteorological_27deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13281,7 +13283,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_280deg_96x96;
     case 128: return wind_direction_meteorological_280deg_128x128;
     case 160: return wind_direction_meteorological_280deg_160x160;
-    case 196: return wind_direction_meteorological_280deg_196x196;
+    case 196: return wind_direction_meteorological_280deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13295,7 +13297,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_281_25deg_96x96;
     case 128: return wind_direction_meteorological_281_25deg_128x128;
     case 160: return wind_direction_meteorological_281_25deg_160x160;
-    case 196: return wind_direction_meteorological_281_25deg_196x196;
+    case 196: return wind_direction_meteorological_281_25deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13309,7 +13311,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_281deg_96x96;
     case 128: return wind_direction_meteorological_281deg_128x128;
     case 160: return wind_direction_meteorological_281deg_160x160;
-    case 196: return wind_direction_meteorological_281deg_196x196;
+    case 196: return wind_direction_meteorological_281deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13323,7 +13325,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_282deg_96x96;
     case 128: return wind_direction_meteorological_282deg_128x128;
     case 160: return wind_direction_meteorological_282deg_160x160;
-    case 196: return wind_direction_meteorological_282deg_196x196;
+    case 196: return wind_direction_meteorological_282deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13337,7 +13339,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_283deg_96x96;
     case 128: return wind_direction_meteorological_283deg_128x128;
     case 160: return wind_direction_meteorological_283deg_160x160;
-    case 196: return wind_direction_meteorological_283deg_196x196;
+    case 196: return wind_direction_meteorological_283deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13351,7 +13353,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_284deg_96x96;
     case 128: return wind_direction_meteorological_284deg_128x128;
     case 160: return wind_direction_meteorological_284deg_160x160;
-    case 196: return wind_direction_meteorological_284deg_196x196;
+    case 196: return wind_direction_meteorological_284deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13365,7 +13367,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_285deg_96x96;
     case 128: return wind_direction_meteorological_285deg_128x128;
     case 160: return wind_direction_meteorological_285deg_160x160;
-    case 196: return wind_direction_meteorological_285deg_196x196;
+    case 196: return wind_direction_meteorological_285deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13379,7 +13381,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_286deg_96x96;
     case 128: return wind_direction_meteorological_286deg_128x128;
     case 160: return wind_direction_meteorological_286deg_160x160;
-    case 196: return wind_direction_meteorological_286deg_196x196;
+    case 196: return wind_direction_meteorological_286deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13393,7 +13395,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_287deg_96x96;
     case 128: return wind_direction_meteorological_287deg_128x128;
     case 160: return wind_direction_meteorological_287deg_160x160;
-    case 196: return wind_direction_meteorological_287deg_196x196;
+    case 196: return wind_direction_meteorological_287deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13407,7 +13409,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_288deg_96x96;
     case 128: return wind_direction_meteorological_288deg_128x128;
     case 160: return wind_direction_meteorological_288deg_160x160;
-    case 196: return wind_direction_meteorological_288deg_196x196;
+    case 196: return wind_direction_meteorological_288deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13421,7 +13423,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_289deg_96x96;
     case 128: return wind_direction_meteorological_289deg_128x128;
     case 160: return wind_direction_meteorological_289deg_160x160;
-    case 196: return wind_direction_meteorological_289deg_196x196;
+    case 196: return wind_direction_meteorological_289deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13435,7 +13437,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_28deg_96x96;
     case 128: return wind_direction_meteorological_28deg_128x128;
     case 160: return wind_direction_meteorological_28deg_160x160;
-    case 196: return wind_direction_meteorological_28deg_196x196;
+    case 196: return wind_direction_meteorological_28deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13449,7 +13451,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_290deg_96x96;
     case 128: return wind_direction_meteorological_290deg_128x128;
     case 160: return wind_direction_meteorological_290deg_160x160;
-    case 196: return wind_direction_meteorological_290deg_196x196;
+    case 196: return wind_direction_meteorological_290deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13463,7 +13465,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_291deg_96x96;
     case 128: return wind_direction_meteorological_291deg_128x128;
     case 160: return wind_direction_meteorological_291deg_160x160;
-    case 196: return wind_direction_meteorological_291deg_196x196;
+    case 196: return wind_direction_meteorological_291deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13477,7 +13479,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_292_5deg_96x96;
     case 128: return wind_direction_meteorological_292_5deg_128x128;
     case 160: return wind_direction_meteorological_292_5deg_160x160;
-    case 196: return wind_direction_meteorological_292_5deg_196x196;
+    case 196: return wind_direction_meteorological_292_5deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13491,7 +13493,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_292deg_96x96;
     case 128: return wind_direction_meteorological_292deg_128x128;
     case 160: return wind_direction_meteorological_292deg_160x160;
-    case 196: return wind_direction_meteorological_292deg_196x196;
+    case 196: return wind_direction_meteorological_292deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13505,7 +13507,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_293deg_96x96;
     case 128: return wind_direction_meteorological_293deg_128x128;
     case 160: return wind_direction_meteorological_293deg_160x160;
-    case 196: return wind_direction_meteorological_293deg_196x196;
+    case 196: return wind_direction_meteorological_293deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13519,7 +13521,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_294deg_96x96;
     case 128: return wind_direction_meteorological_294deg_128x128;
     case 160: return wind_direction_meteorological_294deg_160x160;
-    case 196: return wind_direction_meteorological_294deg_196x196;
+    case 196: return wind_direction_meteorological_294deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13533,7 +13535,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_295deg_96x96;
     case 128: return wind_direction_meteorological_295deg_128x128;
     case 160: return wind_direction_meteorological_295deg_160x160;
-    case 196: return wind_direction_meteorological_295deg_196x196;
+    case 196: return wind_direction_meteorological_295deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13547,7 +13549,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_296deg_96x96;
     case 128: return wind_direction_meteorological_296deg_128x128;
     case 160: return wind_direction_meteorological_296deg_160x160;
-    case 196: return wind_direction_meteorological_296deg_196x196;
+    case 196: return wind_direction_meteorological_296deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13561,7 +13563,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_297deg_96x96;
     case 128: return wind_direction_meteorological_297deg_128x128;
     case 160: return wind_direction_meteorological_297deg_160x160;
-    case 196: return wind_direction_meteorological_297deg_196x196;
+    case 196: return wind_direction_meteorological_297deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13575,7 +13577,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_298deg_96x96;
     case 128: return wind_direction_meteorological_298deg_128x128;
     case 160: return wind_direction_meteorological_298deg_160x160;
-    case 196: return wind_direction_meteorological_298deg_196x196;
+    case 196: return wind_direction_meteorological_298deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13589,7 +13591,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_299deg_96x96;
     case 128: return wind_direction_meteorological_299deg_128x128;
     case 160: return wind_direction_meteorological_299deg_160x160;
-    case 196: return wind_direction_meteorological_299deg_196x196;
+    case 196: return wind_direction_meteorological_299deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13603,7 +13605,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_29deg_96x96;
     case 128: return wind_direction_meteorological_29deg_128x128;
     case 160: return wind_direction_meteorological_29deg_160x160;
-    case 196: return wind_direction_meteorological_29deg_196x196;
+    case 196: return wind_direction_meteorological_29deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13617,7 +13619,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_2deg_96x96;
     case 128: return wind_direction_meteorological_2deg_128x128;
     case 160: return wind_direction_meteorological_2deg_160x160;
-    case 196: return wind_direction_meteorological_2deg_196x196;
+    case 196: return wind_direction_meteorological_2deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13631,7 +13633,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_300deg_96x96;
     case 128: return wind_direction_meteorological_300deg_128x128;
     case 160: return wind_direction_meteorological_300deg_160x160;
-    case 196: return wind_direction_meteorological_300deg_196x196;
+    case 196: return wind_direction_meteorological_300deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13645,7 +13647,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_301deg_96x96;
     case 128: return wind_direction_meteorological_301deg_128x128;
     case 160: return wind_direction_meteorological_301deg_160x160;
-    case 196: return wind_direction_meteorological_301deg_196x196;
+    case 196: return wind_direction_meteorological_301deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13659,7 +13661,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_302deg_96x96;
     case 128: return wind_direction_meteorological_302deg_128x128;
     case 160: return wind_direction_meteorological_302deg_160x160;
-    case 196: return wind_direction_meteorological_302deg_196x196;
+    case 196: return wind_direction_meteorological_302deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13673,7 +13675,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_303_75deg_96x96;
     case 128: return wind_direction_meteorological_303_75deg_128x128;
     case 160: return wind_direction_meteorological_303_75deg_160x160;
-    case 196: return wind_direction_meteorological_303_75deg_196x196;
+    case 196: return wind_direction_meteorological_303_75deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13687,7 +13689,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_303deg_96x96;
     case 128: return wind_direction_meteorological_303deg_128x128;
     case 160: return wind_direction_meteorological_303deg_160x160;
-    case 196: return wind_direction_meteorological_303deg_196x196;
+    case 196: return wind_direction_meteorological_303deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13701,7 +13703,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_304deg_96x96;
     case 128: return wind_direction_meteorological_304deg_128x128;
     case 160: return wind_direction_meteorological_304deg_160x160;
-    case 196: return wind_direction_meteorological_304deg_196x196;
+    case 196: return wind_direction_meteorological_304deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13715,7 +13717,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_305deg_96x96;
     case 128: return wind_direction_meteorological_305deg_128x128;
     case 160: return wind_direction_meteorological_305deg_160x160;
-    case 196: return wind_direction_meteorological_305deg_196x196;
+    case 196: return wind_direction_meteorological_305deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13729,7 +13731,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_306deg_96x96;
     case 128: return wind_direction_meteorological_306deg_128x128;
     case 160: return wind_direction_meteorological_306deg_160x160;
-    case 196: return wind_direction_meteorological_306deg_196x196;
+    case 196: return wind_direction_meteorological_306deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13743,7 +13745,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_307deg_96x96;
     case 128: return wind_direction_meteorological_307deg_128x128;
     case 160: return wind_direction_meteorological_307deg_160x160;
-    case 196: return wind_direction_meteorological_307deg_196x196;
+    case 196: return wind_direction_meteorological_307deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13757,7 +13759,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_308deg_96x96;
     case 128: return wind_direction_meteorological_308deg_128x128;
     case 160: return wind_direction_meteorological_308deg_160x160;
-    case 196: return wind_direction_meteorological_308deg_196x196;
+    case 196: return wind_direction_meteorological_308deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13771,7 +13773,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_309deg_96x96;
     case 128: return wind_direction_meteorological_309deg_128x128;
     case 160: return wind_direction_meteorological_309deg_160x160;
-    case 196: return wind_direction_meteorological_309deg_196x196;
+    case 196: return wind_direction_meteorological_309deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13785,7 +13787,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_30deg_96x96;
     case 128: return wind_direction_meteorological_30deg_128x128;
     case 160: return wind_direction_meteorological_30deg_160x160;
-    case 196: return wind_direction_meteorological_30deg_196x196;
+    case 196: return wind_direction_meteorological_30deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13799,7 +13801,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_310deg_96x96;
     case 128: return wind_direction_meteorological_310deg_128x128;
     case 160: return wind_direction_meteorological_310deg_160x160;
-    case 196: return wind_direction_meteorological_310deg_196x196;
+    case 196: return wind_direction_meteorological_310deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13813,7 +13815,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_311deg_96x96;
     case 128: return wind_direction_meteorological_311deg_128x128;
     case 160: return wind_direction_meteorological_311deg_160x160;
-    case 196: return wind_direction_meteorological_311deg_196x196;
+    case 196: return wind_direction_meteorological_311deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13827,7 +13829,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_312deg_96x96;
     case 128: return wind_direction_meteorological_312deg_128x128;
     case 160: return wind_direction_meteorological_312deg_160x160;
-    case 196: return wind_direction_meteorological_312deg_196x196;
+    case 196: return wind_direction_meteorological_312deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13841,7 +13843,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_313deg_96x96;
     case 128: return wind_direction_meteorological_313deg_128x128;
     case 160: return wind_direction_meteorological_313deg_160x160;
-    case 196: return wind_direction_meteorological_313deg_196x196;
+    case 196: return wind_direction_meteorological_313deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13855,7 +13857,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_314deg_96x96;
     case 128: return wind_direction_meteorological_314deg_128x128;
     case 160: return wind_direction_meteorological_314deg_160x160;
-    case 196: return wind_direction_meteorological_314deg_196x196;
+    case 196: return wind_direction_meteorological_314deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13869,7 +13871,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_315deg_96x96;
     case 128: return wind_direction_meteorological_315deg_128x128;
     case 160: return wind_direction_meteorological_315deg_160x160;
-    case 196: return wind_direction_meteorological_315deg_196x196;
+    case 196: return wind_direction_meteorological_315deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13883,7 +13885,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_316deg_96x96;
     case 128: return wind_direction_meteorological_316deg_128x128;
     case 160: return wind_direction_meteorological_316deg_160x160;
-    case 196: return wind_direction_meteorological_316deg_196x196;
+    case 196: return wind_direction_meteorological_316deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13897,7 +13899,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_317deg_96x96;
     case 128: return wind_direction_meteorological_317deg_128x128;
     case 160: return wind_direction_meteorological_317deg_160x160;
-    case 196: return wind_direction_meteorological_317deg_196x196;
+    case 196: return wind_direction_meteorological_317deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13911,7 +13913,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_318deg_96x96;
     case 128: return wind_direction_meteorological_318deg_128x128;
     case 160: return wind_direction_meteorological_318deg_160x160;
-    case 196: return wind_direction_meteorological_318deg_196x196;
+    case 196: return wind_direction_meteorological_318deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13925,7 +13927,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_319deg_96x96;
     case 128: return wind_direction_meteorological_319deg_128x128;
     case 160: return wind_direction_meteorological_319deg_160x160;
-    case 196: return wind_direction_meteorological_319deg_196x196;
+    case 196: return wind_direction_meteorological_319deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13939,7 +13941,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_31deg_96x96;
     case 128: return wind_direction_meteorological_31deg_128x128;
     case 160: return wind_direction_meteorological_31deg_160x160;
-    case 196: return wind_direction_meteorological_31deg_196x196;
+    case 196: return wind_direction_meteorological_31deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13953,7 +13955,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_320deg_96x96;
     case 128: return wind_direction_meteorological_320deg_128x128;
     case 160: return wind_direction_meteorological_320deg_160x160;
-    case 196: return wind_direction_meteorological_320deg_196x196;
+    case 196: return wind_direction_meteorological_320deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13967,7 +13969,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_321deg_96x96;
     case 128: return wind_direction_meteorological_321deg_128x128;
     case 160: return wind_direction_meteorological_321deg_160x160;
-    case 196: return wind_direction_meteorological_321deg_196x196;
+    case 196: return wind_direction_meteorological_321deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13981,7 +13983,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_322deg_96x96;
     case 128: return wind_direction_meteorological_322deg_128x128;
     case 160: return wind_direction_meteorological_322deg_160x160;
-    case 196: return wind_direction_meteorological_322deg_196x196;
+    case 196: return wind_direction_meteorological_322deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -13995,7 +13997,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_323deg_96x96;
     case 128: return wind_direction_meteorological_323deg_128x128;
     case 160: return wind_direction_meteorological_323deg_160x160;
-    case 196: return wind_direction_meteorological_323deg_196x196;
+    case 196: return wind_direction_meteorological_323deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14009,7 +14011,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_324deg_96x96;
     case 128: return wind_direction_meteorological_324deg_128x128;
     case 160: return wind_direction_meteorological_324deg_160x160;
-    case 196: return wind_direction_meteorological_324deg_196x196;
+    case 196: return wind_direction_meteorological_324deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14023,7 +14025,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_325deg_96x96;
     case 128: return wind_direction_meteorological_325deg_128x128;
     case 160: return wind_direction_meteorological_325deg_160x160;
-    case 196: return wind_direction_meteorological_325deg_196x196;
+    case 196: return wind_direction_meteorological_325deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14037,7 +14039,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_326_25deg_96x96;
     case 128: return wind_direction_meteorological_326_25deg_128x128;
     case 160: return wind_direction_meteorological_326_25deg_160x160;
-    case 196: return wind_direction_meteorological_326_25deg_196x196;
+    case 196: return wind_direction_meteorological_326_25deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14051,7 +14053,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_326deg_96x96;
     case 128: return wind_direction_meteorological_326deg_128x128;
     case 160: return wind_direction_meteorological_326deg_160x160;
-    case 196: return wind_direction_meteorological_326deg_196x196;
+    case 196: return wind_direction_meteorological_326deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14065,7 +14067,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_327deg_96x96;
     case 128: return wind_direction_meteorological_327deg_128x128;
     case 160: return wind_direction_meteorological_327deg_160x160;
-    case 196: return wind_direction_meteorological_327deg_196x196;
+    case 196: return wind_direction_meteorological_327deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14079,7 +14081,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_328deg_96x96;
     case 128: return wind_direction_meteorological_328deg_128x128;
     case 160: return wind_direction_meteorological_328deg_160x160;
-    case 196: return wind_direction_meteorological_328deg_196x196;
+    case 196: return wind_direction_meteorological_328deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14093,7 +14095,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_329deg_96x96;
     case 128: return wind_direction_meteorological_329deg_128x128;
     case 160: return wind_direction_meteorological_329deg_160x160;
-    case 196: return wind_direction_meteorological_329deg_196x196;
+    case 196: return wind_direction_meteorological_329deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14107,7 +14109,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_32deg_96x96;
     case 128: return wind_direction_meteorological_32deg_128x128;
     case 160: return wind_direction_meteorological_32deg_160x160;
-    case 196: return wind_direction_meteorological_32deg_196x196;
+    case 196: return wind_direction_meteorological_32deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14121,7 +14123,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_330deg_96x96;
     case 128: return wind_direction_meteorological_330deg_128x128;
     case 160: return wind_direction_meteorological_330deg_160x160;
-    case 196: return wind_direction_meteorological_330deg_196x196;
+    case 196: return wind_direction_meteorological_330deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14135,7 +14137,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_331deg_96x96;
     case 128: return wind_direction_meteorological_331deg_128x128;
     case 160: return wind_direction_meteorological_331deg_160x160;
-    case 196: return wind_direction_meteorological_331deg_196x196;
+    case 196: return wind_direction_meteorological_331deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14149,7 +14151,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_332deg_96x96;
     case 128: return wind_direction_meteorological_332deg_128x128;
     case 160: return wind_direction_meteorological_332deg_160x160;
-    case 196: return wind_direction_meteorological_332deg_196x196;
+    case 196: return wind_direction_meteorological_332deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14163,7 +14165,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_333deg_96x96;
     case 128: return wind_direction_meteorological_333deg_128x128;
     case 160: return wind_direction_meteorological_333deg_160x160;
-    case 196: return wind_direction_meteorological_333deg_196x196;
+    case 196: return wind_direction_meteorological_333deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14177,7 +14179,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_334deg_96x96;
     case 128: return wind_direction_meteorological_334deg_128x128;
     case 160: return wind_direction_meteorological_334deg_160x160;
-    case 196: return wind_direction_meteorological_334deg_196x196;
+    case 196: return wind_direction_meteorological_334deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14191,7 +14193,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_335deg_96x96;
     case 128: return wind_direction_meteorological_335deg_128x128;
     case 160: return wind_direction_meteorological_335deg_160x160;
-    case 196: return wind_direction_meteorological_335deg_196x196;
+    case 196: return wind_direction_meteorological_335deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14205,7 +14207,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_336deg_96x96;
     case 128: return wind_direction_meteorological_336deg_128x128;
     case 160: return wind_direction_meteorological_336deg_160x160;
-    case 196: return wind_direction_meteorological_336deg_196x196;
+    case 196: return wind_direction_meteorological_336deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14219,7 +14221,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_337_5deg_96x96;
     case 128: return wind_direction_meteorological_337_5deg_128x128;
     case 160: return wind_direction_meteorological_337_5deg_160x160;
-    case 196: return wind_direction_meteorological_337_5deg_196x196;
+    case 196: return wind_direction_meteorological_337_5deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14233,7 +14235,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_337deg_96x96;
     case 128: return wind_direction_meteorological_337deg_128x128;
     case 160: return wind_direction_meteorological_337deg_160x160;
-    case 196: return wind_direction_meteorological_337deg_196x196;
+    case 196: return wind_direction_meteorological_337deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14247,7 +14249,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_338deg_96x96;
     case 128: return wind_direction_meteorological_338deg_128x128;
     case 160: return wind_direction_meteorological_338deg_160x160;
-    case 196: return wind_direction_meteorological_338deg_196x196;
+    case 196: return wind_direction_meteorological_338deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14261,7 +14263,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_339deg_96x96;
     case 128: return wind_direction_meteorological_339deg_128x128;
     case 160: return wind_direction_meteorological_339deg_160x160;
-    case 196: return wind_direction_meteorological_339deg_196x196;
+    case 196: return wind_direction_meteorological_339deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14275,7 +14277,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_33_75deg_96x96;
     case 128: return wind_direction_meteorological_33_75deg_128x128;
     case 160: return wind_direction_meteorological_33_75deg_160x160;
-    case 196: return wind_direction_meteorological_33_75deg_196x196;
+    case 196: return wind_direction_meteorological_33_75deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14289,7 +14291,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_33deg_96x96;
     case 128: return wind_direction_meteorological_33deg_128x128;
     case 160: return wind_direction_meteorological_33deg_160x160;
-    case 196: return wind_direction_meteorological_33deg_196x196;
+    case 196: return wind_direction_meteorological_33deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14303,7 +14305,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_340deg_96x96;
     case 128: return wind_direction_meteorological_340deg_128x128;
     case 160: return wind_direction_meteorological_340deg_160x160;
-    case 196: return wind_direction_meteorological_340deg_196x196;
+    case 196: return wind_direction_meteorological_340deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14317,7 +14319,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_341deg_96x96;
     case 128: return wind_direction_meteorological_341deg_128x128;
     case 160: return wind_direction_meteorological_341deg_160x160;
-    case 196: return wind_direction_meteorological_341deg_196x196;
+    case 196: return wind_direction_meteorological_341deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14331,7 +14333,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_342deg_96x96;
     case 128: return wind_direction_meteorological_342deg_128x128;
     case 160: return wind_direction_meteorological_342deg_160x160;
-    case 196: return wind_direction_meteorological_342deg_196x196;
+    case 196: return wind_direction_meteorological_342deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14345,7 +14347,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_343deg_96x96;
     case 128: return wind_direction_meteorological_343deg_128x128;
     case 160: return wind_direction_meteorological_343deg_160x160;
-    case 196: return wind_direction_meteorological_343deg_196x196;
+    case 196: return wind_direction_meteorological_343deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14359,7 +14361,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_344deg_96x96;
     case 128: return wind_direction_meteorological_344deg_128x128;
     case 160: return wind_direction_meteorological_344deg_160x160;
-    case 196: return wind_direction_meteorological_344deg_196x196;
+    case 196: return wind_direction_meteorological_344deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14373,7 +14375,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_345deg_96x96;
     case 128: return wind_direction_meteorological_345deg_128x128;
     case 160: return wind_direction_meteorological_345deg_160x160;
-    case 196: return wind_direction_meteorological_345deg_196x196;
+    case 196: return wind_direction_meteorological_345deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14387,7 +14389,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_346deg_96x96;
     case 128: return wind_direction_meteorological_346deg_128x128;
     case 160: return wind_direction_meteorological_346deg_160x160;
-    case 196: return wind_direction_meteorological_346deg_196x196;
+    case 196: return wind_direction_meteorological_346deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14401,7 +14403,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_347deg_96x96;
     case 128: return wind_direction_meteorological_347deg_128x128;
     case 160: return wind_direction_meteorological_347deg_160x160;
-    case 196: return wind_direction_meteorological_347deg_196x196;
+    case 196: return wind_direction_meteorological_347deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14415,7 +14417,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_348_75deg_96x96;
     case 128: return wind_direction_meteorological_348_75deg_128x128;
     case 160: return wind_direction_meteorological_348_75deg_160x160;
-    case 196: return wind_direction_meteorological_348_75deg_196x196;
+    case 196: return wind_direction_meteorological_348_75deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14429,7 +14431,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_348deg_96x96;
     case 128: return wind_direction_meteorological_348deg_128x128;
     case 160: return wind_direction_meteorological_348deg_160x160;
-    case 196: return wind_direction_meteorological_348deg_196x196;
+    case 196: return wind_direction_meteorological_348deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14443,7 +14445,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_349deg_96x96;
     case 128: return wind_direction_meteorological_349deg_128x128;
     case 160: return wind_direction_meteorological_349deg_160x160;
-    case 196: return wind_direction_meteorological_349deg_196x196;
+    case 196: return wind_direction_meteorological_349deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14457,7 +14459,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_34deg_96x96;
     case 128: return wind_direction_meteorological_34deg_128x128;
     case 160: return wind_direction_meteorological_34deg_160x160;
-    case 196: return wind_direction_meteorological_34deg_196x196;
+    case 196: return wind_direction_meteorological_34deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14471,7 +14473,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_350deg_96x96;
     case 128: return wind_direction_meteorological_350deg_128x128;
     case 160: return wind_direction_meteorological_350deg_160x160;
-    case 196: return wind_direction_meteorological_350deg_196x196;
+    case 196: return wind_direction_meteorological_350deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14485,7 +14487,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_351deg_96x96;
     case 128: return wind_direction_meteorological_351deg_128x128;
     case 160: return wind_direction_meteorological_351deg_160x160;
-    case 196: return wind_direction_meteorological_351deg_196x196;
+    case 196: return wind_direction_meteorological_351deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14499,7 +14501,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_352deg_96x96;
     case 128: return wind_direction_meteorological_352deg_128x128;
     case 160: return wind_direction_meteorological_352deg_160x160;
-    case 196: return wind_direction_meteorological_352deg_196x196;
+    case 196: return wind_direction_meteorological_352deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14513,7 +14515,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_353deg_96x96;
     case 128: return wind_direction_meteorological_353deg_128x128;
     case 160: return wind_direction_meteorological_353deg_160x160;
-    case 196: return wind_direction_meteorological_353deg_196x196;
+    case 196: return wind_direction_meteorological_353deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14527,7 +14529,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_354deg_96x96;
     case 128: return wind_direction_meteorological_354deg_128x128;
     case 160: return wind_direction_meteorological_354deg_160x160;
-    case 196: return wind_direction_meteorological_354deg_196x196;
+    case 196: return wind_direction_meteorological_354deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14541,7 +14543,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_355deg_96x96;
     case 128: return wind_direction_meteorological_355deg_128x128;
     case 160: return wind_direction_meteorological_355deg_160x160;
-    case 196: return wind_direction_meteorological_355deg_196x196;
+    case 196: return wind_direction_meteorological_355deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14555,7 +14557,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_356deg_96x96;
     case 128: return wind_direction_meteorological_356deg_128x128;
     case 160: return wind_direction_meteorological_356deg_160x160;
-    case 196: return wind_direction_meteorological_356deg_196x196;
+    case 196: return wind_direction_meteorological_356deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14569,7 +14571,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_357deg_96x96;
     case 128: return wind_direction_meteorological_357deg_128x128;
     case 160: return wind_direction_meteorological_357deg_160x160;
-    case 196: return wind_direction_meteorological_357deg_196x196;
+    case 196: return wind_direction_meteorological_357deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14583,7 +14585,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_358deg_96x96;
     case 128: return wind_direction_meteorological_358deg_128x128;
     case 160: return wind_direction_meteorological_358deg_160x160;
-    case 196: return wind_direction_meteorological_358deg_196x196;
+    case 196: return wind_direction_meteorological_358deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14597,7 +14599,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_359deg_96x96;
     case 128: return wind_direction_meteorological_359deg_128x128;
     case 160: return wind_direction_meteorological_359deg_160x160;
-    case 196: return wind_direction_meteorological_359deg_196x196;
+    case 196: return wind_direction_meteorological_359deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14611,7 +14613,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_35deg_96x96;
     case 128: return wind_direction_meteorological_35deg_128x128;
     case 160: return wind_direction_meteorological_35deg_160x160;
-    case 196: return wind_direction_meteorological_35deg_196x196;
+    case 196: return wind_direction_meteorological_35deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14625,7 +14627,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_36deg_96x96;
     case 128: return wind_direction_meteorological_36deg_128x128;
     case 160: return wind_direction_meteorological_36deg_160x160;
-    case 196: return wind_direction_meteorological_36deg_196x196;
+    case 196: return wind_direction_meteorological_36deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14639,7 +14641,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_37deg_96x96;
     case 128: return wind_direction_meteorological_37deg_128x128;
     case 160: return wind_direction_meteorological_37deg_160x160;
-    case 196: return wind_direction_meteorological_37deg_196x196;
+    case 196: return wind_direction_meteorological_37deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14653,7 +14655,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_38deg_96x96;
     case 128: return wind_direction_meteorological_38deg_128x128;
     case 160: return wind_direction_meteorological_38deg_160x160;
-    case 196: return wind_direction_meteorological_38deg_196x196;
+    case 196: return wind_direction_meteorological_38deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14667,7 +14669,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_39deg_96x96;
     case 128: return wind_direction_meteorological_39deg_128x128;
     case 160: return wind_direction_meteorological_39deg_160x160;
-    case 196: return wind_direction_meteorological_39deg_196x196;
+    case 196: return wind_direction_meteorological_39deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14681,7 +14683,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_3deg_96x96;
     case 128: return wind_direction_meteorological_3deg_128x128;
     case 160: return wind_direction_meteorological_3deg_160x160;
-    case 196: return wind_direction_meteorological_3deg_196x196;
+    case 196: return wind_direction_meteorological_3deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14695,7 +14697,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_40deg_96x96;
     case 128: return wind_direction_meteorological_40deg_128x128;
     case 160: return wind_direction_meteorological_40deg_160x160;
-    case 196: return wind_direction_meteorological_40deg_196x196;
+    case 196: return wind_direction_meteorological_40deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14709,7 +14711,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_41deg_96x96;
     case 128: return wind_direction_meteorological_41deg_128x128;
     case 160: return wind_direction_meteorological_41deg_160x160;
-    case 196: return wind_direction_meteorological_41deg_196x196;
+    case 196: return wind_direction_meteorological_41deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14723,7 +14725,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_42deg_96x96;
     case 128: return wind_direction_meteorological_42deg_128x128;
     case 160: return wind_direction_meteorological_42deg_160x160;
-    case 196: return wind_direction_meteorological_42deg_196x196;
+    case 196: return wind_direction_meteorological_42deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14737,7 +14739,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_43deg_96x96;
     case 128: return wind_direction_meteorological_43deg_128x128;
     case 160: return wind_direction_meteorological_43deg_160x160;
-    case 196: return wind_direction_meteorological_43deg_196x196;
+    case 196: return wind_direction_meteorological_43deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14751,7 +14753,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_44deg_96x96;
     case 128: return wind_direction_meteorological_44deg_128x128;
     case 160: return wind_direction_meteorological_44deg_160x160;
-    case 196: return wind_direction_meteorological_44deg_196x196;
+    case 196: return wind_direction_meteorological_44deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14765,7 +14767,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_45deg_96x96;
     case 128: return wind_direction_meteorological_45deg_128x128;
     case 160: return wind_direction_meteorological_45deg_160x160;
-    case 196: return wind_direction_meteorological_45deg_196x196;
+    case 196: return wind_direction_meteorological_45deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14779,7 +14781,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_46deg_96x96;
     case 128: return wind_direction_meteorological_46deg_128x128;
     case 160: return wind_direction_meteorological_46deg_160x160;
-    case 196: return wind_direction_meteorological_46deg_196x196;
+    case 196: return wind_direction_meteorological_46deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14793,7 +14795,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_47deg_96x96;
     case 128: return wind_direction_meteorological_47deg_128x128;
     case 160: return wind_direction_meteorological_47deg_160x160;
-    case 196: return wind_direction_meteorological_47deg_196x196;
+    case 196: return wind_direction_meteorological_47deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14807,7 +14809,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_48deg_96x96;
     case 128: return wind_direction_meteorological_48deg_128x128;
     case 160: return wind_direction_meteorological_48deg_160x160;
-    case 196: return wind_direction_meteorological_48deg_196x196;
+    case 196: return wind_direction_meteorological_48deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14821,7 +14823,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_49deg_96x96;
     case 128: return wind_direction_meteorological_49deg_128x128;
     case 160: return wind_direction_meteorological_49deg_160x160;
-    case 196: return wind_direction_meteorological_49deg_196x196;
+    case 196: return wind_direction_meteorological_49deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14835,7 +14837,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_4deg_96x96;
     case 128: return wind_direction_meteorological_4deg_128x128;
     case 160: return wind_direction_meteorological_4deg_160x160;
-    case 196: return wind_direction_meteorological_4deg_196x196;
+    case 196: return wind_direction_meteorological_4deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14849,7 +14851,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_50deg_96x96;
     case 128: return wind_direction_meteorological_50deg_128x128;
     case 160: return wind_direction_meteorological_50deg_160x160;
-    case 196: return wind_direction_meteorological_50deg_196x196;
+    case 196: return wind_direction_meteorological_50deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14863,7 +14865,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_51deg_96x96;
     case 128: return wind_direction_meteorological_51deg_128x128;
     case 160: return wind_direction_meteorological_51deg_160x160;
-    case 196: return wind_direction_meteorological_51deg_196x196;
+    case 196: return wind_direction_meteorological_51deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14877,7 +14879,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_52deg_96x96;
     case 128: return wind_direction_meteorological_52deg_128x128;
     case 160: return wind_direction_meteorological_52deg_160x160;
-    case 196: return wind_direction_meteorological_52deg_196x196;
+    case 196: return wind_direction_meteorological_52deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14891,7 +14893,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_53deg_96x96;
     case 128: return wind_direction_meteorological_53deg_128x128;
     case 160: return wind_direction_meteorological_53deg_160x160;
-    case 196: return wind_direction_meteorological_53deg_196x196;
+    case 196: return wind_direction_meteorological_53deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14905,7 +14907,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_54deg_96x96;
     case 128: return wind_direction_meteorological_54deg_128x128;
     case 160: return wind_direction_meteorological_54deg_160x160;
-    case 196: return wind_direction_meteorological_54deg_196x196;
+    case 196: return wind_direction_meteorological_54deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14919,7 +14921,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_55deg_96x96;
     case 128: return wind_direction_meteorological_55deg_128x128;
     case 160: return wind_direction_meteorological_55deg_160x160;
-    case 196: return wind_direction_meteorological_55deg_196x196;
+    case 196: return wind_direction_meteorological_55deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14933,7 +14935,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_56_25deg_96x96;
     case 128: return wind_direction_meteorological_56_25deg_128x128;
     case 160: return wind_direction_meteorological_56_25deg_160x160;
-    case 196: return wind_direction_meteorological_56_25deg_196x196;
+    case 196: return wind_direction_meteorological_56_25deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14947,7 +14949,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_56deg_96x96;
     case 128: return wind_direction_meteorological_56deg_128x128;
     case 160: return wind_direction_meteorological_56deg_160x160;
-    case 196: return wind_direction_meteorological_56deg_196x196;
+    case 196: return wind_direction_meteorological_56deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14961,7 +14963,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_57deg_96x96;
     case 128: return wind_direction_meteorological_57deg_128x128;
     case 160: return wind_direction_meteorological_57deg_160x160;
-    case 196: return wind_direction_meteorological_57deg_196x196;
+    case 196: return wind_direction_meteorological_57deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14975,7 +14977,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_58deg_96x96;
     case 128: return wind_direction_meteorological_58deg_128x128;
     case 160: return wind_direction_meteorological_58deg_160x160;
-    case 196: return wind_direction_meteorological_58deg_196x196;
+    case 196: return wind_direction_meteorological_58deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -14989,7 +14991,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_59deg_96x96;
     case 128: return wind_direction_meteorological_59deg_128x128;
     case 160: return wind_direction_meteorological_59deg_160x160;
-    case 196: return wind_direction_meteorological_59deg_196x196;
+    case 196: return wind_direction_meteorological_59deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15003,7 +15005,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_5deg_96x96;
     case 128: return wind_direction_meteorological_5deg_128x128;
     case 160: return wind_direction_meteorological_5deg_160x160;
-    case 196: return wind_direction_meteorological_5deg_196x196;
+    case 196: return wind_direction_meteorological_5deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15017,7 +15019,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_60deg_96x96;
     case 128: return wind_direction_meteorological_60deg_128x128;
     case 160: return wind_direction_meteorological_60deg_160x160;
-    case 196: return wind_direction_meteorological_60deg_196x196;
+    case 196: return wind_direction_meteorological_60deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15031,7 +15033,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_61deg_96x96;
     case 128: return wind_direction_meteorological_61deg_128x128;
     case 160: return wind_direction_meteorological_61deg_160x160;
-    case 196: return wind_direction_meteorological_61deg_196x196;
+    case 196: return wind_direction_meteorological_61deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15045,7 +15047,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_62deg_96x96;
     case 128: return wind_direction_meteorological_62deg_128x128;
     case 160: return wind_direction_meteorological_62deg_160x160;
-    case 196: return wind_direction_meteorological_62deg_196x196;
+    case 196: return wind_direction_meteorological_62deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15059,7 +15061,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_63deg_96x96;
     case 128: return wind_direction_meteorological_63deg_128x128;
     case 160: return wind_direction_meteorological_63deg_160x160;
-    case 196: return wind_direction_meteorological_63deg_196x196;
+    case 196: return wind_direction_meteorological_63deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15073,7 +15075,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_64deg_96x96;
     case 128: return wind_direction_meteorological_64deg_128x128;
     case 160: return wind_direction_meteorological_64deg_160x160;
-    case 196: return wind_direction_meteorological_64deg_196x196;
+    case 196: return wind_direction_meteorological_64deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15087,7 +15089,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_65deg_96x96;
     case 128: return wind_direction_meteorological_65deg_128x128;
     case 160: return wind_direction_meteorological_65deg_160x160;
-    case 196: return wind_direction_meteorological_65deg_196x196;
+    case 196: return wind_direction_meteorological_65deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15101,7 +15103,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_66deg_96x96;
     case 128: return wind_direction_meteorological_66deg_128x128;
     case 160: return wind_direction_meteorological_66deg_160x160;
-    case 196: return wind_direction_meteorological_66deg_196x196;
+    case 196: return wind_direction_meteorological_66deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15115,7 +15117,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_67_5deg_96x96;
     case 128: return wind_direction_meteorological_67_5deg_128x128;
     case 160: return wind_direction_meteorological_67_5deg_160x160;
-    case 196: return wind_direction_meteorological_67_5deg_196x196;
+    case 196: return wind_direction_meteorological_67_5deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15129,7 +15131,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_67deg_96x96;
     case 128: return wind_direction_meteorological_67deg_128x128;
     case 160: return wind_direction_meteorological_67deg_160x160;
-    case 196: return wind_direction_meteorological_67deg_196x196;
+    case 196: return wind_direction_meteorological_67deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15143,7 +15145,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_68deg_96x96;
     case 128: return wind_direction_meteorological_68deg_128x128;
     case 160: return wind_direction_meteorological_68deg_160x160;
-    case 196: return wind_direction_meteorological_68deg_196x196;
+    case 196: return wind_direction_meteorological_68deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15157,7 +15159,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_69deg_96x96;
     case 128: return wind_direction_meteorological_69deg_128x128;
     case 160: return wind_direction_meteorological_69deg_160x160;
-    case 196: return wind_direction_meteorological_69deg_196x196;
+    case 196: return wind_direction_meteorological_69deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15171,7 +15173,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_6deg_96x96;
     case 128: return wind_direction_meteorological_6deg_128x128;
     case 160: return wind_direction_meteorological_6deg_160x160;
-    case 196: return wind_direction_meteorological_6deg_196x196;
+    case 196: return wind_direction_meteorological_6deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15185,7 +15187,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_70deg_96x96;
     case 128: return wind_direction_meteorological_70deg_128x128;
     case 160: return wind_direction_meteorological_70deg_160x160;
-    case 196: return wind_direction_meteorological_70deg_196x196;
+    case 196: return wind_direction_meteorological_70deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15199,7 +15201,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_71deg_96x96;
     case 128: return wind_direction_meteorological_71deg_128x128;
     case 160: return wind_direction_meteorological_71deg_160x160;
-    case 196: return wind_direction_meteorological_71deg_196x196;
+    case 196: return wind_direction_meteorological_71deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15213,7 +15215,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_72deg_96x96;
     case 128: return wind_direction_meteorological_72deg_128x128;
     case 160: return wind_direction_meteorological_72deg_160x160;
-    case 196: return wind_direction_meteorological_72deg_196x196;
+    case 196: return wind_direction_meteorological_72deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15227,7 +15229,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_73deg_96x96;
     case 128: return wind_direction_meteorological_73deg_128x128;
     case 160: return wind_direction_meteorological_73deg_160x160;
-    case 196: return wind_direction_meteorological_73deg_196x196;
+    case 196: return wind_direction_meteorological_73deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15241,7 +15243,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_74deg_96x96;
     case 128: return wind_direction_meteorological_74deg_128x128;
     case 160: return wind_direction_meteorological_74deg_160x160;
-    case 196: return wind_direction_meteorological_74deg_196x196;
+    case 196: return wind_direction_meteorological_74deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15255,7 +15257,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_75deg_96x96;
     case 128: return wind_direction_meteorological_75deg_128x128;
     case 160: return wind_direction_meteorological_75deg_160x160;
-    case 196: return wind_direction_meteorological_75deg_196x196;
+    case 196: return wind_direction_meteorological_75deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15269,7 +15271,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_76deg_96x96;
     case 128: return wind_direction_meteorological_76deg_128x128;
     case 160: return wind_direction_meteorological_76deg_160x160;
-    case 196: return wind_direction_meteorological_76deg_196x196;
+    case 196: return wind_direction_meteorological_76deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15283,7 +15285,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_77deg_96x96;
     case 128: return wind_direction_meteorological_77deg_128x128;
     case 160: return wind_direction_meteorological_77deg_160x160;
-    case 196: return wind_direction_meteorological_77deg_196x196;
+    case 196: return wind_direction_meteorological_77deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15297,7 +15299,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_78_75deg_96x96;
     case 128: return wind_direction_meteorological_78_75deg_128x128;
     case 160: return wind_direction_meteorological_78_75deg_160x160;
-    case 196: return wind_direction_meteorological_78_75deg_196x196;
+    case 196: return wind_direction_meteorological_78_75deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15311,7 +15313,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_78deg_96x96;
     case 128: return wind_direction_meteorological_78deg_128x128;
     case 160: return wind_direction_meteorological_78deg_160x160;
-    case 196: return wind_direction_meteorological_78deg_196x196;
+    case 196: return wind_direction_meteorological_78deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15325,7 +15327,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_79deg_96x96;
     case 128: return wind_direction_meteorological_79deg_128x128;
     case 160: return wind_direction_meteorological_79deg_160x160;
-    case 196: return wind_direction_meteorological_79deg_196x196;
+    case 196: return wind_direction_meteorological_79deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15339,7 +15341,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_7deg_96x96;
     case 128: return wind_direction_meteorological_7deg_128x128;
     case 160: return wind_direction_meteorological_7deg_160x160;
-    case 196: return wind_direction_meteorological_7deg_196x196;
+    case 196: return wind_direction_meteorological_7deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15353,7 +15355,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_80deg_96x96;
     case 128: return wind_direction_meteorological_80deg_128x128;
     case 160: return wind_direction_meteorological_80deg_160x160;
-    case 196: return wind_direction_meteorological_80deg_196x196;
+    case 196: return wind_direction_meteorological_80deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15367,7 +15369,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_81deg_96x96;
     case 128: return wind_direction_meteorological_81deg_128x128;
     case 160: return wind_direction_meteorological_81deg_160x160;
-    case 196: return wind_direction_meteorological_81deg_196x196;
+    case 196: return wind_direction_meteorological_81deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15381,7 +15383,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_82deg_96x96;
     case 128: return wind_direction_meteorological_82deg_128x128;
     case 160: return wind_direction_meteorological_82deg_160x160;
-    case 196: return wind_direction_meteorological_82deg_196x196;
+    case 196: return wind_direction_meteorological_82deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15395,7 +15397,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_83deg_96x96;
     case 128: return wind_direction_meteorological_83deg_128x128;
     case 160: return wind_direction_meteorological_83deg_160x160;
-    case 196: return wind_direction_meteorological_83deg_196x196;
+    case 196: return wind_direction_meteorological_83deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15409,7 +15411,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_84deg_96x96;
     case 128: return wind_direction_meteorological_84deg_128x128;
     case 160: return wind_direction_meteorological_84deg_160x160;
-    case 196: return wind_direction_meteorological_84deg_196x196;
+    case 196: return wind_direction_meteorological_84deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15423,7 +15425,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_85deg_96x96;
     case 128: return wind_direction_meteorological_85deg_128x128;
     case 160: return wind_direction_meteorological_85deg_160x160;
-    case 196: return wind_direction_meteorological_85deg_196x196;
+    case 196: return wind_direction_meteorological_85deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15437,7 +15439,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_86deg_96x96;
     case 128: return wind_direction_meteorological_86deg_128x128;
     case 160: return wind_direction_meteorological_86deg_160x160;
-    case 196: return wind_direction_meteorological_86deg_196x196;
+    case 196: return wind_direction_meteorological_86deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15451,7 +15453,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_87deg_96x96;
     case 128: return wind_direction_meteorological_87deg_128x128;
     case 160: return wind_direction_meteorological_87deg_160x160;
-    case 196: return wind_direction_meteorological_87deg_196x196;
+    case 196: return wind_direction_meteorological_87deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15465,7 +15467,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_88deg_96x96;
     case 128: return wind_direction_meteorological_88deg_128x128;
     case 160: return wind_direction_meteorological_88deg_160x160;
-    case 196: return wind_direction_meteorological_88deg_196x196;
+    case 196: return wind_direction_meteorological_88deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15479,7 +15481,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_89deg_96x96;
     case 128: return wind_direction_meteorological_89deg_128x128;
     case 160: return wind_direction_meteorological_89deg_160x160;
-    case 196: return wind_direction_meteorological_89deg_196x196;
+    case 196: return wind_direction_meteorological_89deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15493,7 +15495,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_8deg_96x96;
     case 128: return wind_direction_meteorological_8deg_128x128;
     case 160: return wind_direction_meteorological_8deg_160x160;
-    case 196: return wind_direction_meteorological_8deg_196x196;
+    case 196: return wind_direction_meteorological_8deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15507,7 +15509,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_90deg_96x96;
     case 128: return wind_direction_meteorological_90deg_128x128;
     case 160: return wind_direction_meteorological_90deg_160x160;
-    case 196: return wind_direction_meteorological_90deg_196x196;
+    case 196: return wind_direction_meteorological_90deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15521,7 +15523,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_91deg_96x96;
     case 128: return wind_direction_meteorological_91deg_128x128;
     case 160: return wind_direction_meteorological_91deg_160x160;
-    case 196: return wind_direction_meteorological_91deg_196x196;
+    case 196: return wind_direction_meteorological_91deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15535,7 +15537,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_92deg_96x96;
     case 128: return wind_direction_meteorological_92deg_128x128;
     case 160: return wind_direction_meteorological_92deg_160x160;
-    case 196: return wind_direction_meteorological_92deg_196x196;
+    case 196: return wind_direction_meteorological_92deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15549,7 +15551,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_93deg_96x96;
     case 128: return wind_direction_meteorological_93deg_128x128;
     case 160: return wind_direction_meteorological_93deg_160x160;
-    case 196: return wind_direction_meteorological_93deg_196x196;
+    case 196: return wind_direction_meteorological_93deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15563,7 +15565,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_94deg_96x96;
     case 128: return wind_direction_meteorological_94deg_128x128;
     case 160: return wind_direction_meteorological_94deg_160x160;
-    case 196: return wind_direction_meteorological_94deg_196x196;
+    case 196: return wind_direction_meteorological_94deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15577,7 +15579,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_95deg_96x96;
     case 128: return wind_direction_meteorological_95deg_128x128;
     case 160: return wind_direction_meteorological_95deg_160x160;
-    case 196: return wind_direction_meteorological_95deg_196x196;
+    case 196: return wind_direction_meteorological_95deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15591,7 +15593,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_96deg_96x96;
     case 128: return wind_direction_meteorological_96deg_128x128;
     case 160: return wind_direction_meteorological_96deg_160x160;
-    case 196: return wind_direction_meteorological_96deg_196x196;
+    case 196: return wind_direction_meteorological_96deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15605,7 +15607,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_97deg_96x96;
     case 128: return wind_direction_meteorological_97deg_128x128;
     case 160: return wind_direction_meteorological_97deg_160x160;
-    case 196: return wind_direction_meteorological_97deg_196x196;
+    case 196: return wind_direction_meteorological_97deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15619,7 +15621,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_98deg_96x96;
     case 128: return wind_direction_meteorological_98deg_128x128;
     case 160: return wind_direction_meteorological_98deg_160x160;
-    case 196: return wind_direction_meteorological_98deg_196x196;
+    case 196: return wind_direction_meteorological_98deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15633,7 +15635,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_99deg_96x96;
     case 128: return wind_direction_meteorological_99deg_128x128;
     case 160: return wind_direction_meteorological_99deg_160x160;
-    case 196: return wind_direction_meteorological_99deg_196x196;
+    case 196: return wind_direction_meteorological_99deg_196x196.runs;
     default:
       return nullptr;
     }
@@ -15647,7 +15649,7 @@ constexpr const unsigned char* getBitmap(icon_name_t icon, size_t size)
     case 96: return wind_direction_meteorological_9deg_96x96;
     case 128: return wind_direction_meteorological_9deg_128x128;
     case 160: return wind_direction_meteorological_9deg_160x160;
-    case 196: return wind_direction_meteorological_9deg_196x196;
+    case 196: return wind_direction_meteorological_9deg_196x196.runs;
     default:
       return nullptr;
     }

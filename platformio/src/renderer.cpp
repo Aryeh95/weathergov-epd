@@ -626,6 +626,22 @@ static inline const GFXfont *font2For(const GFXfont *) {return nullptr;}
 #endif
 
 #include "icons/icons_2bit.h"
+// A 196 px twin as a bitmap, good until the next one; null without the
+// memory, and the 1-bit icon is drawn.
+static const uint8_t *unpackTwin196(const uint8_t *runs)
+{
+  constexpr size_t BYTES = 196 * 49;
+  static uint8_t *dots = nullptr;
+  static const uint8_t *held = nullptr;
+  if (!dots) dots = static_cast<uint8_t *>(malloc(BYTES));
+  if (dots && held != runs)
+  {
+    unpackIcon(dots, runs, BYTES, 49, 0);
+    held = runs;
+  }
+  return dots;
+}
+
 /* The 2-bit twin of a 1-bit icon (tools/icons2bit.py), or null. Every source
  * file has its own copy of the icon arrays, so a twin is found by a hash of
  * the 1-bit bytes (FNV-1a, as the tool computes it), and remembered by
@@ -637,9 +653,10 @@ static const uint8_t *icon2Twin(const uint8_t *mono, int16_t size)
   struct Seen { const uint8_t *mono; int16_t size; const uint8_t *twin; };
   static Seen seen[32] = {};
   static int next = 0;
+  // (the 196 px icons share one buffer, so there the address says nothing)
   for (const Seen &e : seen)
   {
-    if (e.mono == mono && e.size == size) return e.twin;
+    if (size != 196 && e.mono == mono && e.size == size) return e.twin;
   }
   uint32_t h = 0x811C9DC5u;
   const int n = ((size + 7) / 8) * size;
@@ -655,6 +672,10 @@ static const uint8_t *icon2Twin(const uint8_t *mono, int16_t size)
       twin = t.dots;
       break;
     }
+  }
+  if (size == 196)
+  {
+    return twin ? unpackTwin196(twin) : nullptr;
   }
   seen[next] = {mono, size, twin};
   next = (next + 1) % 32;

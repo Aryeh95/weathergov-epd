@@ -886,7 +886,7 @@ const uint8_t *getCurrentConditionsBitmap196(const owm_current_t &current,
   const bool moon = false;
   const bool cloudy = isCloudy(current.clouds);
   const bool windy = isWindy(current.wind_speed, current.wind_gust);
-  return getConditionsBitmap<196>(id, day, moon, cloudy, windy);
+  return PackedIcon196{getConditionsBitmap<196>(id, day, moon, cloudy, windy)};
 } // end getCurrentConditionsBitmap196
 
 /* The same icons at the 4.26in layout's sizes: the current conditions at
