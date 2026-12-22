@@ -207,7 +207,9 @@ bool setLocale(const char *code)
 static const bool s_started = (use(find(LOCALE_STR(LOCALE))), true);
 
 const char *localeCode() { return s_language->code; }
+#if LANGUAGES_ALL
 bool localeIsEnglish() { return !strncmp(localeCode(), "en_", 3); }
+#endif
 int localeCount() { return sizeof(LANGUAGES) / sizeof(LANGUAGES[0]); }
 const char *localeCodeAt(int i) { return LANGUAGES[i]->code; }
 const char *localeNameAt(int i) { return LANGUAGES[i]->name; }

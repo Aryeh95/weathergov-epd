@@ -45,7 +45,7 @@
 static bool dashboard800()
 {
 #if defined(GREYS_75) || defined(DISP_7C_E6) || defined(DISP_3C_B)
-  return LC_RTL || localeIsEnglish();
+  return localeIsEnglish() || LC_RTL;
 #else
   return false;
 #endif

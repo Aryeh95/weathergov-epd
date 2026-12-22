@@ -21,6 +21,7 @@
 #include <initializer_list>
 #include <Arduino.h>
 #include <aqi.h>
+#include "config.h"
 
 // a list of words, such as the terms an alert is recognised by
 typedef std::initializer_list<const char *> words_t;
@@ -34,7 +35,18 @@ typedef std::initializer_list<const char *> words_t;
 // starts with. False, changing nothing, if it is not compiled in.
 bool setLocale(const char *code);
 const char *localeCode();         // the one in use
+#if LANGUAGES_ALL
 bool localeIsEnglish();
+#else
+// A constant here, so that the compiler can leave out the layout the one
+// language never uses: its icons are 270 KB, more than a 4 MB board has.
+#define LOCALE_CODE_STR_(x) #x
+#define LOCALE_CODE_STR(x) LOCALE_CODE_STR_(x)
+constexpr bool localeIsEnglish()
+{
+  return LOCALE_CODE_STR(LOCALE)[0] == 'e' && LOCALE_CODE_STR(LOCALE)[1] == 'n';
+}
+#endif
 int localeCount();                // those compiled in, for the portal's list
 const char *localeCodeAt(int i);
 const char *localeNameAt(int i);

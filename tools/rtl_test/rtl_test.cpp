@@ -18,6 +18,7 @@
 #include "rtl.h"
 
 bool LC_RTL = true;
+int LC_FONT_ENCODING = LOCALE_FONT_ENCODING;
 
 static int failures = 0;
 
