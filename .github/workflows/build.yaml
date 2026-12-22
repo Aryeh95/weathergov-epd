@@ -67,6 +67,12 @@ jobs:
           g++ $CXXFLAGS -I../../platformio/include \
             release_version_test.cpp -o release_version_test
           ./release_version_test
+      - name: No location in the log
+        working-directory: tools/log_privacy_test
+        run: |
+          g++ $CXXFLAGS -I../../platformio/include \
+            log_privacy_test.cpp -o log_privacy_test
+          ./log_privacy_test
       - name: Local weather relay
         run: python3 -m unittest discover -s tools/relay -p "test_*.py" -v
 
