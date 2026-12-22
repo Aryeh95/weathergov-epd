@@ -2,7 +2,7 @@
 
 ## Supported downloads
 
-The allowlist in [release.mjs](release.mjs) defines the 16 images. The workflow
+The allowlist in [release.mjs](release.mjs) defines the 15 images. The workflow
 checks each binary's target, profile, public key, version and OTA slot size.
 An unsupported combination never falls back to a different display.
 An image can replace those of earlier releases (`also` in the allowlist): it
@@ -13,7 +13,7 @@ offered it.
 | --- | --- | --- |
 | XIAO EE04 and reTerminal E1001 | 7.5″ four grey only | English and Hebrew |
 | reTerminal E1002 | 7.3″ dashboard or tiles | English and Hebrew |
-| XIAO EE02 | 7.09″ colour, normal rotation | English and Hebrew |
+| XIAO EE02 | 7.09″ colour, normal rotation | English |
 | XIAO EE05 | 4.26″ standard or classic | English and Hebrew |
 | FireBeetle 2 ESP32-E | 7.5″ monochrome or black/white/red | English; finds a BME280, BME680 or SHT4x, or none, by itself |
 
