@@ -45,6 +45,17 @@ from the repository root. It uses the same browser dependencies and local
 fixtures as the portal tests. It checks all signatures and simulates the
 release host and device. It does not flash hardware.
 
+## The installer page
+
+`install/` is published as `/install/` on the Pages site: it writes a release
+to a new board over USB, with [ESP Web Tools](install/esp-web-tools/README.md).
+Besides the application each image has a `<profile>.boot.bin`, the bootloader
+and the partition table; `release.mjs` checks its chip and partitions, puts
+its hash in `manifest.json` and writes one install manifest for each image.
+The settings lie outside everything that is written, so they survive unless
+the board is erased. Releases made before the page have no boot files and are
+not offered there.
+
 ## Publish
 
 1. Check the rehearsal and test the intended firmware on hardware. Merge the

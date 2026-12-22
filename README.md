@@ -199,6 +199,8 @@ It keeps to the home page: a refresh takes about 28 seconds, too long for pages 
 
 ## Building and flashing
 
+**The easy way:** the [installer page](https://aryeh95.github.io/weathergov-epd/install/) puts a released version on a new board over USB, from Chrome, Edge or Firefox on a computer. Choose the board, connect it, install, and carry on with [the setup from your phone](#setup-from-your-phone). Nothing to compile. The rest of this section is for building it yourself.
+
 The firmware is built with [PlatformIO](https://platformio.org/): either the [VS Code extension](https://platformio.org/install/ide?install=vscode) or the command line (`pip install platformio`). Clone or download this repository and open the `platformio` folder.
 
 ### Build targets

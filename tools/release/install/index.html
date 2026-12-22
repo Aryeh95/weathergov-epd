@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Install the weather display</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f2f6f4; --panel: #fff; --ink: #183d39; --soft: #55706b;
+    --edge: #cfdcd8; --accent: #0f6b5c; --on: #fff; --note: #fff1cd; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #212d2d; --panel: #283635; --ink: #e2ece9;
+    --soft: #a9bdb8; --edge: #455754; --accent: #7be3cc; --on: #173330; --note: #4a4020; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 660px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  section { background: var(--panel); border: 1px solid var(--edge); border-radius: 14px;
+    padding: 18px; margin-top: 16px; }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; }
+  select, button.go { width: 100%; min-height: 46px; font: inherit; border-radius: 9px; padding: 8px 12px; }
+  select { border: 1px solid var(--soft); background: var(--bg); color: var(--ink); }
+  button.go { border: 0; background: var(--accent); color: var(--on); font-weight: 600; margin-top: 16px; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  p, ul, ol { margin: 8px 0; } ul, ol { padding-left: 22px; }
+  .lead, .small { color: var(--soft); } .small { font-size: 14px; }
+  .note { background: var(--note); border-radius: 9px; padding: 10px 12px; }
+  a { color: var(--accent); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Install the weather display</h1>
+  <p class="lead">For a board that has never run it. A display that already does is updated from
+    its own setup page, under Device tools.</p>
+
+  <section>
+    <h2>1. Choose your board</h2>
+    <p id="loading">Loading the list of releases…</p>
+    <div id="choices" hidden>
+      <label for="release">Version</label>
+      <select id="release"></select>
+      <p class="small" id="kind"></p>
+      <label for="board">Board</label>
+      <select id="board"></select>
+      <label for="panel">Panel</label>
+      <select id="panel"></select>
+      <p class="small">The installer can tell an ESP32 from an ESP32-S3, but not one of these boards
+        from another. Check the choice before installing.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Connect it and install</h2>
+    <ul>
+      <li>Use a USB cable that carries data, not only power, and switch the board on.</li>
+      <li>Choose its port in the list the browser shows. It may be called USB JTAG, USB Serial, CH340 or CP210x.
+        If it is not there, see <a href="#noport">No port in the list</a>.</li>
+      <li>When asked about erasing: <b>erase</b> a board that has run other firmware. Leave it unticked
+        to keep the settings of a display that already ran this one.</li>
+    </ul>
+    <p class="note">This replaces the firmware on the board, including what it came with. To go back,
+      use the maker's own installer.</p>
+    <p id="first">Choose the board and the panel above first.</p>
+    <p id="chosen"></p>
+    <esp-web-install-button id="install" hidden>
+      <button class="go" slot="activate">Connect and install</button>
+      <p class="note" slot="unsupported">This browser cannot reach a USB device. Open this page in
+        Chrome, Edge or Firefox on a computer.</p>
+      <p class="note" slot="not-allowed">Browsers allow this only on a secure (https) page.</p>
+    </esp-web-install-button>
+  </section>
+
+  <section>
+    <h2>3. Set it up</h2>
+    <ol>
+      <li>The board starts by itself, and the display shows the name and password of its own WiFi
+        network. If nothing has changed after a minute, press the board's reset button, or unplug it
+        and plug it in again. (More likely after using BOOT and RESET.)</li>
+      <li>Join that network with your phone.</li>
+      <li>The setup page opens by itself. If it does not, go to <b>http://192.168.4.1</b>.</li>
+      <li>Choose your WiFi, language and location, and save.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>If it does not work</h2>
+    <ul>
+      <li id="noport"><b>No port in the list:</b> press reset and look again; a board that is asleep has
+        no port. (On a display that already runs this firmware, opening its setup page with the button
+        wakes it too.) If there is still none, hold BOOT, press and release RESET, and let go of BOOT. That
+        works whatever is on the board, or if nothing is. Then try another cable or USB socket. A board
+        with a CH340 or CP210x chip may need its driver.</li>
+      <li><b>“Failed to initialize”:</b> use BOOT and RESET in the same way, and install again.</li>
+      <li><b>The display stays blank:</b> check the board and panel you chose, then install again.
+        A wrong choice can be put right the same way.</li>
+    </ul>
+  </section>
+  <p class="small">The installation runs in your browser and nothing about you or your board is sent anywhere.
+    It uses <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>.</p>
+</main>
+<script type="module" src="esp-web-tools/install-button.js"></script>
+<script type="module" src="install.js"></script>
+</body>
+</html>
