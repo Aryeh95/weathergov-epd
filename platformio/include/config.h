@@ -265,7 +265,8 @@
 #endif
 
 // UNITS
-// Define exactly one macro for each measurement type below.
+// What a device uses until its settings choose others (config.json "units",
+// the portal's Units). Define exactly one macro for each type below.
 
 // UNITS - TEMPERATURE
 //   Metric   : Celsius
@@ -333,7 +334,7 @@
 // Amounts are liquid-equivalent totals from two sources -- weather.gov's
 // gridpoint QPF for the ~3 days it reaches (today counts only what is still
 // ahead), then Open-Meteo's daily sum for the days beyond -- see precip.h.
-// Selecting an amount adds one ~230 KB weather.gov request per refresh.
+// An amount adds one ~230 KB weather.gov request per refresh.
 // #define UNITS_DAILY_PRECIP_POP
 // #define UNITS_DAILY_PRECIP_MILLIMETERS
 // #define UNITS_DAILY_PRECIP_CENTIMETERS
@@ -341,13 +342,6 @@
   // chosen on the command line, which leaves this file alone:
   //   PLATFORMIO_BUILD_FLAGS="-D UNITS_DAILY_PRECIP_MILLIMETERS" pio run
   #define UNITS_DAILY_PRECIP_INCHES
-#endif
-
-// Derived: the daily row shows amounts, so fetch them.
-#if !defined(UNITS_DAILY_PRECIP_POP)
-  #define DAILY_PRECIP_AMOUNTS 1
-#else
-  #define DAILY_PRECIP_AMOUNTS 0
 #endif
 
 // Hypertext Transfer Protocol (HTTP)

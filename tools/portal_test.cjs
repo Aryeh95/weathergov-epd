@@ -44,6 +44,7 @@ print(json.dumps(result))
     let exits = 0;
     // What the device last showed; nothing, at first.
     let weather = {};
+    let asked;
     const online = [];
     const testProfile = fixtures.ee04.profile;
     const sample = {size: 7, signature: 'A'.repeat(96)};
@@ -90,6 +91,7 @@ print(json.dumps(result))
         return route.fulfill({ body: fixtures[key].raw, contentType: 'application/json' });
       if (p === '/weather') {
         assert.equal(req.headers()['x-requested-with'], 'WeatherEPD');
+        asked = Object.fromEntries(url.searchParams);
         if (weather === null) return route.fulfill({ status: 500, body: 'failed' });
         return route.fulfill({ json: weather });
       }
@@ -377,6 +379,30 @@ print(json.dumps(result))
       has(await drawing('e1002'), 'High wind warning', 'sample');
       assert.match(await note(), /^Sample weather/);
     }
+    // Units: those of the build until some are saved. The device converts
+    // the preview's weather, so it is asked again for others.
+    weather = real.he;
+    await drawing('he');
+    assert.deepEqual(asked, fixtures.he.units);
+    weather = real.en;
+    await drawing('e1002');
+    assert.deepEqual(asked, fixtures.e1002.units);
+    weather = copy(real.en);
+    Object.assign(weather.now, { t: 6, unit: '°C' });
+    await page.selectOption('#u_temperature', 'celsius');
+    await page.waitForFunction(() => !el('save').hidden);
+    await page.waitForTimeout(100);
+    assert.deepEqual(asked, { ...fixtures.e1002.units, temperature: 'celsius' });
+    weather = real.en;
+    await page.click('#discard');
+    await page.waitForTimeout(100);
+    assert.equal(await page.inputValue('#u_temperature'), 'fahrenheit');
+    assert.deepEqual(asked, fixtures.e1002.units);
+    await page.selectOption('#u_wind', 'm/s');
+    posts = [];
+    await page.click('#save');
+    await page.waitForSelector('#status.ok');
+    assert.deepEqual(posts[0].units, { ...fixtures.e1002.units, wind: 'm/s' });
     weather = {};
     console.log('weather ok');
     key = 'ee04';

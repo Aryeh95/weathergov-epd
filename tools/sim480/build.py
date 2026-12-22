@@ -31,7 +31,7 @@ PIO = os.path.join(ROOT, "platformio")
 SOURCES = [os.path.join(PIO, "src", n) for n in
            ("renderer.cpp", "epd709_lut.cpp", "display_utils.cpp", "api_response.cpp", "rtl.cpp", "hebcal.cpp",
             "_strftime.cpp", "locale.cpp", "conversions.cpp", "sun.cpp",
-            "config.cpp", "precip.cpp", "settings.cpp", "renderer426.cpp")] + [os.path.join(HERE, "sim_main.cpp")]
+            "config.cpp", "units.cpp", "precip.cpp", "settings.cpp", "renderer426.cpp")] + [os.path.join(HERE, "sim_main.cpp")]
 C_SOURCES = [os.path.join(PIO, "lib", "pollutant-concentration-to-aqi", "aqi.c")]
 # --panel: which e-paper panel the page is drawn for. The defines mirror
 # the firmware's own environments: e6 is the reTerminal E1002 (Spectra 6),

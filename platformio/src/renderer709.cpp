@@ -49,6 +49,7 @@
 #include "display_utils.h"
 #include "history.h"
 #include "renderer.h"
+#include "units.h"
 #include "smooth.h"
 #include "outlook.h"
 #include "sun.h"
@@ -867,23 +868,11 @@ static Kind kindOf(int id, int clouds, bool day, float pop, bool byChance)
 
 static int toUnits(float kelvin)
 {
-#if defined(UNITS_TEMP_KELVIN)
-  return static_cast<int>(lroundf(kelvin));
-#elif defined(UNITS_TEMP_CELSIUS)
-  return static_cast<int>(lroundf(kelvin_to_celsius(kelvin)));
-#else
-  return static_cast<int>(lroundf(kelvin_to_fahrenheit(kelvin)));
-#endif
+  return static_cast<int>(lroundf(tempInUnit(kelvin)));
 }
 static float toUnitsF(float kelvin)
 {
-#if defined(UNITS_TEMP_KELVIN)
-  return kelvin;
-#elif defined(UNITS_TEMP_CELSIUS)
-  return kelvin_to_celsius(kelvin);
-#else
-  return kelvin_to_fahrenheit(kelvin);
-#endif
+  return tempInUnit(kelvin);
 }
 static String tempText(float kelvin)
 {
@@ -1345,29 +1334,7 @@ static void drawCell(int i, const Cell &c)
 
 static String windSpeedText(const owm_current_t &current)
 {
-#if defined(UNITS_SPEED_METERSPERSECOND)
-  return String(static_cast<int>(lroundf(current.wind_speed)))
-       + " " + TXT_UNITS_SPEED_METERSPERSECOND;
-#elif defined(UNITS_SPEED_FEETPERSECOND)
-  return String(static_cast<int>(lroundf(
-           meterspersecond_to_feetpersecond(current.wind_speed))))
-       + " " + TXT_UNITS_SPEED_FEETPERSECOND;
-#elif defined(UNITS_SPEED_KILOMETERSPERHOUR)
-  return String(static_cast<int>(lroundf(
-           meterspersecond_to_kilometersperhour(current.wind_speed))))
-       + " " + TXT_UNITS_SPEED_KILOMETERSPERHOUR;
-#elif defined(UNITS_SPEED_MILESPERHOUR)
-  return String(static_cast<int>(lroundf(
-           meterspersecond_to_milesperhour(current.wind_speed))))
-       + " " + TXT_UNITS_SPEED_MILESPERHOUR;
-#elif defined(UNITS_SPEED_KNOTS)
-  return String(static_cast<int>(lroundf(
-           meterspersecond_to_knots(current.wind_speed))))
-       + " " + TXT_UNITS_SPEED_KNOTS;
-#else
-  return String(meterspersecond_to_beaufort(current.wind_speed))
-       + " " + TXT_UNITS_SPEED_BEAUFORT;
-#endif
+  return speedText(current.wind_speed);
 }
 
 static String windDirText(const owm_current_t &current)
@@ -1393,33 +1360,11 @@ static String pressureText(const owm_current_t &current)
   {
     return "--";
   }
-  const float hpa = current.pressure;
-#if defined(UNITS_PRES_HECTOPASCALS)
-  return String(current.pressure) + " " + TXT_UNITS_PRES_HECTOPASCALS;
-#elif defined(UNITS_PRES_PASCALS)
-  return String(static_cast<int>(lroundf(hectopascals_to_pascals(hpa))))
-       + " " + TXT_UNITS_PRES_PASCALS;
-#elif defined(UNITS_PRES_MILLIMETERSOFMERCURY)
-  return String(static_cast<int>(lroundf(
-           hectopascals_to_millimetersofmercury(hpa))))
-       + " " + TXT_UNITS_PRES_MILLIMETERSOFMERCURY;
-#elif defined(UNITS_PRES_INCHESOFMERCURY)
-  return String(hectopascals_to_inchesofmercury(hpa), 2)
-       + " " + TXT_UNITS_PRES_INCHESOFMERCURY;
-#elif defined(UNITS_PRES_MILLIBARS)
-  return String(static_cast<int>(lroundf(hectopascals_to_millibars(hpa))))
-       + " " + TXT_UNITS_PRES_MILLIBARS;
-#elif defined(UNITS_PRES_ATMOSPHERES)
-  return String(hectopascals_to_atmospheres(hpa), 3)
-       + " " + TXT_UNITS_PRES_ATMOSPHERES;
-#elif defined(UNITS_PRES_GRAMSPERSQUARECENTIMETER)
-  return String(static_cast<int>(lroundf(
-           hectopascals_to_gramspersquarecentimeter(hpa))))
-       + " " + TXT_UNITS_PRES_GRAMSPERSQUARECENTIMETER;
-#else
-  return String(hectopascals_to_poundspersquareinch(hpa), 2)
-       + " " + TXT_UNITS_PRES_POUNDSPERSQUAREINCH;
-#endif
+  const int decimals = (UNIT_PRESSURE == PRES_INHG || UNIT_PRESSURE == PRES_PSI) ? 2
+                     : (UNIT_PRESSURE == PRES_ATM) ? 3 : 0;
+  const float v = pressureInUnit(current.pressure);
+  return (decimals ? String(v, decimals) : String(static_cast<int>(lroundf(v))))
+       + " " + pressureUnitText();
 }
 
 static String visibilityText(const owm_current_t &current)
@@ -1428,15 +1373,9 @@ static String visibilityText(const owm_current_t &current)
   {
     return "--";
   }
-#if defined(UNITS_DIST_KILOMETERS)
-  const float vis = meters_to_kilometers(current.visibility);
-  const float far = 10;
-  const char *unit = TXT_UNITS_DIST_KILOMETERS;
-#else
-  const float vis = meters_to_miles(current.visibility);
-  const float far = 6;
-  const char *unit = TXT_UNITS_DIST_MILES;
-#endif
+  const float vis = distanceInUnit(current.visibility);
+  const float far = distanceFar();
+  const char *unit = distanceUnitText();
   String s = (vis < 1.95f) ? String(vis, 1)
                            : String(static_cast<int>(lroundf(vis)));
   if (vis >= far)
@@ -2118,13 +2057,7 @@ void drawCurrentConditions(const owm_current_t &current,
   else
   {
     cells[CK_INDOOR].label = TXT709_INDOOR;
-#if defined(UNITS_TEMP_KELVIN)
-    const float in = celsius_to_kelvin(inTemp);
-#elif defined(UNITS_TEMP_CELSIUS)
-    const float in = inTemp;
-#else
-    const float in = celsius_to_fahrenheit(inTemp);
-#endif
+    const float in = tempInUnit(celsius_to_kelvin(inTemp));
     cells[CK_INDOOR].value = (std::isnan(inTemp) ? String("--")
                   : String(static_cast<int>(lroundf(in))) + "\xB0")
                + " \xB7 "
@@ -2259,25 +2192,15 @@ static int tellingId(const owm_daily_t &day)
 static String amountText(const owm_daily_t &day)
 {
   const float mm = day.snow + day.rain;
-  if (std::isnan(mm) || mm <= 0.0f)
+  if (std::isnan(mm) || mm <= 0.0f || !dailyAmounts())
   {
     return "";
   }
-#if defined(UNITS_DAILY_PRECIP_MILLIMETERS)
-  const float v = roundf(mm);
-  return ((v <= 0) ? String("<1") : String(static_cast<int>(v)))
-       + " " + TXT_UNITS_PRECIP_MILLIMETERS;
-#elif defined(UNITS_DAILY_PRECIP_CENTIMETERS)
-  const float v = roundf(millimeters_to_centimeters(mm) * 10) / 10.0f;
-  return ((v <= 0) ? String("<0.1") : String(v, 1))
-       + " " + TXT_UNITS_PRECIP_CENTIMETERS;
-#elif defined(UNITS_DAILY_PRECIP_INCHES)
-  const float v = roundf(millimeters_to_inches(mm) * 10) / 10.0f;
-  return ((v <= 0) ? String("<0.1") : String(v, 1))
-       + " " + TXT_UNITS_PRECIP_INCHES;
-#else
-  return "";
-#endif
+  const bool tenths = precipDecimals() > 0;
+  const float v = tenths ? roundf(precipInUnit(mm) * 10) / 10.0f : roundf(mm);
+  return ((v <= 0) ? String(tenths ? "<0.1" : "<1")
+           : tenths ? String(v, 1) : String(static_cast<int>(v)))
+       + " " + precipUnitText();
 }
 
 void drawForecast(const owm_daily_t *daily, tm timeInfo)
@@ -2459,70 +2382,18 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
  * Lower-left: 24-hour editorial matrix
  * ====================================================================== */
 
-static float speedOf(float ms)
+// The hours' amounts: finer than the days'. Inches have the mark, not "in".
+static bool hourlyInches() { return strcmp(precipUnitText(), TXT_UNITS_PRECIP_INCHES) == 0; }
+static float amountMin()
 {
-#if defined(UNITS_SPEED_METERSPERSECOND)
-  return ms;
-#elif defined(UNITS_SPEED_FEETPERSECOND)
-  return meterspersecond_to_feetpersecond(ms);
-#elif defined(UNITS_SPEED_KILOMETERSPERHOUR)
-  return meterspersecond_to_kilometersperhour(ms);
-#elif defined(UNITS_SPEED_MILESPERHOUR)
-  return meterspersecond_to_milesperhour(ms);
-#elif defined(UNITS_SPEED_KNOTS)
-  return meterspersecond_to_knots(ms);
-#else
-  return meterspersecond_to_beaufort(ms);
-#endif
+  return hourlyInches() ? 0.004f : precipDecimals() ? 0.01f : 0.1f;
 }
-
-static String speedUnit()
-{
-#if defined(UNITS_SPEED_METERSPERSECOND)
-  return TXT_UNITS_SPEED_METERSPERSECOND;
-#elif defined(UNITS_SPEED_FEETPERSECOND)
-  return TXT_UNITS_SPEED_FEETPERSECOND;
-#elif defined(UNITS_SPEED_KILOMETERSPERHOUR)
-  return TXT_UNITS_SPEED_KILOMETERSPERHOUR;
-#elif defined(UNITS_SPEED_MILESPERHOUR)
-  return TXT_UNITS_SPEED_MILESPERHOUR;
-#elif defined(UNITS_SPEED_KNOTS)
-  return TXT_UNITS_SPEED_KNOTS;
-#else
-  return TXT_UNITS_SPEED_BEAUFORT;
-#endif
-}
-
-#if defined(UNITS_DAILY_PRECIP_INCHES) \
-    || (defined(UNITS_DAILY_PRECIP_POP) && defined(UNITS_TEMP_FAHRENHEIT))
-static float amountOf(float mm) { return millimeters_to_inches(mm); }
-static const int AMOUNT_DECIMALS = 2;
-static const float AMOUNT_MIN = 0.004f;
 static String formatHourlyAmount(float v)
 {
-  String s = String(v, AMOUNT_DECIMALS);
-  if (s.startsWith("0.")) s = s.substring(1);
-  return s + "\"";
+  String s = String(v, hourlyInches() ? 2 : precipDecimals());
+  if (precipDecimals() && s.startsWith("0.")) s = s.substring(1);
+  return hourlyInches() ? s + "\"" : s + " " + precipUnitText();
 }
-#elif defined(UNITS_DAILY_PRECIP_CENTIMETERS)
-static float amountOf(float mm) { return millimeters_to_centimeters(mm); }
-static const int AMOUNT_DECIMALS = 1;
-static const float AMOUNT_MIN = 0.01f;
-static String formatHourlyAmount(float v)
-{
-  String s = String(v, AMOUNT_DECIMALS);
-  if (s.startsWith("0.")) s = s.substring(1);
-  return s + " " + TXT_UNITS_PRECIP_CENTIMETERS;
-}
-#else
-static float amountOf(float mm) { return mm; }
-static const int AMOUNT_DECIMALS = 0;
-static const float AMOUNT_MIN = 0.1f;
-static String formatHourlyAmount(float v)
-{
-  return String(v, AMOUNT_DECIMALS) + " " + TXT_UNITS_PRECIP_MILLIMETERS;
-}
-#endif
 
 struct MatrixFrame
 {
@@ -2539,12 +2410,10 @@ struct MatrixFrame
 // Pick the finest clean degree interval fitting 2..5 Y-axis steps across spanPx
 static int niceTempAxis(float tLo, float tHi, float spanPx, int &axisLo, int &axisHi)
 {
-#if !defined(UNITS_TEMP_CELSIUS) && !defined(UNITS_TEMP_KELVIN)
-  static const int kSteps[] = {2, 5, 10, 15, 20};
-#else
-  static const int kSteps[] = {1, 2, 5, 10};
-#endif
-  const int nSteps = static_cast<int>(sizeof(kSteps) / sizeof(kSteps[0]));
+  static const int FINE[] = {1, 2, 5, 10}, COARSE[] = {2, 5, 10, 15, 20};
+  const bool coarse = UNIT_TEMP == TEMP_FAHRENHEIT;
+  const int *kSteps = coarse ? COARSE : FINE;
+  const int nSteps = coarse ? 5 : 4;
   for (int i = 0; i < nSteps; ++i)
   {
     const int s = kSteps[i];
@@ -2602,8 +2471,8 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
   }
   else if (o.gust >= 0)
   {
-    msg = String("Gusts ") + String(static_cast<int>(lroundf(speedOf(hourly[o.gust].wind_gust))))
-        + speedUnit() + " " + clockShort(hourly[o.gust].dt);
+    msg = String("Gusts ") + String(static_cast<int>(lroundf(speedInUnit(hourly[o.gust].wind_gust))))
+        + speedUnitText() + " " + clockShort(hourly[o.gust].dt);
   }
   else if (o.change >= 0)
   {
@@ -2776,8 +2645,8 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
   drawText(xStart - 10, yRainLbl,   "Rain %",   F_SANS_22, K, RM);
   drawText(xStart - 10, yAmt,       "Amount",   F_SANS_22, K, RA);
   drawText(xStart - 10, yWindArr,   "Wind dir", F_SANS_22, K, RM);
-  drawText(xStart - 10, yWindSpd,   String("Wind ")+speedUnit(),    F_SANS_22, K, RA);
-  drawText(xStart - 10, yWindGst,   String("Gust ")+speedUnit(),    F_SANS_22, K, RA);
+  drawText(xStart - 10, yWindSpd,   String("Wind ")+speedUnitText(),    F_SANS_22, K, RA);
+  drawText(xStart - 10, yWindGst,   String("Gust ")+speedUnitText(),    F_SANS_22, K, RA);
 
   // Secondary curve (Dew point or Feels like when cm != 2) then primary Temp curve
   for (int pass = 0; pass < 2; ++pass)
@@ -2850,8 +2719,8 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
     }
 
     const int pct = static_cast<int>(lroundf(hourly[idx].pop * 100.0f / 5.0f)) * 5;
-    const float amt = std::isnan(hourly[idx].precip) ? 0.0f : amountOf(hourly[idx].precip);
-    const String amtStr = (amt > AMOUNT_MIN) ? formatHourlyAmount(amt) : String();
+    const float amt = std::isnan(hourly[idx].precip) ? 0.0f : precipInUnit(hourly[idx].precip);
+    const String amtStr = (amt > amountMin()) ? formatHourlyAmount(amt) : String();
 
     const int ph = 30, rad = 9;
     if (pct >= 50)
@@ -2873,9 +2742,9 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
       drawText(cx, yAmt, amtStr, F_SANS_22, dewInk(), MA);
     }
 
-    const int sp = static_cast<int>(lroundf(speedOf(hourly[idx].wind_speed)));
+    const int sp = static_cast<int>(lroundf(speedInUnit(hourly[idx].wind_speed)));
     const bool hasGust = !std::isnan(hourly[idx].wind_gust) && hourly[idx].wind_gust > 0.01f;
-    const int gs = hasGust ? static_cast<int>(lroundf(speedOf(hourly[idx].wind_gust))) : 0;
+    const int gs = hasGust ? static_cast<int>(lroundf(speedInUnit(hourly[idx].wind_gust))) : 0;
     const bool highGust = hasGust
         && lroundf(meterspersecond_to_milesperhour(hourly[idx].wind_gust)) >= 30;
     const uint16_t gustInk = highGust ? (DARK_MODE ? tempInk() : R) : K;

@@ -25,6 +25,7 @@
 #include "_locale.h"
 #include "_strftime.h"
 #include "renderer.h"
+#include "units.h"
 #include "history.h"
 #include "api_response.h"
 #include "config.h"
@@ -2034,34 +2035,8 @@ void drawCurrentWind(const owm_current_t &current)
                              getWindBitmap24(current.wind_deg),
                              24, 24, DM_FG);
 #endif
-#ifdef UNITS_SPEED_METERSPERSECOND
-  dataStr = String(static_cast<int>(std::round(current.wind_speed)));
-  unitStr = String(" ") + TXT_UNITS_SPEED_METERSPERSECOND;
-#endif
-#ifdef UNITS_SPEED_FEETPERSECOND
-  dataStr = String(static_cast<int>(std::round(
-                   meterspersecond_to_feetpersecond(current.wind_speed) )));
-  unitStr = String(" ") + TXT_UNITS_SPEED_FEETPERSECOND;
-#endif
-#ifdef UNITS_SPEED_KILOMETERSPERHOUR
-  dataStr = String(static_cast<int>(std::round(
-                   meterspersecond_to_kilometersperhour(current.wind_speed) )));
-  unitStr = String(" ") + TXT_UNITS_SPEED_KILOMETERSPERHOUR;
-#endif
-#ifdef UNITS_SPEED_MILESPERHOUR
-  dataStr = String(static_cast<int>(std::round(
-                   meterspersecond_to_milesperhour(current.wind_speed) )));
-  unitStr = String(" ") + TXT_UNITS_SPEED_MILESPERHOUR;
-#endif
-#ifdef UNITS_SPEED_KNOTS
-  dataStr = String(static_cast<int>(std::round(
-                   meterspersecond_to_knots(current.wind_speed) )));
-  unitStr = String(" ") + TXT_UNITS_SPEED_KNOTS;
-#endif
-#ifdef UNITS_SPEED_BEAUFORT
-  dataStr = String(meterspersecond_to_beaufort(current.wind_speed));
-  unitStr = String(" ") + TXT_UNITS_SPEED_BEAUFORT;
-#endif
+  dataStr = String(static_cast<int>(std::round(speedInUnit(current.wind_speed))));
+  unitStr = String(" ") + speedUnitText();
 
 #ifdef WIND_INDICATOR_ARROW
   drawValueUnit((48 + 24) + (162 * PosX), wgtValueY(PosY), dataStr, unitStr,
@@ -2358,24 +2333,16 @@ void drawCurrentInTemp(float inTemp, int trend)
   display.setFont(&FONT_12pt8b);
   if (!std::isnan(inTemp))
   {
-#ifdef UNITS_TEMP_KELVIN
-    dataStr = String(std::round(celsius_to_kelvin(inTemp) * 10) / 10.0f, 1);
-#endif
-#ifdef UNITS_TEMP_CELSIUS
-    dataStr = String(std::round(inTemp * 10) / 10.0f, 1);
-#endif
-#ifdef UNITS_TEMP_FAHRENHEIT
-    dataStr = String(static_cast<int>(
-              std::round(celsius_to_fahrenheit(inTemp))));
-#endif
+    const float shown = tempInUnit(celsius_to_kelvin(inTemp));
+    dataStr = (UNIT_TEMP == TEMP_FAHRENHEIT)
+            ? String(static_cast<int>(std::round(shown)))
+            : String(std::round(shown * 10) / 10.0f, 1);
   }
   else
   {
     dataStr = "--";
   }
-#if defined(UNITS_TEMP_CELSIUS) || defined(UNITS_TEMP_FAHRENHEIT)
-  dataStr += "\260";
-#endif
+  dataStr += tempDegree();
   drawString(48 + (162 * PosX), wgtValueY(PosY), dataStr, LEFT);
   drawTrendArrow(display.getCursorX(), wgtValueY(PosY), trend);
   return;
@@ -2441,49 +2408,14 @@ void drawCurrentPressure(const owm_current_t &current, int trend)
   }
 
   // pressure
-#ifdef UNITS_PRES_HECTOPASCALS
-  dataStr = String(current.pressure);
-  unitStr = String(" ") + TXT_UNITS_PRES_HECTOPASCALS;
-#endif
-#ifdef UNITS_PRES_PASCALS
-  dataStr = String(static_cast<int>(std::round(
-                   hectopascals_to_pascals(current.pressure) )));
-  unitStr = String(" ") + TXT_UNITS_PRES_PASCALS;
-#endif
-#ifdef UNITS_PRES_MILLIMETERSOFMERCURY
-  dataStr = String(static_cast<int>(std::round(
-                   hectopascals_to_millimetersofmercury(current.pressure) )));
-  unitStr = String(" ") + TXT_UNITS_PRES_MILLIMETERSOFMERCURY;
-#endif
-#ifdef UNITS_PRES_INCHESOFMERCURY
-  dataStr = String(std::round(1e1f *
-                   hectopascals_to_inchesofmercury(current.pressure)
-                   ) / 1e1f, 1);
-  unitStr = String(" ") + TXT_UNITS_PRES_INCHESOFMERCURY;
-#endif
-#ifdef UNITS_PRES_MILLIBARS
-  dataStr = String(static_cast<int>(std::round(
-                   hectopascals_to_millibars(current.pressure) )));
-  unitStr = String(" ") + TXT_UNITS_PRES_MILLIBARS;
-#endif
-#ifdef UNITS_PRES_ATMOSPHERES
-  dataStr = String(std::round(1e3f *
-                   hectopascals_to_atmospheres(current.pressure) )
-                   / 1e3f, 3);
-  unitStr = String(" ") + TXT_UNITS_PRES_ATMOSPHERES;
-#endif
-#ifdef UNITS_PRES_GRAMSPERSQUARECENTIMETER
-  dataStr = String(static_cast<int>(std::round(
-                   hectopascals_to_gramspersquarecentimeter(current.pressure)
-                   )));
-  unitStr = String(" ") + TXT_UNITS_PRES_GRAMSPERSQUARECENTIMETER;
-#endif
-#ifdef UNITS_PRES_POUNDSPERSQUAREINCH
-  dataStr = String(std::round(1e2f *
-                   hectopascals_to_poundspersquareinch(current.pressure)
-                   ) / 1e2f, 2);
-  unitStr = String(" ") + TXT_UNITS_PRES_POUNDSPERSQUAREINCH;
-#endif
+  const int decimals = (UNIT_PRESSURE == PRES_INHG) ? 1
+                     : (UNIT_PRESSURE == PRES_PSI)  ? 2
+                     : (UNIT_PRESSURE == PRES_ATM)  ? 3 : 0;
+  const float scale = std::pow(10.0f, decimals);
+  const float shown = std::round(scale * pressureInUnit(current.pressure)) / scale;
+  dataStr = decimals ? String(shown, decimals)
+                     : String(static_cast<int>(shown));
+  unitStr = String(" ") + pressureUnitText();
   display.setFont(&FONT_12pt8b);
   drawString(48 + (162 * PosX), wgtValueY(PosY), dataStr, LEFT);
   display.setFont(&FONT_8pt8b);
@@ -2524,14 +2456,8 @@ void drawCurrentVisibility(const owm_current_t &current)
 
   // visibility
   display.setFont(&FONT_12pt8b);
-#ifdef UNITS_DIST_KILOMETERS
-  float vis = meters_to_kilometers(current.visibility);
-  unitStr = String(" ") + TXT_UNITS_DIST_KILOMETERS;
-#endif
-#ifdef UNITS_DIST_MILES
-  float vis = meters_to_miles(current.visibility);
-  unitStr = String(" ") + TXT_UNITS_DIST_MILES;
-#endif
+  const float vis = distanceInUnit(current.visibility);
+  unitStr = String(" ") + distanceUnitText();
   // if visibility is less than 1.95, round to 1 decimal place
   // else round to int
   if (vis < 1.95)
@@ -2542,14 +2468,8 @@ void drawCurrentVisibility(const owm_current_t &current)
   {
     dataStr = String(static_cast<int>(std::round(vis)));
   }
-#ifdef UNITS_DIST_KILOMETERS
-  if (vis >= 10)
+  if (vis >= distanceFar())
   {
-#endif
-#ifdef UNITS_DIST_MILES
-  if (vis >= 6)
-  {
-#endif
     dataStr = String(TXT_MORE_THAN) + dataStr;
   }
   drawValueUnit(48 + (162 * PosX), wgtValueY(PosY), dataStr, unitStr,
@@ -2784,24 +2704,16 @@ void drawCurrentDewpoint(const owm_current_t &current)
   display.setFont(&FONT_12pt8b);
   if (!std::isnan(current.dew_point))
   {
-#ifdef UNITS_TEMP_KELVIN
-  dataStr = String(std::round(current.dew_point * 10) / 10.0f, 1);
-#endif
-#ifdef UNITS_TEMP_CELSIUS
-  dataStr = String(std::round(kelvin_to_celsius(current.dew_point) * 10) / 10.0f, 1);
-#endif
-#ifdef UNITS_TEMP_FAHRENHEIT
-  dataStr = String(static_cast<int>(
-            std::round(kelvin_to_fahrenheit(current.dew_point))));
-#endif
+    const float shown = tempInUnit(current.dew_point);
+    dataStr = (UNIT_TEMP == TEMP_FAHRENHEIT)
+            ? String(static_cast<int>(std::round(shown)))
+            : String(std::round(shown * 10) / 10.0f, 1);
   }
   else
   {
     dataStr = "--";
   }
-#if defined(UNITS_TEMP_CELSIUS) || defined(UNITS_TEMP_FAHRENHEIT)
-  dataStr += "\260";
-#endif
+  dataStr += tempDegree();
   drawString(48 + (162 * PosX), wgtValueY(PosY), dataStr, LEFT);
   return;
 }
@@ -2841,9 +2753,7 @@ static String deg75(float kelvin)
     return "--";
   }
   String s = String(static_cast<int>(std::lround(kelvin_to_graph_units(kelvin))));
-#if defined(UNITS_TEMP_CELSIUS) || defined(UNITS_TEMP_FAHRENHEIT)
-  s += "\260";
-#endif
+  s += tempDegree();
   return s;
 }
 
@@ -3082,20 +2992,8 @@ void drawCurrentConditions(const owm_current_t &current,
   const int16_t tempDy = dashboard800() ? (expanded ? -10 : 3) : (alertRibbon75() ? 10 : 0);
 
   // current temp
-#ifdef UNITS_TEMP_KELVIN
-  dataStr = String(static_cast<int>(std::round(current.temp)));
-  unitStr = TXT_UNITS_TEMP_KELVIN;
-#endif
-#ifdef UNITS_TEMP_CELSIUS
-  dataStr = String(static_cast<int>(
-            std::round(kelvin_to_celsius(current.temp))));
-  unitStr = TXT_UNITS_TEMP_CELSIUS;
-#endif
-#ifdef UNITS_TEMP_FAHRENHEIT
-  dataStr = String(static_cast<int>(
-            std::round(kelvin_to_fahrenheit(current.temp))));
-  unitStr = TXT_UNITS_TEMP_FAHRENHEIT;
-#endif
+  dataStr = String(static_cast<int>(std::round(tempInUnit(current.temp))));
+  unitStr = tempUnitText();
   // FONT_**_temperature fonts only have the character set used for displaying
   // temperature (0123456789.-\260)
   display.setFont(&FONT_48pt8b_temperature);
@@ -3110,22 +3008,10 @@ void drawCurrentConditions(const owm_current_t &current,
              G75_SUB_INK);
 
   // current feels like
-#ifdef UNITS_TEMP_KELVIN
-  dataStr = String(TXT_FEELS_LIKE) + ' '
-            + String(static_cast<int>(std::round(current.feels_like)));
-#endif
-#ifdef UNITS_TEMP_CELSIUS
   dataStr = String(TXT_FEELS_LIKE) + ' '
             + String(static_cast<int>(std::round(
-                     kelvin_to_celsius(current.feels_like))))
-            + '\260';
-#endif
-#ifdef UNITS_TEMP_FAHRENHEIT
-  dataStr = String(TXT_FEELS_LIKE) + ' '
-            + String(static_cast<int>(std::round(
-                     kelvin_to_fahrenheit(current.feels_like))))
-            + '\260';
-#endif
+                     tempInUnit(current.feels_like))))
+            + tempDegree();
   display.setFont(&FONT_12pt8b);
   if (expanded && getStringWidth(dataStr) < 150)
     display.setFont(&FONT_14pt8b);
@@ -3343,26 +3229,10 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
 #else
     drawString(cx, 98 + 69 / 2 + 38 - 6 + 12 + fcDy, "|", CENTER);
 #endif
-#ifdef UNITS_TEMP_KELVIN
-    hiStr = String(static_cast<int>(std::round(daily[i].temp.max)));
-    loStr = String(static_cast<int>(std::round(daily[i].temp.min)));
-#endif
-#ifdef UNITS_TEMP_CELSIUS
-    hiStr = String(static_cast<int>(
-                std::round(kelvin_to_celsius(daily[i].temp.max)))) +
-            "\260";
-    loStr = String(static_cast<int>(
-                std::round(kelvin_to_celsius(daily[i].temp.min)))) +
-            "\260";
-#endif
-#ifdef UNITS_TEMP_FAHRENHEIT
-    hiStr = String(static_cast<int>(
-                std::round(kelvin_to_fahrenheit(daily[i].temp.max)))) +
-            "\260";
-    loStr = String(static_cast<int>(
-                std::round(kelvin_to_fahrenheit(daily[i].temp.min)))) +
-            "\260";
-#endif
+    hiStr = String(static_cast<int>(std::round(tempInUnit(daily[i].temp.max))))
+            + tempDegree();
+    loStr = String(static_cast<int>(std::round(tempInUnit(daily[i].temp.min))))
+            + tempDegree();
     // In dark mode the hi/lo inks (brick red, navy) are dim on black, so
     // the digits are overstruck 1px right for a fake-bold weight.
     for (int pass = 0; pass <= (DARK_MODE ? 1 : 0); ++pass)
@@ -3386,38 +3256,33 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     float dailyPrecip;
     bool  showPrecip = true;
     bool  trace = false; // an amount above zero that rounds to zero
-#if defined(UNITS_DAILY_PRECIP_POP)
-    dailyPrecip = daily[i].pop * 100;
-    dataStr = String(static_cast<int>(dailyPrecip));
-    unitStr = "%";
-#else
-    // Liquid-equivalent amount, NaN when neither source covered the day
-    // (precip.h) -- then nothing is drawn rather than "nan".
-    //
-    // A TRACE -- rain is forecast and the source expects some, but less than
-    // the display's 0.1 in / 0.1 cm / 1 mm step -- is written as "<0.1 in"
-    // rather than "0.0 in", and is never hidden by smart mode: a rain icon
-    // over a blank would otherwise read as a gap where the data says
-    // "a little". A true zero still shows nothing in smart mode.
-    const float rawMm = daily[i].snow + daily[i].rain;
-    showPrecip = !std::isnan(rawMm);
-#if defined(UNITS_DAILY_PRECIP_MILLIMETERS)
-    dailyPrecip = std::round(rawMm);
-    trace = (rawMm > 0.0f && dailyPrecip <= 0.0f);
-    dataStr = trace ? String("<1") : String(static_cast<int>(dailyPrecip));
-    unitStr = String(" ") + TXT_UNITS_PRECIP_MILLIMETERS;
-#elif defined(UNITS_DAILY_PRECIP_CENTIMETERS)
-    dailyPrecip = std::round(millimeters_to_centimeters(rawMm) * 10) / 10.0f;
-    trace = (rawMm > 0.0f && dailyPrecip <= 0.0f);
-    dataStr = trace ? String("<0.1") : String(dailyPrecip, 1);
-    unitStr = String(" ") + TXT_UNITS_PRECIP_CENTIMETERS;
-#elif defined(UNITS_DAILY_PRECIP_INCHES)
-    dailyPrecip = std::round(millimeters_to_inches(rawMm) * 10) / 10.0f;
-    trace = (rawMm > 0.0f && dailyPrecip <= 0.0f);
-    dataStr = trace ? String("<0.1") : String(dailyPrecip, 1);
-    unitStr = String(" ") + TXT_UNITS_PRECIP_INCHES;
-#endif
-#endif
+    if (!dailyAmounts())
+    {
+      dailyPrecip = daily[i].pop * 100;
+      dataStr = String(static_cast<int>(dailyPrecip));
+      unitStr = "%";
+    }
+    else
+    {
+      // Liquid-equivalent amount, NaN when neither source covered the day
+      // (precip.h) -- then nothing is drawn rather than "nan".
+      //
+      // A TRACE -- rain is forecast and the source expects some, but less
+      // than the display's 0.1 in / 0.1 cm / 1 mm step -- is written as
+      // "<0.1 in" rather than "0.0 in", and is never hidden by smart mode: a
+      // rain icon over a blank would otherwise read as a gap where the data
+      // says "a little". A true zero still shows nothing in smart mode.
+      const float rawMm = daily[i].snow + daily[i].rain;
+      const bool tenths = precipDecimals() > 0;
+      showPrecip = !std::isnan(rawMm);
+      dailyPrecip = tenths ? std::round(precipInUnit(rawMm) * 10) / 10.0f
+                           : std::round(rawMm);
+      trace = (rawMm > 0.0f && dailyPrecip <= 0.0f);
+      dataStr = trace ? String(tenths ? "<0.1" : "<1")
+              : tenths ? String(dailyPrecip, 1)
+                       : String(static_cast<int>(dailyPrecip));
+      unitStr = String(" ") + precipUnitText();
+    }
 #if (DISPLAY_DAILY_PRECIP == 2) // smart: a dry day shows nothing
     showPrecip = showPrecip && (dailyPrecip > 0.0f || trace);
 #endif
@@ -4387,15 +4252,7 @@ static void drawRunAA75(const float *px, const float *py, int m, float halfW,
  */
 static float kelvin_to_graph_units(float kelvin)
 {
-#ifdef UNITS_TEMP_KELVIN
-  return kelvin;
-#endif
-#ifdef UNITS_TEMP_CELSIUS
-  return kelvin_to_celsius(kelvin);
-#endif
-#ifdef UNITS_TEMP_FAHRENHEIT
-  return kelvin_to_fahrenheit(kelvin);
-#endif
+  return tempInUnit(kelvin);
 }
 
 /* Convert temperature in kelvin to the display y coordinate to be plotted.
@@ -4403,18 +4260,8 @@ static float kelvin_to_graph_units(float kelvin)
 int kelvin_to_plot_y(float kelvin, int tempBoundMin, float yPxPerUnit,
                      int yBoundMin)
 {
-#ifdef UNITS_TEMP_KELVIN
   return static_cast<int>(std::round(
-    yBoundMin - (yPxPerUnit * (kelvin - tempBoundMin)) ));
-#endif
-#ifdef UNITS_TEMP_CELSIUS
-  return static_cast<int>(std::round(
-    yBoundMin - (yPxPerUnit * (kelvin_to_celsius(kelvin) - tempBoundMin)) ));
-#endif
-#ifdef UNITS_TEMP_FAHRENHEIT
-  return static_cast<int>(std::round(
-    yBoundMin - (yPxPerUnit * (kelvin_to_fahrenheit(kelvin) - tempBoundMin)) ));
-#endif
+    yBoundMin - (yPxPerUnit * (tempInUnit(kelvin) - tempBoundMin)) ));
 }
 
 /* This function is responsible for drawing the outlook graph for the specified
@@ -4716,9 +4563,7 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
     display.setFont(&FONT_8pt8b);
     // Temperature
     dataStr = String(tempBoundMax - (i * yTempMajorTicks));
-#if defined(UNITS_TEMP_CELSIUS) || defined(UNITS_TEMP_FAHRENHEIT)
-    dataStr += "\260";
-#endif
+    dataStr += tempDegree();
 #if defined(GREYS_75)
     const uint16_t axisTempInk = greys() ? DM_FG : DM_TEXT(ACCENT_COLOR);
 #else
@@ -5146,9 +4991,7 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
         display.fillCircle(px, py, 4, GxEPD_WHITE);
         display.fillCircle(px, py, 2, GxEPD_BLACK);
         String lbl = String(static_cast<int>(std::lround(val)));
-#if defined(UNITS_TEMP_CELSIUS) || defined(UNITS_TEMP_FAHRENHEIT)
-        lbl += "\260";
-#endif
+        lbl += tempDegree();
         const int lx = std::max(xPos0 + 16, std::min(xPos1 - 16, px));
 #if DISPLAY_HOURLY_ICONS
         if (preferAbove && (py + 15) < yPos1)

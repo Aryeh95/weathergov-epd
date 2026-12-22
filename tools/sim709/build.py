@@ -30,7 +30,7 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 PIO = os.path.join(ROOT, "platformio")
 SOURCES = [os.path.join(PIO, "src", n) for n in
            ("renderer709.cpp", "epd709.cpp", "_strftime.cpp", "hebcal.cpp", "locale.cpp", "conversions.cpp",
-            "sun.cpp", "config.cpp")] + [os.path.join(HERE, "sim_main.cpp")]
+            "sun.cpp", "config.cpp", "units.cpp")] + [os.path.join(HERE, "sim_main.cpp")]
 C_SOURCES = [os.path.join(PIO, "lib", "pollutant-concentration-to-aqi", "aqi.c")]
 INCLUDES = [os.path.join(HERE, "shim"), os.path.join(ROOT, "tools", "sim480"), os.path.join(PIO, "include"),
             os.path.join(PIO, "lib", "esp32-weather-epd-assets"),

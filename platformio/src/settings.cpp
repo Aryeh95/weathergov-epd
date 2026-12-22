@@ -23,6 +23,7 @@
 #include "config.h"
 #include "coverage.h"
 #include "settings.h"
+#include "units.h"
 #include "api_response.h" // OWM_NUM_HOURLY
 #include "fonts/font_names.h"
 #include "_locale.h" // LC_RTL
@@ -222,6 +223,20 @@ static String relayProblem(JsonVariantConst v)
   return "";
 }
 
+static String unitsProblem(JsonVariantConst units)
+{
+  for (int i = 0; i < UNIT_KEY_COUNT; ++i)
+  {
+    JsonVariantConst v = units[UNIT_KEYS[i]];
+    if (!v.isNull() && !unitKnown(i, v.as<const char *>()))
+    {
+      return String("units.") + UNIT_KEYS[i]
+             + " is not a unit this firmware knows";
+    }
+  }
+  return "";
+}
+
 String settingsProblem(JsonVariantConst doc)
 {
   if (!doc.is<JsonObjectConst>())
@@ -283,6 +298,7 @@ String settingsProblem(JsonVariantConst doc)
     numberProblem("portal.timeout_minutes", portal["timeout_minutes"], 1,
                   240),
     relayProblem(api["local_relay"]),
+    unitsProblem(doc["units"]),
   };
   for (const String &p : problems)
   {
@@ -431,6 +447,11 @@ bool loadSettings()
   OUTAGE_GRACE = constrain(OUTAGE_GRACE, -1, 1440);
 
   GRAPH_DEWPOINT = doc["graph_dewpoint"] | GRAPH_DEWPOINT;
+
+  for (int i = 0; i < UNIT_KEY_COUNT; ++i)
+  { // absent or unknown: the build's own
+    setUnit(i, doc["units"][UNIT_KEYS[i]].as<const char *>());
+  }
 
   FORECAST_DAYS = doc["forecast_days"] | FORECAST_DAYS;
   FORECAST_DAYS = constrain(FORECAST_DAYS, 5, 7);

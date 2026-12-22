@@ -1036,6 +1036,30 @@ option[value="pollen"]:disabled, select.missing-key { color: var(--muted); }
     </div>
   </fieldset>
 
+  <fieldset id="unitsbox"><legend>Units</legend>
+    <div class="row">
+      <div><label>Temperature</label><select id="u_temperature">
+        <option value="fahrenheit">Fahrenheit (°F)</option>
+        <option value="celsius">Celsius (°C)</option>
+        <option value="kelvin">Kelvin (K)</option></select></div>
+      <div><label>Wind speed</label><select id="u_wind">
+        <option value="mph">mph</option><option value="km/h">km/h</option><option value="m/s">m/s</option>
+        <option value="knots">Knots</option><option value="ft/s">ft/s</option>
+        <option value="beaufort">Beaufort</option></select></div>
+      <div><label>Air pressure</label><select id="u_pressure">
+        <option value="hPa">hPa</option><option value="mbar">mbar</option><option value="inHg">inHg</option>
+        <option value="mmHg">mmHg</option><option value="Pa">Pa</option><option value="atm">atm</option>
+        <option value="g/cm2">g/cm²</option><option value="psi">psi</option></select></div>
+      <div><label>Visibility distance</label><select id="u_distance">
+        <option value="miles">Miles</option>
+        <option value="km">Kilometers</option></select></div>
+      <div><label>Daily precipitation</label><select id="u_precipitation">
+        <option value="in">Inches</option><option value="mm">Millimeters</option>
+        <option value="cm">Centimeters</option>
+        <option value="chance">Chance (%)</option></select></div>
+    </div>
+  </fieldset>
+
   <!-- shown only by a Hebrew firmware (/info locale he_IL); the settings
        are still honoured by any build that finds them in config.json -->
   <fieldset id="shabbatbox" style="display:none"><legend>Shabbat &amp; holidays</legend>
@@ -1342,6 +1366,12 @@ const I18N_HE = {
   'Keep it 6 hours': 'להשאיר 6 שעות',
   'Keep it 3 hours': 'להשאיר 3 שעות',
   'Show the error at once': 'להציג שגיאה מיד',
+  'Units': 'יחידות מידה', 'Wind speed': 'מהירות רוח',
+  'Air pressure': 'לחץ אוויר', 'Visibility distance': 'מרחק ראות', 'Daily precipitation': 'משקעים יומיים',
+  'Fahrenheit (°F)': 'פרנהייט (°F)', 'Celsius (°C)': 'צלזיוס (°C)', 'Kelvin (K)': 'קלווין (K)',
+  'mph': 'מייל לשעה', 'km/h': 'קמ"ש', 'm/s': 'מטר לשנייה', 'ft/s': 'רגל לשנייה', 'Knots': 'קשר', 'Beaufort': 'בופורט',
+  'Miles': 'מיילים', 'Kilometers': 'קילומטרים', 'Inches': 'אינצ\'ים', 'Millimeters': 'מילימטרים',
+  'Centimeters': 'סנטימטרים', 'Chance (%)': 'סיכוי (%)',
   'Graph hours': 'שעות בגרף', 'Forecast days': 'ימי תחזית', 'Widget rows': 'שורות ווידג\'טים',
   '5 (10 slots)': '5 (10 משבצות)', '6 (12 slots)': '6 (12 משבצות)',
   'Theme (full-color panels only)': 'ערכת נושא (מסכי צבע מלא בלבד)',
@@ -1862,6 +1892,9 @@ function buildPanelSlots() {
   }
 }
 
+// the keys of config.json's "units" (units.h)
+const UNITS = ['temperature', 'wind', 'pressure', 'distance', 'precipitation'];
+
 function populateGraphs() {
   el('g_portrait').value = cfg?.portrait ? '1' : '0';
   el('g_curve').value = (cfg?.graph_curve === 'feels' || cfg?.graph_curve === 'none')
@@ -1907,6 +1940,7 @@ function populate() {
   selectOrAppend(el('t_tz'), cfg.time?.timezone ?? info.default_timezone ?? US_TZ);
   el('t_clock').value = (cfg.time?.time_format ?? '').includes('%H') ? '24' : '12';
   selectOrAppend(el('t_date'), cfg.time?.date_format ?? '%a, %B %e');
+  for (const u of UNITS) el('u_' + u).value = cfg.units?.[u] ?? info.units?.[u];
   el('s_dur').value = cfg.sleep?.sleep_duration_minutes ?? 15;
   el('s_bed').value = cfg.sleep?.bed_time_hour ?? 0;
   el('s_wake').value = cfg.sleep?.wake_time_hour ?? 5;
@@ -1977,6 +2011,8 @@ function collect() {
     }
   }
   cfg.time.date_format = el('t_date').value;
+  cfg.units = {...cfg.units};
+  for (const u of UNITS) if (el('u_' + u).value) cfg.units[u] = el('u_' + u).value;
   cfg.sleep.sleep_duration_minutes = +el('s_dur').value;
   cfg.sleep.bed_time_hour = +el('s_bed').value;
   cfg.sleep.wake_time_hour = +el('s_wake').value;
@@ -3005,7 +3041,7 @@ function setupPortal() {
   wifi.prepend(wifi.querySelector('legend'));
   api.querySelector('legend').textContent = tr('Providers & API keys', 'ספקים ומפתחות API');
   const pages = {
-    display: [look, chart],
+    display: [look, chart, el('unitsbox')],
     widgets: [widgets],
     network: [wifi],
     pin: [loc],
@@ -3088,14 +3124,23 @@ function setupPortal() {
   const origin = () => placeIds.map((id) => el(id)?.value).join('|');
   const savedOrigin = origin();
   const repaint = mountPanel();
-  fetch('/weather', { headers: { 'X-Requested-With': 'WeatherEPD' } })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((w) => {
-      if (!w?.now || !w.hours?.length || !w.days?.some(Boolean)) return;
-      live = w;
-      repaint(true);
-    })
-    .catch(() => {});
+  // The device converts it, so other units ask for it again.
+  let unitsShown = '';
+  function loadWeather() {
+    const units = new URLSearchParams(UNITS.map((u) => [u, el('u_' + u).value])).toString();
+    if (units === unitsShown) return;
+    unitsShown = units;
+    fetch('/weather?' + units, { headers: { 'X-Requested-With': 'WeatherEPD' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((w) => {
+        if (units !== unitsShown || !w?.now || !w.hours?.length || !w.days?.some(Boolean)) return;
+        live = w;
+        repaint(true);
+      })
+      .catch(() => {});
+  }
+  loadWeather();
+  el('unitsbox').addEventListener('change', loadWeather);
   document.fonts?.addEventListener('loadingdone', () => repaint(true));
   let oldSlots = [];
   function cache() {
@@ -3134,6 +3179,7 @@ function setupPortal() {
     applyRegion();
     applyCoverage();
     cache();
+    loadWeather();
     baseline = state();
     watch();
     el('notice').hidden = true;
@@ -3980,7 +4026,10 @@ function setupPortal() {
       const until = ([, end, day]) =>
         end == null ? '' : tr(' until ', ' עד ') + (day ? day + ' ' : '') + clockText(end, clock24 || !!day, true);
       function conditions(x, y) {
-        forecastIcon(x + 57, y + (rtl ? 42 : 44) - (now.icon === 'snow' ? 8 : 0), color ? (rtl ? 96 : 86) : 77, now.icon);
+        // the sun's rays below the alerts
+        const rays = !color && alerts.length && now.icon === 'partly';
+        forecastIcon(x + 57, y + (rtl ? 42 : 44) - (now.icon === 'snow' ? 8 : 0) + (rays ? 5 : 0),
+          color ? (rtl ? 96 : 86) : rays ? 66 : 77, now.icon);
         text(now.t + '', x + 181, y + 37, 66, 97, 'center');
         text((rtl ? '\u200e' : '') + now.unit, x + 221, y + 19, 22, 34, 'left');
         text(now.feels, x + 194, y + 76, 18, 124, 'center');

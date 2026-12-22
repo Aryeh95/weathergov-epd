@@ -37,6 +37,7 @@
 #include "preview_weather.h"
 #include "renderer.h"
 #include "settings.h"
+#include "units.h"
 #include "build_rev.h"
 #include "portal_page.h"
 #include "fonts/font_names.h"
@@ -356,6 +357,10 @@ static void handleGetInfo()
   doc["rtl"] = LC_RTL;
   doc["heat_stress_default"] = LC_PREFER_HEAT_STRESS;
   doc["default_timezone"] = DEFAULT_TIMEZONE;
+  for (int i = 0; i < UNIT_KEY_COUNT; ++i)
+  { // those in use now
+    doc["units"][UNIT_KEYS[i]] = unitName(i);
+  }
   doc["default_forecast_source"] = DEFAULT_FORECAST_SOURCE;
   // font families compiled into this firmware, for the Font dropdown
   JsonArray fonts = doc["fonts"].to<JsonArray>();
@@ -386,6 +391,8 @@ static void handleGetInfo()
 } // end handleGetInfo
 
 /* The weather the screen last showed, for the page's preview; {} if none.
+ * ?temperature=celsius&... writes it in units picked on the page but not
+ * saved yet.
  */
 static void handleGetWeather()
 {
@@ -394,9 +401,19 @@ static void handleGetWeather()
   {
     return;
   }
+  const char *saved[UNIT_KEY_COUNT];
+  for (int i = 0; i < UNIT_KEY_COUNT; ++i)
+  {
+    saved[i] = unitName(i);
+    setUnit(i, server.arg(UNIT_KEYS[i]).c_str()); // absent: no change
+  }
   JsonDocument doc;
   doc.to<JsonObject>();
   previewWeatherToJson(doc);
+  for (int i = 0; i < UNIT_KEY_COUNT; ++i)
+  {
+    setUnit(i, saved[i]);
+  }
   String out;
   serializeJson(doc, out);
   server.sendHeader("Cache-Control", "no-store");

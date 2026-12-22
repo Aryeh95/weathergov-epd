@@ -55,6 +55,7 @@
 #include "_locale.h"
 #include "_strftime.h"
 #include "renderer.h"
+#include "units.h"
 #include "api_response.h"
 #include "conversions.h"
 #include "display_utils.h"
@@ -651,17 +652,6 @@ static void tile(int16_t x, int16_t y, int16_t w, int16_t h)
 
 /* ----------------------------------------------------------------- units */
 
-static float toTempUnit(float kelvin)
-{
-#if defined(UNITS_TEMP_CELSIUS)
-  return kelvin_to_celsius(kelvin);
-#elif defined(UNITS_TEMP_FAHRENHEIT)
-  return kelvin_to_fahrenheit(kelvin);
-#else
-  return kelvin;
-#endif
-}
-
 /* "40°", or "--" for no reading */
 static String deg(float kelvin)
 {
@@ -669,63 +659,13 @@ static String deg(float kelvin)
   {
     return "--";
   }
-  return String(static_cast<int>(std::lround(toTempUnit(kelvin)))) + "\260";
-}
-
-static const char *tempUnit()
-{
-#if defined(UNITS_TEMP_CELSIUS)
-  return TXT_UNITS_TEMP_CELSIUS;
-#elif defined(UNITS_TEMP_FAHRENHEIT)
-  return TXT_UNITS_TEMP_FAHRENHEIT;
-#else
-  return TXT_UNITS_TEMP_KELVIN;
-#endif
-}
-
-/* a wind speed (m/s) as a number in the display's unit */
-static float speedNum(float ms)
-{
-#if defined(UNITS_SPEED_METERSPERSECOND)
-  return ms;
-#elif defined(UNITS_SPEED_FEETPERSECOND)
-  return meterspersecond_to_feetpersecond(ms);
-#elif defined(UNITS_SPEED_KILOMETERSPERHOUR)
-  return meterspersecond_to_kilometersperhour(ms);
-#elif defined(UNITS_SPEED_KNOTS)
-  return meterspersecond_to_knots(ms);
-#elif defined(UNITS_SPEED_BEAUFORT)
-  return meterspersecond_to_beaufort(ms);
-#else
-  return meterspersecond_to_milesperhour(ms);
-#endif
+  return String(static_cast<int>(std::lround(tempInUnit(kelvin)))) + "\260";
 }
 
 /* a wind speed (m/s) as "12 mph" */
 static String speed(float ms)
 {
-#if defined(UNITS_SPEED_METERSPERSECOND)
-  return String(static_cast<int>(std::lround(ms))) + " "
-         + TXT_UNITS_SPEED_METERSPERSECOND;
-#elif defined(UNITS_SPEED_FEETPERSECOND)
-  return String(static_cast<int>(std::lround(
-         meterspersecond_to_feetpersecond(ms)))) + " "
-         + TXT_UNITS_SPEED_FEETPERSECOND;
-#elif defined(UNITS_SPEED_KILOMETERSPERHOUR)
-  return String(static_cast<int>(std::lround(
-         meterspersecond_to_kilometersperhour(ms)))) + " "
-         + TXT_UNITS_SPEED_KILOMETERSPERHOUR;
-#elif defined(UNITS_SPEED_KNOTS)
-  return String(static_cast<int>(std::lround(
-         meterspersecond_to_knots(ms)))) + " " + TXT_UNITS_SPEED_KNOTS;
-#elif defined(UNITS_SPEED_BEAUFORT)
-  return String(meterspersecond_to_beaufort(ms)) + " "
-         + TXT_UNITS_SPEED_BEAUFORT;
-#else
-  return String(static_cast<int>(std::lround(
-         meterspersecond_to_milesperhour(ms)))) + " "
-         + TXT_UNITS_SPEED_MILESPERHOUR;
-#endif
+  return speedText(ms);
 }
 
 /* sea-level pressure (hPa) as the number and its unit */
@@ -737,22 +677,21 @@ static void pressure(int hPa, String &value, String &unit)
     unit = "";
     return;
   }
-#if defined(UNITS_PRES_INCHESOFMERCURY)
-  value = String(hectopascals_to_inchesofmercury(hPa), 2);
-  unit = TXT_UNITS_PRES_INCHESOFMERCURY;
-#elif defined(UNITS_PRES_MILLIMETERSOFMERCURY)
-  value = String(static_cast<int>(std::lround(
-          hectopascals_to_millimetersofmercury(hPa))));
-  unit = TXT_UNITS_PRES_MILLIMETERSOFMERCURY;
-#elif defined(UNITS_PRES_MILLIBARS)
-  value = String(static_cast<int>(std::lround(
-          hectopascals_to_millibars(hPa))));
-  unit = TXT_UNITS_PRES_MILLIBARS;
-#else
-  // (pascals, atmospheres and the rest: hectopascals here)
-  value = String(hPa);
-  unit = TXT_UNITS_PRES_HECTOPASCALS;
-#endif
+  switch (UNIT_PRESSURE)
+  {
+  case PRES_INHG:
+    value = String(pressureInUnit(hPa), 2);
+    break;
+  case PRES_MMHG:
+  case PRES_MBAR:
+    value = String(static_cast<int>(std::lround(pressureInUnit(hPa))));
+    break;
+  default: // (pascals, atmospheres and the rest: hectopascals here)
+    value = String(hPa);
+    unit = TXT_UNITS_PRES_HECTOPASCALS;
+    return;
+  }
+  unit = pressureUnitText();
 }
 
 /* visibility (m) as the number and its unit */
@@ -764,13 +703,8 @@ static void distance(int metres, String &value, String &unit)
     unit = "";
     return;
   }
-#if defined(UNITS_DIST_KILOMETERS)
-  const float d = meters_to_kilometers(metres);
-  unit = TXT_UNITS_DIST_KILOMETERS;
-#else
-  const float d = meters_to_miles(metres);
-  unit = TXT_UNITS_DIST_MILES;
-#endif
+  const float d = distanceInUnit(metres);
+  unit = distanceUnitText();
   value = (d >= 10.0f) ? String(static_cast<int>(std::lround(d)))
                        : String(d, 1);
 }
@@ -782,14 +716,10 @@ static String precip(float mm)
   {
     return "";
   }
-#if defined(UNITS_DAILY_PRECIP_MILLIMETERS)
-  return String(mm, (mm < 10.0f) ? 1 : 0) + " " + TXT_UNITS_PRECIP_MILLIMETERS;
-#elif defined(UNITS_DAILY_PRECIP_CENTIMETERS)
-  return String(millimeters_to_centimeters(mm), 1) + " "
-         + TXT_UNITS_PRECIP_CENTIMETERS;
-#else
-  return String(millimeters_to_inches(mm), 2) + " " + TXT_UNITS_PRECIP_INCHES;
-#endif
+  const int decimals = (UNIT_PRECIP == PRECIP_MM) ? ((mm < 10.0f) ? 1 : 0)
+                     : (UNIT_PRECIP == PRECIP_CM) ? 1 : 2;
+  return String(precipInUnit(mm), static_cast<unsigned int>(decimals)) + " "
+         + precipUnitText();
 }
 
 static String clockTime(int64_t t, const char *format)
@@ -1477,14 +1407,14 @@ void drawCurrentConditions(const owm_current_t &current,
   const String t = std::isnan(current.temp)
                  ? String("--")
                  : String(static_cast<int>(std::lround(
-                          toTempUnit(current.temp))));
+                          tempInUnit(current.temp))));
   g->setFont(&Bitter_14pt8b);
-  const int uw = getStringWidth(tempUnit());
+  const int uw = getStringWidth(tempUnitText());
   g->setFont(&Bitter_48pt8b_temperature);
   const int xt = rtl ? DISP_WIDTH - 146 - getStringWidth(t) - 4 - uw : 146;
   drawString(xt, 140 + dy, t, LEFT, K);
   g->setFont(&Bitter_14pt8b);
-  drawString(g->getCursorX() + 2, 92 + dy, tempUnit(), LEFT, K);
+  drawString(g->getCursorX() + 2, 92 + dy, tempUnitText(), LEFT, K);
   g->setFont(&Bitter_11pt8b);
   const String feels = String(TXT_FEELS_LIKE) + " " + deg(current.feels_like);
 #if defined(COLOR_426)
@@ -1577,7 +1507,7 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
   float lo = INFINITY, hi = -INFINITY;
   for (int i = 0; i < hours; ++i)
   {
-    const float t = toTempUnit(hourly[i].temp);
+    const float t = tempInUnit(hourly[i].temp);
     if (!std::isnan(t))
     {
       lo = std::min(lo, t);
@@ -1585,7 +1515,7 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
     }
     if (GRAPH_DEWPOINT && !std::isnan(hourly[i].dew_point))
     {
-      lo = std::min(lo, toTempUnit(hourly[i].dew_point));
+      lo = std::min(lo, tempInUnit(hourly[i].dew_point));
     }
   }
   if (!std::isfinite(lo) || !std::isfinite(hi))
@@ -1635,7 +1565,7 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
   const int hiX = std::max(GX0 + 22, std::min(GX1 - 22,
                   GX0 + static_cast<int>((iHi + 0.5f) * perHour)));
   auto clash = [&](int x0) {
-    const int top = Y(toTempUnit(hourly[iHi].temp)) - 12 - 18;
+    const int top = Y(tempInUnit(hourly[iHi].temp)) - 12 - 18;
     return top < gy0() - 2 && hiX + hiW / 2 + 8 > x0
            && hiX - hiW / 2 - 8 < x0 + legendW;
   };
@@ -1658,8 +1588,8 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
   float tU[OWM_NUM_HOURLY], dU[OWM_NUM_HOURLY];
   for (int i = 0; i < hours; ++i)
   {
-    tU[i] = std::isnan(hourly[i].temp) ? NAN : toTempUnit(hourly[i].temp);
-    dU[i] = std::isnan(hourly[i].dew_point) ? NAN : toTempUnit(hourly[i].dew_point);
+    tU[i] = std::isnan(hourly[i].temp) ? NAN : tempInUnit(hourly[i].temp);
+    dU[i] = std::isnan(hourly[i].dew_point) ? NAN : tempInUnit(hourly[i].dew_point);
   }
   auto sample = [&](int col, bool dew) -> float {
     return smoothGapsAt(dew ? dU : tU, hours, col / perHour - 0.5f);
@@ -1746,7 +1676,7 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
   {
     const int i = k ? iLo : iHi;
     const int x = GX0 + static_cast<int>((i + 0.5f) * perHour);
-    const int y = Y(toTempUnit(hourly[i].temp));
+    const int y = Y(tempInUnit(hourly[i].temp));
 #if defined(COLOR_426)
     const uint16_t ink = k ? C_LO : C_HI;
 #else
@@ -2095,17 +2025,13 @@ static void drawWeekPage(const owm_daily_t *daily)
     g->setFont(&Bitter_14pt8b);
     const String lo = deg(d.temp.min);
     drawString(bx0 - 14, base + 2, lo, RIGHT, K);
-#if DAILY_PRECIP_AMOUNTS
-    // ends a little before the low, however wide the low is
-    const int amountRight = bx0 - 14 - getStringWidth(lo) - 14;
-    const String amount = precip(d.rain + d.snow);
-    g->setFont(&Bitter_11pt8b);
-    if (!amount.isEmpty() && d.rain + d.snow > 0.0f)
-    {
-      drawString(amountRight, base, amount, RIGHT, K);
+    if (dailyAmounts() && d.rain + d.snow > 0.0f)
+    { // ends a little before the low, however wide the low is
+      const int amountRight = bx0 - 14 - getStringWidth(lo) - 14;
+      g->setFont(&Bitter_11pt8b);
+      drawString(amountRight, base, precip(d.rain + d.snow), RIGHT, K);
+      g->setFont(&Bitter_14pt8b);
     }
-    g->setFont(&Bitter_14pt8b);
-#endif
     drawString(bx1 + 14, base + 2, deg(d.temp.max), LEFT, K);
     // the week's range as a rule, the day's as a bar along it
     const int yb = y0 + rh / 2;
@@ -2168,11 +2094,11 @@ static void hourSeries(const owm_hourly_t *hourly, float *temp, float *feel,
       wind[i] = 0.0f;
       continue;
     }
-    temp[i] = toTempUnit(hourly[i].temp);
+    temp[i] = tempInUnit(hourly[i].temp);
     feel[i] = std::isnan(hourly[i].feels_like) ? temp[i]
-                                                : toTempUnit(hourly[i].feels_like);
+                                                : tempInUnit(hourly[i].feels_like);
     pop[i] = hourly[i].pop * 100.0f;
-    wind[i] = speedNum(hourly[i].wind_speed);
+    wind[i] = speedInUnit(hourly[i].wind_speed);
   }
 }
 

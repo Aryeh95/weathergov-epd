@@ -68,6 +68,7 @@ def info(board, locale="en_US"):
     d = {"mode": "hotspot", "ssid": "WeatherEPD-Setup", "ap_password": "weatherepd",
          "ip": "192.168.4.1", "timeout_minutes": 10,
          "build": "main (preview)", "locale": locale, "rtl": locale.startswith("he"),
+         "units": UNITS["he" if locale.startswith("he") else "en"],
          "heat_stress_default": locale.startswith("he"),
          "default_timezone": ("IST-2IDT,M3.4.4/26,M10.5.0" if locale.startswith("he")
                               else "EST5EDT,M3.2.0,M11.1.0"),
@@ -90,6 +91,12 @@ SCAN = {"status": "done", "networks": [
     {"ssid": "Home WiFi Guest", "rssi": -55, "open": False},
     {"ssid": "Neighbour-5G-ext", "rssi": -71, "open": False},
     {"ssid": "CoffeeShop", "rssi": -83, "open": True}]}
+
+
+UNITS = {"en": {"temperature": "fahrenheit", "wind": "mph", "pressure": "mbar",
+                "distance": "miles", "precipitation": "in"},
+         "he": {"temperature": "celsius", "wind": "km/h", "pressure": "hPa",
+                "distance": "km", "precipitation": "mm"}}
 
 
 def weather(locale="en_US"):

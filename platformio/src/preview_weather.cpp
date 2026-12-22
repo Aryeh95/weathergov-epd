@@ -33,6 +33,7 @@
 #include "snapshot.h"
 #include "sun.h"
 #include "text426.h"
+#include "units.h"
 
 namespace
 {
@@ -73,121 +74,50 @@ String utf8(const String &s)
   return out;
 }
 
-float tempIn(float kelvin)
-{
-#if defined(UNITS_TEMP_CELSIUS)
-  return kelvin_to_celsius(kelvin);
-#elif defined(UNITS_TEMP_FAHRENHEIT)
-  return kelvin_to_fahrenheit(kelvin);
-#else
-  return kelvin;
-#endif
-}
-
 String tempText(float kelvin, int decimals = 0)
 {
   if (std::isnan(kelvin)) return "--";
-  const float t = tempIn(kelvin);
+  const float t = tempInUnit(kelvin);
   return (decimals ? String(std::round(t * 10) / 10.0f, 1)
                    : String(static_cast<int>(std::lround(t)))) + "°";
-}
-
-float speedIn(float ms)
-{
-#if defined(UNITS_SPEED_METERSPERSECOND)
-  return ms;
-#elif defined(UNITS_SPEED_FEETPERSECOND)
-  return meterspersecond_to_feetpersecond(ms);
-#elif defined(UNITS_SPEED_KILOMETERSPERHOUR)
-  return meterspersecond_to_kilometersperhour(ms);
-#elif defined(UNITS_SPEED_KNOTS)
-  return meterspersecond_to_knots(ms);
-#elif defined(UNITS_SPEED_BEAUFORT)
-  return meterspersecond_to_beaufort(ms);
-#else
-  return meterspersecond_to_milesperhour(ms);
-#endif
-}
-
-const char *speedUnit()
-{
-#if defined(UNITS_SPEED_METERSPERSECOND)
-  return TXT_UNITS_SPEED_METERSPERSECOND;
-#elif defined(UNITS_SPEED_FEETPERSECOND)
-  return TXT_UNITS_SPEED_FEETPERSECOND;
-#elif defined(UNITS_SPEED_KILOMETERSPERHOUR)
-  return TXT_UNITS_SPEED_KILOMETERSPERHOUR;
-#elif defined(UNITS_SPEED_KNOTS)
-  return TXT_UNITS_SPEED_KNOTS;
-#elif defined(UNITS_SPEED_BEAUFORT)
-  return TXT_UNITS_SPEED_BEAUFORT;
-#else
-  return TXT_UNITS_SPEED_MILESPERHOUR;
-#endif
-}
-
-String speed(float ms)
-{
-  return String(static_cast<int>(std::lround(speedIn(ms)))) + " " + speedUnit();
 }
 
 String pressure(int hPa)
 {
   if (hPa <= 0) return "--";
-#if defined(UNITS_PRES_INCHESOFMERCURY)
-  return String(hectopascals_to_inchesofmercury(hPa), 1) + " "
-         + TXT_UNITS_PRES_INCHESOFMERCURY;
-#elif defined(UNITS_PRES_MILLIMETERSOFMERCURY)
-  return String(static_cast<int>(std::lround(
-           hectopascals_to_millimetersofmercury(hPa)))) + " "
-         + TXT_UNITS_PRES_MILLIMETERSOFMERCURY;
-#elif defined(UNITS_PRES_MILLIBARS)
-  return String(hPa) + " " + TXT_UNITS_PRES_MILLIBARS;
-#else
-  // (pascals, atmospheres and the rest: hectopascals here)
-  return String(hPa) + " " + TXT_UNITS_PRES_HECTOPASCALS;
-#endif
+  switch (UNIT_PRESSURE)
+  {
+  case PRES_INHG:
+    return String(pressureInUnit(hPa), 1) + " " + pressureUnitText();
+  case PRES_MMHG:
+  case PRES_MBAR:
+    return String(static_cast<int>(std::lround(pressureInUnit(hPa)))) + " "
+           + pressureUnitText();
+  default: // (pascals, atmospheres and the rest: hectopascals here)
+    return String(hPa) + " " + TXT_UNITS_PRES_HECTOPASCALS;
+  }
 }
 
 String visibility(int metres)
 {
   if (metres < 0) return "--";
-#if defined(UNITS_DIST_KILOMETERS)
-  const float d = meters_to_kilometers(metres);
-  const float most = 10;
-  const char *unit = TXT_UNITS_DIST_KILOMETERS;
-#else
-  const float d = meters_to_miles(metres);
-  const float most = 6;
-  const char *unit = TXT_UNITS_DIST_MILES;
-#endif
+  const float d = distanceInUnit(metres);
   const String n = d < 1.95f ? String(d, 1)
                              : String(static_cast<int>(std::lround(d)));
-  return (d >= most ? String(TXT_MORE_THAN) : String()) + n + " " + unit;
+  return (d >= distanceFar() ? String(TXT_MORE_THAN) : String()) + n + " " + distanceUnitText();
 }
 
 // A day's amount as the forecast row writes it; empty on a dry day.
 String amount(float mm)
 {
-  if (std::isnan(mm) || mm <= 0) return "";
-#if defined(UNITS_DAILY_PRECIP_CENTIMETERS)
-  const float v = millimeters_to_centimeters(mm);
-  const int decimals = 1;
-  const char *unit = TXT_UNITS_PRECIP_CENTIMETERS;
-#elif defined(UNITS_DAILY_PRECIP_INCHES)
-  const float v = millimeters_to_inches(mm);
-  const int decimals = 1;
-  const char *unit = TXT_UNITS_PRECIP_INCHES;
-#else
-  const float v = mm;
-  const int decimals = 0;
-  const char *unit = TXT_UNITS_PRECIP_MILLIMETERS;
-#endif
+  if (std::isnan(mm) || mm <= 0 || !dailyAmounts()) return "";
+  const float v = precipInUnit(mm);
+  const int decimals = precipDecimals();
   const float scale = decimals ? 10 : 1;
   const float r = std::round(v * scale) / scale;
   const String n = r <= 0 ? String(decimals ? "<0.1" : "<1")
                           : String(r, static_cast<unsigned int>(decimals));
-  return n + " " + unit;
+  return n + " " + precipUnitText();
 }
 
 // The page draws a handful of simple pictures; the nearest one to what
@@ -343,14 +273,8 @@ void previewWeatherToJson(JsonDocument &doc)
   }
 
   JsonObject c = doc["now"].to<JsonObject>();
-  c["t"] = static_cast<int>(std::lround(tempIn(now.temp)));
-#if defined(UNITS_TEMP_CELSIUS)
-  c["unit"] = utf8(TXT_UNITS_TEMP_CELSIUS);
-#elif defined(UNITS_TEMP_FAHRENHEIT)
-  c["unit"] = utf8(TXT_UNITS_TEMP_FAHRENHEIT);
-#else
-  c["unit"] = utf8(TXT_UNITS_TEMP_KELVIN);
-#endif
+  c["t"] = static_cast<int>(std::lround(tempInUnit(now.temp)));
+  c["unit"] = utf8(tempUnitText());
   c["feels"] = utf8(String(TXT_FEELS_LIKE) + " " + tempText(now.feels_like));
   c["hi"] = tempText(w->daily[0].temp.max);
   c["lo"] = tempText(w->daily[0].temp.min);
@@ -365,16 +289,16 @@ void previewWeatherToJson(JsonDocument &doc)
   {
     if (h.dt <= 0 || std::isnan(h.temp)) break;
     JsonArray a = hours.add<JsonArray>();
-    setNumber(a, tempIn(h.temp), 1);
-    setNumber(a, tempIn(h.dew_point), 1);
+    setNumber(a, tempInUnit(h.temp), 1);
+    setNumber(a, tempInUnit(h.dew_point), 1);
     setNumber(a, h.pop * 100);
-    setNumber(a, speedIn(h.wind_speed));
+    setNumber(a, speedInUnit(h.wind_speed));
     // 0 kelvin: this source has none
-    setNumber(a, h.feels_like > 0 ? tempIn(h.feels_like) : NAN, 1);
+    setNumber(a, h.feels_like > 0 ? tempInUnit(h.feels_like) : NAN, 1);
     a.add(localAt(h.dt).tm_hour);
     a.add(icon(h.weather.id, isDaytimeAt(h.dt, h.weather.icon.endsWith("d"))));
   }
-  doc["wind_unit"] = utf8(speedUnit());
+  doc["wind_unit"] = utf8(speedUnitText());
 
   // [name, high, low, chance of rain, amount, icon]; null: not forecast
   JsonArray days = doc["days"].to<JsonArray>();
@@ -388,8 +312,8 @@ void previewWeatherToJson(JsonDocument &doc)
     if (LC_RTL && name.indexOf(' ') > 0) name = name.substring(name.indexOf(' ') + 1);
     JsonArray a = days.add<JsonArray>();
     a.add(utf8(name));
-    setNumber(a, tempIn(d.temp.max));
-    setNumber(a, tempIn(d.temp.min));
+    setNumber(a, tempInUnit(d.temp.max));
+    setNumber(a, tempInUnit(d.temp.min));
     setNumber(a, d.pop * 100);
     a.add(utf8(amount(d.rain + d.snow)));
     a.add(icon(d.weather.id, true));
@@ -430,11 +354,7 @@ void previewWeatherToJson(JsonDocument &doc)
 #endif
 
   const float inK = std::isnan(meta.inTemp) ? NAN : celsius_to_kelvin(meta.inTemp);
-#if defined(UNITS_TEMP_FAHRENHEIT)
-  const int decimals = 0;
-#else
-  const int decimals = 1;
-#endif
+  const int decimals = UNIT_TEMP == TEMP_FAHRENHEIT ? 0 : 1;
   const String inHum = std::isnan(meta.inHumidity) ? String("--")
                      : String(static_cast<int>(std::lround(meta.inHumidity))) + "%";
   int lit = 0;
@@ -443,7 +363,7 @@ void previewWeatherToJson(JsonDocument &doc)
   JsonObject v = doc["values"].to<JsonObject>();
   v["humidity"] = String(now.humidity) + "%";
   v["dewpoint"] = tempText(now.dew_point, decimals);
-  v["wind"] = utf8(speed(now.wind_speed));
+  v["wind"] = utf8(speedText(now.wind_speed));
   v["pressure"] = utf8(pressure(now.pressure));
   v["visibility"] = utf8(visibility(now.visibility));
   v["moon_phase"] = String(lit) + "%";
@@ -458,7 +378,7 @@ void previewWeatherToJson(JsonDocument &doc)
   if (now.wind_gust > now.wind_speed + 0.5f)
   {
     wind += String(" · ") + TXT426_GUSTS + " "
-          + String(static_cast<int>(std::lround(speedIn(now.wind_gust))));
+          + String(static_cast<int>(std::lround(speedInUnit(now.wind_gust))));
   }
   sub["wind"] = utf8(wind);
   sub["indoor"] = inHum + " " + utf8(TXT_HUMIDITY);

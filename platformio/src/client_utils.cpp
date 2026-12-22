@@ -45,6 +45,7 @@
 #include "conversions.h"
 #include "display_utils.h"
 #include "renderer.h"
+#include "units.h"
 #ifndef USE_HTTP
   #include <WiFiClientSecure.h>
 #endif
@@ -941,7 +942,7 @@ static int finishWeather(WiFiClient &client, owm_current_t &current,
   bool useOM = !useGoogle && !useNWS;
 
   // Open-Meteo request. When it is the current-conditions source this
-  // carries the `current` block; with DAILY_PRECIP_AMOUNTS it also carries
+  // carries the `current` block; with dailyAmounts() it also carries
   // (or, for another source, only carries) the daily precipitation totals
   // for the forecast-row days weather.gov's QPF does not reach (precip.h).
   om_daily_precip_t omDaily = {};
@@ -951,11 +952,7 @@ static int finishWeather(WiFiClient &client, owm_current_t &current,
   // those in on the same request.
   const bool fillGaps = useNWS && providerCurrent;
   int omResponse = HTTP_CODE_OK;
-#if DAILY_PRECIP_AMOUNTS
-  const bool needOM = useOM || fillGaps || !providerDaily;
-#else
-  const bool needOM = useOM || fillGaps;
-#endif
+  const bool needOM = useOM || fillGaps || (dailyAmounts() && !providerDaily);
   if (needOM)
   {
     String omUri = "/v1/forecast?latitude=" + LAT + "&longitude=" + LON;
@@ -970,12 +967,9 @@ static int finishWeather(WiFiClient &client, owm_current_t &current,
     {
       omUri += "&current=pressure_msl,visibility,weather_code,cloud_cover,is_day";
     }
-#if DAILY_PRECIP_AMOUNTS
     // Local midnights for the coordinate's own zone, as unix time.
-    omUri += "&daily=precipitation_sum&forecast_days=7";
-#else
-    omUri += "&forecast_days=1";
-#endif
+    omUri += dailyAmounts() ? "&daily=precipitation_sum&forecast_days=7"
+                            : "&forecast_days=1";
     omUri += "&timezone=auto&timeformat=unixtime";
     omResponse = httpGetAndParse(client, OPEN_METEO_ENDPOINT, HTTPS_PORT,
         omUri, "",
@@ -1063,8 +1057,7 @@ static int finishWeather(WiFiClient &client, owm_current_t &current,
 
   applyRelayOutdoorSensor(current);
 
-#if DAILY_PRECIP_AMOUNTS
-  if (!providerDaily)
+  if (dailyAmounts() && !providerDaily)
   {
     const int64_t now = static_cast<int64_t>(time(nullptr));
     for (int i = 0; i < OWM_NUM_DAILY; ++i)
@@ -1075,10 +1068,6 @@ static int finishWeather(WiFiClient &client, owm_current_t &current,
       daily[i].precip_src = pick.src;
     }
   }
-#else
-  (void)qpf;
-  (void)providerDaily;
-#endif
 
   return HTTP_CODE_OK;
 } // end finishWeather
@@ -1217,12 +1206,12 @@ int getNWSWeather(WiFiClient &client, owm_current_t &current,
 #else
   const bool wantSeries = (GRAPH_LAYOUT != 0);
 #endif
-  if (DAILY_PRECIP_AMOUNTS || wantSeries)
+  if (dailyAmounts() || wantSeries)
   {
     // Daily precipitation AMOUNTS for the forecast row. weather.gov keeps
     // these only in the raw gridpoint, which is the same URL as the hourly
     // forecast minus "/forecast/hourly". It is a ~230 KB response for 13
-    // numbers, so it is only fetched when a daily amount unit is compiled in
+    // numbers, so it is only fetched when a daily amount unit is chosen
     // (or the stacked graphs are on), and never fatal: without it every day
     // falls back to Open-Meteo (below).
     //

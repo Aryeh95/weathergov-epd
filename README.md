@@ -226,7 +226,7 @@ What is **compiled in**, and so needs a rebuild to change, is in [`platformio/in
 | Driver board: `DRIVER_DESPI_C02`, `DRIVER_WAVESHARE` | `DRIVER_DESPI_C02` | Keep `DRIVER_DESPI_C02` for a DESPI-C73 too: the setting only sets the length of the reset pulse. Waveshare's HATs (rev 2.2/2.3) are deprecated. |
 | Indoor sensor: `SENSOR_BME280`, `SENSOR_BME680`, `SENSOR_SHT4X`, `SENSOR_NONE` | `SENSOR_BME280` | DIY build only; the Seeed targets set their own. `SENSOR_INIT_DELAY_MS 300` if the BME280 reads nothing. |
 | `LOCALE` | `en_US` | `de_DE`, `en_GB`, `es_ES`, `et_EE`, `fi_FI`, `fr_FR`, `he_IL`, `it_IT`, `nl_BE`, `pl_PL`, `pt_BR`. A locale can bring its own unit and font defaults (`include/locales/locale_<code>.defaults.h`). |
-| Temperature: `UNITS_TEMP_FAHRENHEIT`, `_CELSIUS`, `_KELVIN` | Fahrenheit | |
+| Temperature: `UNITS_TEMP_FAHRENHEIT`, `_CELSIUS`, `_KELVIN` | Fahrenheit | This and the next four set what a device starts with. **Units** on the settings page changes them without a new build. |
 | Wind: `UNITS_SPEED_MILESPERHOUR`, `_KILOMETERSPERHOUR`, `_METERSPERSECOND`, `_FEETPERSECOND`, `_KNOTS`, `_BEAUFORT` | mph | |
 | Pressure: `UNITS_PRES_MILLIBARS`, `_HECTOPASCALS`, `_INCHESOFMERCURY`, `_MILLIMETERSOFMERCURY`, `_PASCALS`, `_ATMOSPHERES`, … | mbar | |
 | Visibility: `UNITS_DIST_MILES`, `_KILOMETERS` | miles | |
@@ -333,7 +333,7 @@ What the portal offers:
   - **WiFi** with a scan, and an optional static IP.
   - **Location** with phone GPS.
   - **Time & schedule** for time zone, clock style, dates, refresh interval, active hours, WiFi retries and offline behaviour. Hebrew builds also show Shabbat and holiday settings.
-  - **Display** for graph length, forecast days, fonts, theme and refresh options where supported. The 7.09" panel has orientation and temperature curve settings.
+  - **Display** for units (temperature, wind, pressure, distance and precipitation), graph length, forecast days, fonts, theme and refresh options where supported. The 7.09" panel has orientation and temperature curve settings.
   - **Weather sources** for the weather.gov contact, AirNow and Google keys, local relay and data providers.
   - **Widgets** for five or six rows of readings. Selecting a widget already in use swaps the two positions. The 7.09" panel has eight readings and the tile layout has three home tiles. To select **Pollen**, enter a Google key with the Pollen API enabled under **Weather sources**. Removing the key keeps your widget placement.
 
