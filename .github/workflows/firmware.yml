@@ -127,6 +127,7 @@ jobs:
     needs: package
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
       pages: write
       id-token: write
@@ -157,7 +158,30 @@ jobs:
           node tools/release/release.mjs mirror
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
+          # a name per attempt: deploy-pages refuses two of the same name,
+          # which a retried job leaves
+          name: site-${{ github.run_attempt }}
           path: site
-      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Wait until the upload is listed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for try in {1..30}; do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=site-$GITHUB_RUN_ATTEMPT" --jq .total_count || echo 0)
+            if [[ "$n" == 1 ]]; then break; fi
+            sleep 5
+          done
+          sleep 10
+      - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: site-${{ github.run_attempt }}
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: site-${{ github.run_attempt }}
       - name: Check that the public catalog offers this release
         run: node tools/release/check_site.mjs "$WGEPD_VERSION" "$GITHUB_REPOSITORY"
