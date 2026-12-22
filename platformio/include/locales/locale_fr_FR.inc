@@ -120,6 +120,7 @@ const char *const TXT_TAB_FORECAST       = "Prévisions";
 const char *const TXT_PERIOD_HIGH        = "Max";
 const char *const TXT_PERIOD_LOW         = "Min";
 const char *const TXT_UPDATED            = "mis à jour";
+const char *const TXT_NEW_VERSION        = "Nouvelle version";
 const char *const TXT_FORECAST_WORDS_NWS_ONLY = "Les prévisions en texte viennent de weather.gov (États-Unis seulement).";
 const char *const TXT_SUNRISE            = "Lever de Soleil";
 const char *const TXT_SUNSET             = "Coucher de Soleil";

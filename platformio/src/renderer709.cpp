@@ -75,6 +75,7 @@
 #define F_SANS_38  F_BITTER_38
 #define F_SANSB_25 F_BITTERSB_25
 #endif
+#include "update_check.h"
 #include "assets709/bluenoise709.h"
 #include "assets709/icons709.h"
 #include "assets709/moon709.h"
@@ -2138,6 +2139,14 @@ void drawStatusBar(const String &statusStr, const String &refreshTimeStr,
     if (textWidth(s + wifi, F_SANS_24) <= maxW)
     {
       s += wifi;
+    }
+  }
+  if (availableUpdate()[0] != '\0')
+  {
+    const String update = String(TXT_NEW_VERSION) + TXT709_DOT;
+    if (textWidth(update + s, F_SANS_24) <= maxW)
+    {
+      s = update + s;
     }
   }
   const bool low = BATTERY_MONITORING && batVoltage < WARN_BATTERY_VOLTAGE;

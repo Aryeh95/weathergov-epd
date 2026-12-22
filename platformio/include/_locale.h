@@ -139,6 +139,7 @@ extern const char *TXT_TAB_FORECAST;
 extern const char *TXT_PERIOD_HIGH;
 extern const char *TXT_PERIOD_LOW;
 extern const char *TXT_UPDATED;
+extern const char *TXT_NEW_VERSION;
 extern const char *TXT_FORECAST_WORDS_NWS_ONLY;
 extern const char *TXT_SUNRISE;
 extern const char *TXT_SUNSET;

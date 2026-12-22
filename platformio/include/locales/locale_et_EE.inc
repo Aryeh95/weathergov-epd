@@ -119,6 +119,7 @@ const char *const TXT_TAB_FORECAST       = "Prognoos";
 const char *const TXT_PERIOD_HIGH        = "Max";
 const char *const TXT_PERIOD_LOW         = "Min";
 const char *const TXT_UPDATED            = "uuendatud";
+const char *const TXT_NEW_VERSION        = "Uus versioon";
 const char *const TXT_FORECAST_WORDS_NWS_ONLY = "Tekstiprognoos tuleb weather.gov-ist (ainult USA).";
 const char *const TXT_SUNRISE            = "Päikesetõus";
 const char *const TXT_SUNSET             = "Loojang";

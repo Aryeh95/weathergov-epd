@@ -119,6 +119,7 @@ const char *const TXT_TAB_FORECAST       = "Verwachting";
 const char *const TXT_PERIOD_HIGH        = "Max";
 const char *const TXT_PERIOD_LOW         = "Min";
 const char *const TXT_UPDATED            = "bijgewerkt";
+const char *const TXT_NEW_VERSION        = "Nieuwe versie";
 const char *const TXT_FORECAST_WORDS_NWS_ONLY = "De tekstverwachting komt van weather.gov (alleen VS).";
 const char *const TXT_SUNRISE            = "Zonsopgang";
 const char *const TXT_SUNSET             = "Zonsondergang";

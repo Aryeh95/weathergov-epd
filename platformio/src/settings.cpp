@@ -28,6 +28,10 @@
 #include "fonts/font_names.h"
 #include "_locale.h" // LC_RTL
 
+// Look for a newer release once a day (update_check.h, config.json
+// "update_check").
+bool UPDATE_CHECK = true;
+
 /* Copies a JSON string field into a fixed-size char buffer, truncating
  * safely. Leaves dst untouched if the field is absent/null.
  */
@@ -487,6 +491,7 @@ bool loadSettings()
   OUTAGE_GRACE = constrain(OUTAGE_GRACE, -1, 1440);
 
   GRAPH_DEWPOINT = doc["graph_dewpoint"] | GRAPH_DEWPOINT;
+  UPDATE_CHECK = doc["update_check"] | UPDATE_CHECK;
 
   for (int i = 0; i < UNIT_KEY_COUNT; ++i)
   { // absent or unknown: what the language starts with

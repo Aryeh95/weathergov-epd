@@ -1096,6 +1096,7 @@ option[value="pollen"]:disabled, select.missing-key { color: var(--muted); }
     <div class="row">
       <div><label>WiFi retry (min)</label><input id="s_retry" type="number" min="1" max="1440"></div>
       <div><label>When the connection is lost</label><select id="s_grace"><option value="-1">Always keep it</option><option value="1440">Keep it 24 hours</option><option value="720">Keep it 12 hours</option><option value="360">Keep it 6 hours</option><option value="180">Keep it 3 hours</option><option value="0">Show the error at once</option></select></div>
+      <div><label>Daily look for a new version</label><select id="s_updates"><option value="1">On</option><option value="0">Off</option></select></div>
       <div><label>Graph hours</label><input id="s_graph" type="number" min="8" max="48"></div>
       <div><label>Forecast days</label><select id="s_fdays"><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></div>
       <div><label>Widget rows</label><select id="s_wrows"><option value="5">5 (10 slots)</option><option value="6">6 (12 slots)</option></select></div>
@@ -1365,6 +1366,7 @@ const I18N_HE = {
   // Schedule
   'Schedule': 'לוח זמנים',
   'Refresh every (min)': 'עדכון כל (דקות)', 'Bed time (hour)': 'שעת שינה', 'Wake time (hour)': 'שעת השכמה',
+  'Daily look for a new version': 'חיפוש יומי של גרסה חדשה',
   'WiFi retry (min)': 'ניסיון WiFi חוזר (דקות)', 'When the connection is lost': 'כשהחיבור נקטע',
   'Always keep it': 'להשאיר תמיד',
   'Keep it 24 hours': 'להשאיר 24 שעות',
@@ -1392,7 +1394,7 @@ const I18N_HE = {
     'המצב המהיר משמיט את שני שלבי הניעור של צורת הגל של המסך עצמו ושומר על שלבי הצבע: כ-18 שניות במקום 28 בטמפרטורת החדר, 37 במקום 46 בחדר קר. כל עדכון עשירי רגיל, כדי לשמור על המסך נקי.',
   'Dew point on graph': 'נקודת טל בגרף', 'On (blue curve under temperature)': 'פעיל (עקומה כחולה מתחת לטמפרטורה)',
   'Font': 'גופן', 'Small text font (labels, axis)': 'גופן לטקסט קטן (תוויות, צירים)', 'Same as font': 'כמו הגופן הראשי',
-  '(not in this firmware)': '(לא בקושחה זו)',
+  '(not in this language)': '(לא בשפה זו)',
   'No updates between bed and wake hours (set both equal to disable). When the weather cannot be fetched, the last weather stays on the screen with the reason in the status bar and its time marked as old (in red, or with a warning sign on black and white panels), for as long as chosen above; after that an error screen replaces it. Pressing a button always shows the error.':
     'אין עדכונים בין שעת השינה לשעת ההשכמה (ערכים שווים מבטלים). כשלא ניתן להביא את מזג האוויר, מזג האוויר האחרון נשאר על המסך, עם הסיבה בשורת המצב ושעתו מסומנת כישנה (באדום, או בסימן אזהרה במסכי שחור-לבן), למשך הזמן שנבחר למעלה; אחרי זה מסך שגיאה מחליף אותו. לחיצה על כפתור תמיד מציגה את השגיאה.',
   'Partly Cloudy': 'מעונן חלקית',
@@ -1674,7 +1676,7 @@ function selectFontIn(id, name) {
   if (![...sel.options].some(o => o.value === name)) {
     // configured family missing from this firmware (or /info not in yet):
     // keep the setting as-is rather than silently changing it
-    addOption(sel, name, fontLabel(name) + (fontList ? ' ' + t('(not in this firmware)') : ''));
+    addOption(sel, name, fontLabel(name) + (fontList ? ' ' + t('(not in this language)') : ''));
   }
   sel.value = name;
 }
@@ -2002,6 +2004,7 @@ function populate() {
   el('s_dark').value = cfg.dark_mode ? '1' : '0';
   el('s_dew').value = cfg.graph_dewpoint ? '1' : '0';
   el('s_fast').value = cfg.fast_refresh ? '1' : '0';
+  el('s_updates').value = cfg.update_check === false ? '0' : '1';
   if (fixedLayout) populatePanelSlots();
   if (graphChoice) populateGraphs();
   selectFont(cfg.font, cfg.font_small);
@@ -2074,6 +2077,7 @@ function collect() {
   cfg.widget_rows = +el('s_wrows').value;
   cfg.dark_mode = el('s_dark').value === '1';
   cfg.graph_dewpoint = el('s_dew').value === '1';
+  cfg.update_check = el('s_updates').value === '1';
   if (fastE6) cfg.fast_refresh = el('s_fast').value === '1';
   cfg.font = el('s_font').value;
   cfg.font_small = el('s_font_small').value;
@@ -2388,9 +2392,12 @@ function setupOnlineUpdates(tr, hasDraft) {
     choices.hidden = true;
     list.replaceChildren();
     available = [];
-    status.textContent = tr('Checks only when you ask. Your phone needs internet access.',
-      'בדיקה לפי בקשה בלבד. נדרש חיבור לאינטרנט בטלפון.');
+    status.textContent = info.update
+      ? tr('%1 is available. Check for updates to install it.', 'גרסה %1 זמינה. בדקו עדכונים כדי להתקין.').replace('%1', info.update)
+      : tr('Your phone needs internet access.', 'נדרש חיבור לאינטרנט בטלפון.');
   }
+  // the channel of the release the display found
+  if (tagPattern.test(info.update)) channel.value = tagPattern.exec(info.update)[4] || 'stable';
   reset();
   list.onchange = describe;
   channel.onchange = reset;

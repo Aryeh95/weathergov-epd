@@ -112,6 +112,7 @@ const char *const TXT_TAB_FORECAST       = "Forecast";
 const char *const TXT_PERIOD_HIGH        = "High";
 const char *const TXT_PERIOD_LOW         = "Low";
 const char *const TXT_UPDATED            = "updated";
+const char *const TXT_NEW_VERSION        = "New version";
 const char *const TXT_FORECAST_WORDS_NWS_ONLY = "The forecast in words comes from weather.gov (US only).";
 const char *const TXT_SUNRISE            = "Sunrise";
 const char *const TXT_SUNSET             = "Sunset";

@@ -61,6 +61,8 @@ release host and device. It does not flash hardware.
    The job ends by reading the public catalog, and fails if the new version is
    not in it. Each release needs a commit of its own (Pages keeps one site per
    commit), so a tag on a commit already released is refused.
+   It also writes `latest/<profile>.txt`, the newest version on each channel
+   for that profile: what a display reads in its daily look for a new version.
 4. Check the [catalog](https://aryeh95.github.io/weathergov-epd/catalog.json)
    from a phone, install on a test device, then reopen the portal to confirm
    its version and saved settings. Use a regular Wi-Fi connection with internet

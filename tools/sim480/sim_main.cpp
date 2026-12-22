@@ -367,6 +367,13 @@ String previousLanguage()
   return code ? code : "";
 }
 
+// A newer release to announce (SIM_UPDATE, ex. "v9.0.0").
+const char *availableUpdate()
+{
+  const char *version = getenv("SIM_UPDATE");
+  return version ? version : "";
+}
+
 /* The US build (--locale=en_US): the device's own config.json, read by the
  * firmware's loadSettings() from the folder SIM480_FS names, and replies
  * saved for its location (tools/sim480/fetch_us.py): weather.gov's forecast,

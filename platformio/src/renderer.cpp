@@ -37,6 +37,7 @@
 #include "sun.h"
 #include "smooth.h"
 #include "outlook.h"
+#include "update_check.h"
 #if defined(GREYS_75) || defined(DISP_3C_B)
 #include "current_icon.h"
 #endif
@@ -5606,8 +5607,19 @@ static void dashboardStatus(const String &status, const String &refresh,
   String stamp = stale ? refresh : String(timeText);
   stamp.trim();
   const bool warn = stale || !status.isEmpty() || (rssi < -80);
-  if (warn) label = "! " + label;
   const int available = LC_RTL ? 290 - edge : edge - 510;
+  if (!warn && availableUpdate()[0] != '\0')
+  { // a newer release, in the place of "Updated"
+    label = String(TXT_NEW_VERSION) + " | ";
+    display.setFont(&FONT_7pt8b);
+    if (getStringWidth(label + stamp) > available)
+    {
+      label = TXT_NEW_VERSION;
+      stamp = "";
+    }
+    display.setFont(&FONT_8pt8b);
+  }
+  if (warn) label = "! " + label;
   if (getStringWidth(label + stamp) > available) display.setFont(&FONT_7pt8b);
   if (getStringWidth(label + stamp) > available && !stale) label = warn ? "! " : "";
   drawString(edge, 22, fitted75(label + stamp, available), LC_RTL ? LEFT : RIGHT,
@@ -5734,6 +5746,10 @@ void drawStatusBar(const String &statusStr, const String &refreshTimeStr,
     pos -= getStringWidth(statusStr) + 24;
     display.drawInvertedBitmap(pos, DISP_HEIGHT - 1 - 18, error_icon_24x24,
                                24, 24, dataColor);
+  }
+  else if (!stale && availableUpdate()[0] != '\0')
+  {
+    drawString(pos, DISP_HEIGHT - 1 - 2, TXT_NEW_VERSION, RIGHT, DM_FG);
   }
 
   return;

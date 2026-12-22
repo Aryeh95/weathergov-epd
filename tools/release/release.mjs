@@ -107,6 +107,16 @@ function mirror(trusted=pub) {
   }
   assert(releases.length);
   fs.writeFileSync('site/catalog.json',JSON.stringify({schema:1,releases}));
+  // What a device reads once a day (platformio/src/update_check.cpp): the
+  // newest version on each channel that has an image for it, one a line.
+  fs.mkdirSync('site/latest',{recursive:true});
+  const order=tag=>/^v(\d+)\.(\d+)\.(\d+)(?:-\w+\.(\d+))?$/.exec(tag).slice(1).map(n=>+(n||0));
+  const later=(a,b)=>order(b).map((n,i)=>n-order(a)[i]).find(Boolean)||0;
+  for(const {profile} of listed) {
+    const newest=['stable','beta','dev'].map(kind=>releases
+      .filter(r=>r.channel===kind && r.images[profile]).map(r=>r.version).sort(later)[0]).filter(Boolean);
+    if(newest.length) fs.writeFileSync('site/latest/'+profile+'.txt',newest.join('\n')+'\n');
+  }
   fs.writeFileSync('site/index.html','<!doctype html><title>Weather Display</title><a href="https://github.com/Aryeh95/weathergov-epd/releases">Weather Display firmware releases</a>');
 }
 const [command,profile,input]=process.argv.slice(2);

@@ -120,6 +120,7 @@ const char *const TXT_TAB_FORECAST       = "Vorhersage";
 const char *const TXT_PERIOD_HIGH        = "Höchst";
 const char *const TXT_PERIOD_LOW         = "Tiefst";
 const char *const TXT_UPDATED            = "aktualisiert";
+const char *const TXT_NEW_VERSION        = "Neue Version";
 const char *const TXT_FORECAST_WORDS_NWS_ONLY = "Die Textvorhersage kommt von weather.gov (nur USA).";
 const char *const TXT_SUNRISE            = "Aufgang";
 const char *const TXT_SUNSET             = "Untergang";

@@ -114,6 +114,7 @@ const char *const TXT_TAB_FORECAST       = "תחזית";
 const char *const TXT_PERIOD_HIGH        = "גבוהה";
 const char *const TXT_PERIOD_LOW         = "נמוכה";
 const char *const TXT_UPDATED            = "עודכן";
+const char *const TXT_NEW_VERSION        = "גרסה חדשה";
 const char *const TXT_FORECAST_WORDS_NWS_ONLY = "התחזית המילולית מגיעה מ-weather.gov (ארה\"ב בלבד).";
 const char *const TXT_SUNRISE            = "זריחה";
 const char *const TXT_SUNSET             = "שקיעה";

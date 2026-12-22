@@ -61,6 +61,12 @@ jobs:
           g++ $CXXFLAGS -I../../platformio/include \
             ota_target_test.cpp -o ota_target_test
           ./ota_target_test
+      - name: Which release to announce
+        working-directory: tools/release_version_test
+        run: |
+          g++ $CXXFLAGS -I../../platformio/include \
+            release_version_test.cpp -o release_version_test
+          ./release_version_test
       - name: Local weather relay
         run: python3 -m unittest discover -s tools/relay -p "test_*.py" -v
 

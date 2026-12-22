@@ -64,6 +64,7 @@
 #include "text426.h"
 #include "sun.h"
 #include "smooth.h"
+#include "update_check.h"
 
 // Bitter, or in its place at every size the family whose high slots carry
 // the language's letters: Heebo the Hebrew ones, Lato CE the Central
@@ -884,6 +885,10 @@ static void drawStatus(const String &statusStr, const String &refreshTime,
     {
       drawIcon(xl, y - 18, warning_icon_24x24, 24, 24, ink);
     }
+    else if (!stale && availableUpdate()[0] != '\0')
+    {
+      drawString(xl, y, TXT_NEW_VERSION, LEFT, ink);
+    }
     return;
   }
   int x = DISP_WIDTH - 14;
@@ -915,6 +920,10 @@ static void drawStatus(const String &statusStr, const String &refreshTime,
   if (!statusStr.isEmpty())
   {
     drawIcon(x - 24, y - 18, warning_icon_24x24, 24, 24, ink);
+  }
+  else if (!stale && availableUpdate()[0] != '\0')
+  {
+    drawString(x, y, TXT_NEW_VERSION, RIGHT, ink);
   }
 }
 

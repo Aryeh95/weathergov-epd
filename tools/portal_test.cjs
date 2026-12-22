@@ -494,6 +494,13 @@ print(json.dumps(result))
     assert.match(warning, /Downgrade from v4.0.0 to v3.2.0/);
     assert.equal(online.length, before);
     fixtures.ee04.version = previous;
+    // a newer release the display found by itself
+    fixtures.ee04.update = 'v3.3.0-beta.1';
+    await page.goto('http://weather.local/');
+    await page.click('#nav button[value=system]');
+    assert.match(await page.textContent('#releaseStatus'), /^v3.3.0-beta.1 is available/);
+    assert.equal(await page.inputValue('#releaseChannel'), 'beta');
+    delete fixtures.ee04.update;
     fixtures.ee04.ota_low_battery = true;
     await page.goto('http://weather.local/');
     await page.click('#nav button[value=system]');

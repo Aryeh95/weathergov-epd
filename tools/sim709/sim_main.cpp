@@ -159,6 +159,13 @@ int historyPressureTrend() { return TREND_RISING; }
 int historyIndoorTrend() { return TREND_STEADY; }
 int historyBatteryDaysLeft() { return 41; }
 
+// A newer release to announce (SIM_UPDATE, ex. "v9.0.0").
+const char *availableUpdate()
+{
+  const char *version = getenv("SIM_UPDATE");
+  return version ? version : "";
+}
+
 // ---------------------------------------------------------------- sample weather
 static float f2k(float f) { return (f - 32) * 5 / 9 + 273.15f; }
 

@@ -37,6 +37,7 @@
 #include "preview_weather.h"
 #include "renderer.h"
 #include "settings.h"
+#include "update_check.h"
 #include "units.h"
 #include "indoor_sensor.h"
 #include "build_rev.h"
@@ -307,6 +308,10 @@ static void handleGetInfo()
   doc["ota_low_battery"] = portalLowBattery;
   doc["profile"] = OTA_PROFILE;
   doc["version"] = OTA_VERSION;
+  if (availableUpdate()[0] != '\0')
+  {
+    doc["update"] = availableUpdate();
+  }
   doc["timeout_minutes"] = PORTAL_TIMEOUT;
   // commit the firmware was built from (scripts/git_rev.py), plus the
   // compile time, so an update can be confirmed from a phone

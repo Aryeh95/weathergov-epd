@@ -120,6 +120,7 @@ const char *const TXT_TAB_FORECAST       = "Ennuste";
 const char *const TXT_PERIOD_HIGH        = "Ylin";
 const char *const TXT_PERIOD_LOW         = "Alin";
 const char *const TXT_UPDATED            = "päivitetty";
+const char *const TXT_NEW_VERSION        = "Uusi versio";
 const char *const TXT_FORECAST_WORDS_NWS_ONLY = "Tekstiennuste tulee weather.gov:sta (vain USA).";
 const char *const TXT_SUNRISE            = "Auringon nousu";
 const char *const TXT_SUNSET             = "Auringon lasku";

@@ -703,6 +703,7 @@ extern unsigned long NTP_TIMEOUT;
 extern int    SLEEP_DURATION;
 extern int    WIFI_RETRY_INTERVAL;
 extern int    OUTAGE_GRACE;
+extern bool   UPDATE_CHECK; // look for a newer release once a day
 extern int    BED_TIME;
 extern int    WAKE_TIME;
 extern int    HOURLY_GRAPH_MAX;

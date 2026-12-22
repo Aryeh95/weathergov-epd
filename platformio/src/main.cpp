@@ -36,6 +36,7 @@
 #include "build_rev.h"
 #include "history.h"
 #include "settings.h"
+#include "update_check.h"
 #include <algorithm>
 #include "snapshot.h"
 #include "indoor_sensor.h"
@@ -1578,6 +1579,8 @@ void setup()
   // Icon day/night selection uses the computed sun times (see isDaytimeAt in
   // display_utils.cpp); NWS's own flag flips at fixed 6am/6pm instead.
   setSunTimes(current.sunrise, current.sunset);
+
+  checkForUpdate(client); // once a day
 
   killWiFi(); // WiFi no longer needed
   wakeDiag.fetchMs = millis() - phaseStart;

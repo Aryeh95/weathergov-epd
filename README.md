@@ -289,7 +289,9 @@ Open **Device tools → Firmware update** on the display's setup page. For a dev
 
 1. Choose **Stable**, **Beta** or **Development** and tap **Check for updates**. Only published releases matching your board, panel and layout appear; one image carries every language. An empty channel has no downloads yet.
 2. Review the version and release notes. Save or discard any settings edits first, then tap **Download & install** and confirm. Your browser needs internet access and a connection to the display. Keep the page open until the device confirms the update.
-3. The browser transfers the image over the local network. The ESP32 verifies the release signature before activating the image. After restart, reopen setup to confirm the installed version. The device never checks or installs releases in the background.
+3. The browser transfers the image over the local network. The ESP32 verifies the release signature before activating the image. After restart, reopen setup to confirm the installed version.
+
+Once a day, a released firmware also looks for a newer version by itself, during an update it makes anyway. If there is one, the status bar says **New version** in place of "Updated", and the page above names it. It only looks: nothing is downloaded or installed until you do it. A display on a stable release is told only about stable ones; one on a beta or development release also about those at least as stable. Turn it off with **Daily look for a new version** in the portal (`update_check` in config.json). Firmware you compile yourself never looks.
 
 The [release guide](tools/release/README.md) lists all supported profiles. Published 7.5″ Seeed builds use four grey levels. FireBeetle 2 supports monochrome and black/white/red.
 
@@ -429,6 +431,7 @@ All runtime settings live in [`platformio/data/config.json`](platformio/data/con
 - `sleep.bed_time_hour`, `sleep.wake_time_hour`: no updates between these hours (default midnight to 5 am).
 - `sleep.wifi_retry_interval_minutes`: how soon to retry after a failed connection (default 15).
 - `sleep.outage_grace_minutes`: how long the last weather stays on screen, marked as old, before an error screen replaces it. The default `-1` keeps it for as long as the outage lasts, with the error in the status bar; `0` shows errors at once. Only timer wakes hold the screen; after a button press or reset an error is shown straight away.
+- `update_check`: `false` stops the daily look for a newer release (default `true`).
 - `battery.*`: the low-battery thresholds, in millivolts (warn 3535, low 3462, very low 3442, critical 3404), and the sleep intervals while low (30 and 120 minutes).
 - `wifi.static_ip`, `gateway`, `subnet`, `dns`: a static address skips DHCP, saving 2–4 s per wake. It is used only on the network it was set for (`wifi.static_ssid`, which the portal fills in); on any other network the display uses DHCP, and choosing another network in the portal clears the static address.
 - `wifi.timeout_ms`, `time.ntp_server_1`/`_2`, `time.ntp_timeout_ms`, `api.http_client_tcp_timeout_ms`: network timeouts and time servers.
