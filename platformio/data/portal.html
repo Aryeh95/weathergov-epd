@@ -4244,6 +4244,12 @@ function setupPortal() {
       } else if (paper) {
         // The PaperDIY's page, in its own 960x540 dots (renderer960.cpp).
         c.scale(0.625, 0.625);
+        const rounded = (x, y, w, h, r, color) => {
+          c.fillStyle = color;
+          c.beginPath();
+          c.roundRect(x, y, w, h, r);
+          c.fill();
+        };
         rect(0, 0, 960, 540, '#f4f4f2');
         rect(0, 0, 960, 54, ink);
         text(city, 22, 28, 30, 330, 'left', bg);
@@ -4280,7 +4286,7 @@ function setupPortal() {
             if (spots.length < all) spots = place(2, size, room - 40, false);
           }
           const two = spots.at(-1)[1] === 1;
-          rect(from, two ? 4 : 8, to - from, two ? 46 : 38, bg);
+          rounded(from, two ? 4 : 8, to - from, two ? 46 : 38, 19, bg);
           text('⚠', from + 14, 28, 24, 30);
           spots.forEach(([s, row, x]) => {
             const y = !two ? 28 : row ? 38 : 17;
@@ -4318,7 +4324,7 @@ function setupPortal() {
             unit = values.inhumidity;
           } else if (k === 'intemp' || k === 'inhumidity') label = 'Indoor';
           else if (!rated && big.includes(' ')) [big, unit] = big.split(' ');
-          rect(x, y, 178, 96, '#dcdcd9');
+          rounded(x, y, 178, 96, 12, '#dcdcd9');
           text(label, x + 14, y + 23, 20, 150);
           const size = textWidth(big, 42) > (unit ? 84 : 150) ? 32 : 42;
           text(big, x + 14, y + 65, size, unit ? 92 : 150);
