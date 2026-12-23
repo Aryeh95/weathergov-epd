@@ -40,6 +40,9 @@
 #include "display_utils.h"
 #include "sun.h" // MOON_PHASE_STEPS
 #include "hebcal.h"
+#if defined(BOARD_M5_PAPERDIY)
+#include "paperdiy_panel.h"
+#endif
 
 // icon header files
 #include "icons/icons.h"
@@ -54,6 +57,10 @@
  */
 uint32_t readBatteryVoltage()
 {
+#if defined(BOARD_M5_PAPERDIY)
+  // from the power chip, through M5Unified; 0 without a cell
+  return static_cast<uint32_t>(paperBatteryMv());
+#endif
   esp_adc_cal_characteristics_t adc_chars;
   // __attribute__((unused)) disables compiler warnings about this variable
   // being unused (Clang, GCC) which is the case when DEBUG_LEVEL == 0.
@@ -2052,6 +2059,9 @@ void disableBuiltinLED()
   digitalWrite(21, HIGH);
   gpio_hold_en(static_cast<gpio_num_t>(21));
   gpio_deep_sleep_hold_en();
+#elif defined(BOARD_M5_PAPERDIY)
+  // The PaperDIY's LED belongs to its power chip, off unless asked for;
+  // LED_BUILTIN is the dev board's, not a pin of this one.
 #elif defined(BOARD_RETERMINAL_E1002)
   // The XIAO module's LED_BUILTIN define is GPIO21, which on this board is
   // the battery-measure enable pin -- holding it low breaks the battery

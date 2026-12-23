@@ -100,7 +100,7 @@ print(json.dumps(result))
       if (p === '/scan') return route.fulfill({ json: fixtures.scan });
       return route.abort();
     });
-    for (key of ['ee04', 'bw', '709', 'he', '426', 'red', 'e1002']) {
+    for (key of ['ee04', 'bw', '709', 'he', '426', 'paper', 'red', 'e1002']) {
       posts = [];
       await page.goto('http://weather.local/');
       await page.waitForSelector('#exit');
@@ -159,7 +159,7 @@ print(json.dumps(result))
       }
       await page.setViewportSize({ width: 390, height: 844 });
       await go('widgets');
-      const id = ['709', '426'].includes(key) ? 'pslot_' : 'slot_';
+      const id = ['709', '426', 'paper'].includes(key) ? 'pslot_' : 'slot_';
       const slots = async () => Promise.all([0, 1].map((i) => page.inputValue('#' + id + i)));
       const old = await slots();
       const pollen = page.locator('#' + id + '0 option[value=pollen]');
@@ -208,18 +208,25 @@ print(json.dumps(result))
       await page.evaluate(() => new Promise(requestAnimationFrame));
       assert.ok(before === (await img()));
       await go('display');
-      assert.equal(await page.inputValue('#s_graph'), '19');
-      await page.fill('#s_graph', '32');
+      // The PaperDIY's page has no graph length, but can be turned around.
+      const [field, was, now] = key === 'paper' ? ['#s_rot', '0', '180'] : ['#s_graph', '19', '32'];
+      const put = () => (key === 'paper' ? page.selectOption(field, now) : page.fill(field, now));
+      assert(await page.isVisible(field));
+      assert.equal(await page.isVisible('#s_rot'), key === 'paper');
+      assert.equal(await page.inputValue(field), was);
+      await put();
       await page.click('#discard');
-      assert.equal(await page.inputValue('#s_graph'), '19');
-      await page.fill('#s_graph', '32');
+      assert.equal(await page.inputValue(field), was);
+      await put();
       assert(await page.isHidden('#exit'));
       assert(await page.isVisible('#save'));
       assert.equal(posts.length, 0);
       await page.click('#save');
       await page.waitForSelector('#status.ok');
       assert.equal(posts.length, 1);
-      assert.equal(posts[0].sleep.hourly_graph_max, 32);
+      assert.equal(posts[0].sleep.hourly_graph_max, key === 'paper' ? 19 : 32);
+      assert.equal(posts[0].display_rotation, key === 'paper' ? 180 : undefined);
+      if (key === 'paper') assert.equal(posts[0].paper_tiles.length, 6);
       assert.equal(posts[0].custom, 'retained');
       if (key === '709') assert.equal(posts[0].panel_slots[6], 'pollen');
       if (id === 'slot_') {
@@ -326,11 +333,12 @@ print(json.dumps(result))
     const note = () => page.textContent('#previewNote');
     const has = (drawn, s, board) =>
       assert(drawn.texts.some((t) => t.s.replaceAll('\u200e', '').includes(s)), board + ' lacks ' + s);
-    for (const board of ['e1002', 'ee04', 'bw', 'red', '709', '426']) {
+    for (const board of ['e1002', 'ee04', 'bw', 'red', '709', '426', 'paper']) {
       weather = real.en;
       const drawn = await drawing(board);
       for (const s of ['42', 'Feels Like 35°', 'Wed, November 25', 'High Wind Warning', '92%'])
-        has(drawn, s, board);
+        // on the PaperDIY an alert takes the date's place
+        if (board !== 'paper' || !s.startsWith('Wed')) has(drawn, s, board);
       // none of the sample's
       assert(!drawn.texts.some((t) => /Coastal flood warning|Waxing/.test(t.s)), board);
       assert.match(await note(), /^Your weather from .*3:30pm/);

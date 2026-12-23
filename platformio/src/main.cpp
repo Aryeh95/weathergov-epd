@@ -51,6 +51,11 @@
 #endif
 
 // too large to allocate locally on stack
+#if defined(BOARD_M5_PAPERDIY)
+// Live mode fetches the weather from deeper in the stack than a plain wake
+// does, and the default 8 KB left too little of it for a TLS handshake.
+SET_LOOP_TASK_STACK_SIZE(16 * 1024);
+#endif
 static owm_current_t            current;
 static owm_hourly_t             hourly[OWM_NUM_HOURLY];
 static owm_daily_t              daily[OWM_NUM_DAILY];
@@ -89,22 +94,29 @@ static void enableButtonWake()
     rtc_gpio_pulldown_dis(static_cast<gpio_num_t>(PIN_BTN_PORTAL));
     esp_sleep_enable_ext0_wakeup(static_cast<gpio_num_t>(PIN_BTN_PORTAL), 0);
   }
+  // EXT1: the refresh button and, where pages turn, the page button. On
+  // the ESP32-S3, EXT1 wakes when any of its pins is low.
+  uint64_t ext1 = 0;
   if (PIN_BTN_REFRESH != PIN_UNUSED)
   {
     rtc_gpio_pullup_en(static_cast<gpio_num_t>(PIN_BTN_REFRESH));
     rtc_gpio_pulldown_dis(static_cast<gpio_num_t>(PIN_BTN_REFRESH));
-#if defined(PAGE_TURNING) && !defined(DISP_426_ON_E6)
-    // KEY3 as well: on the ESP32-S3, EXT1 wakes when any of its pins is low
-    rtc_gpio_pullup_en(static_cast<gpio_num_t>(PIN_BTN_PAGE));
-    rtc_gpio_pulldown_dis(static_cast<gpio_num_t>(PIN_BTN_PAGE));
-    esp_sleep_enable_ext1_wakeup((1ULL << PIN_BTN_REFRESH)
-                                 | (1ULL << PIN_BTN_PAGE),
-                                 ESP_EXT1_WAKEUP_ANY_LOW);
-#else
-    esp_sleep_enable_ext1_wakeup(1ULL << PIN_BTN_REFRESH,
-                                 ESP_EXT1_WAKEUP_ALL_LOW);
-#endif
+    ext1 |= 1ULL << PIN_BTN_REFRESH;
   }
+#if defined(PAGE_TURNING) && !defined(DISP_426_ON_E6)
+  rtc_gpio_pullup_en(static_cast<gpio_num_t>(PIN_BTN_PAGE));
+  rtc_gpio_pulldown_dis(static_cast<gpio_num_t>(PIN_BTN_PAGE));
+  ext1 |= 1ULL << PIN_BTN_PAGE;
+  if (ext1)
+  {
+    esp_sleep_enable_ext1_wakeup(ext1, ESP_EXT1_WAKEUP_ANY_LOW);
+  }
+#else
+  if (ext1)
+  {
+    esp_sleep_enable_ext1_wakeup(ext1, ESP_EXT1_WAKEUP_ALL_LOW);
+  }
+#endif
 }
 #else
 // No EXT0/EXT1 wake on this SoC (ESP32-C3) or no wake buttons wired.
@@ -172,6 +184,267 @@ static void watchPageKey()
 static const uint32_t PAGE_HOLD_SECONDS = 5 * 60;
 #endif
 
+#if defined(PAPER_960)
+#include <ESPmDNS.h>
+#include <WebServer.h>
+#include "units.h"
+#include "paperdiy_panel.h"
+
+/* On USB power the PaperDIY stays awake between its updates instead of
+ * sleeping (sleepOrWait): each minute it redraws the clock in the header,
+ * every LIVE_NOW_MINUTES it fetches the weather again and redraws the
+ * reading now, both as quick partial refreshes (no flash); the whole page,
+ * with a clean refresh, comes with the next scheduled update, at most
+ * LIVE_FULL_MINUTES away. Meanwhile it answers on the network as
+ * http://weather.local: a page of what it shows, a picture of the screen
+ * and, at /settings, the settings page (portalLiveBegin: its passwords and
+ * keys are sent out as placeholders, never as they are).
+ */
+static const uint32_t LIVE_NOW_MINUTES = 10;
+static const uint32_t LIVE_FULL_MINUTES = 30;
+static const char *const LIVE_HOSTNAME = "weather";
+static WebServer *s_liveServer = nullptr;   // the portal's (portal.h)
+static time_t s_liveFetched = 0;   // when the reading now was fetched
+
+static bool liveFetch()
+{
+#ifdef USE_HTTP
+  WiFiClient client;
+#elif defined(USE_HTTPS_NO_CERT_VERIF)
+  WiFiClientSecure client;
+  client.setInsecure();
+#elif defined(USE_HTTPS_WITH_CERT_VERIF)
+  WiFiClientSecure client;
+  client.setCACert(cert_root_ca_bundle);
+#endif
+  const bool useIMS = (FORECAST_SOURCE == "ims");
+  const bool useOM  = (FORECAST_SOURCE == "open-meteo");
+  String failedStep;
+  const unsigned long t0 = millis();
+  const int rx = useIMS ? getIMSWeather(client, current, hourly, daily, failedStep)
+               : useOM  ? getOpenMeteoWeather(client, current, hourly, daily, failedStep)
+                        : getNWSWeather(client, current, hourly, daily, failedStep);
+  Serial.printf("[live] weather fetched again: %d (%lu ms)\n", rx,
+                millis() - t0);
+  if (rx == HTTP_CODE_OK)
+  {
+    s_liveFetched = time(nullptr);
+    setPageTime(s_liveFetched);
+    return true;
+  }
+  return false;
+}
+
+static String htmlEscape(const String &in)
+{
+  String out;
+  for (unsigned i = 0; i < in.length(); ++i)
+  {
+    const char c = in[i];
+    if (c == '<') {out += "&lt;";}
+    else if (c == '>') {out += "&gt;";}
+    else if (c == '&') {out += "&amp;";}
+    else if (c == '"') {out += "&quot;";}
+    else {out += c;}
+  }
+  return out;
+}
+
+static String liveTemp(float kelvin)
+{
+  if (std::isnan(kelvin)) {return "--";}
+  String unit = tempUnitText(); // the degree sign in it is one byte
+  unit.replace("\260", "&deg;");
+  return String(static_cast<int>(std::lround(tempInUnit(kelvin)))) + unit;
+}
+
+static void liveRoot()
+{
+  const time_t now = time(nullptr);
+  String h = F("<!doctype html><meta charset=utf-8>"
+               "<meta name=viewport content='width=device-width'>"
+               "<meta http-equiv=refresh content=60><title>Weather</title>"
+               "<body style='font-family:sans-serif;max-width:60em;margin:1.5em auto;"
+               "padding:0 1em;background:#eee'>");
+  h += "<h2 style='margin:0'>" + htmlEscape(CITY_STRING) + "</h2>";
+  h += "<p style='font-size:2.5em;margin:.2em 0'>" + liveTemp(current.temp) + "</p>";
+  h += "<p>Feels like " + liveTemp(current.feels_like) + ", humidity "
+       + String(current.humidity) + "%</p>";
+  if (s_liveFetched)
+  {
+    h += "<p>Fetched " + String((now - s_liveFetched) / 60) + " min ago.</p>";
+  }
+  h += F("<p><img src='/screen.bmp' style='width:100%;border:1px solid #999'"
+         " alt='the screen'></p><p style='color:#666'>Build " GIT_REV
+         ". <a href='/settings'>Settings</a></p>");
+  s_liveServer->sendHeader("Cache-Control", "no-store");
+  s_liveServer->send(200, "text/html", h);
+}
+
+/* The screen as an 8-bit grey BMP, its levels as light as they look. */
+static void liveScreen()
+{
+  const uint8_t *frame = paper960Frame();
+  if (!frame)
+  {
+    s_liveServer->send(404, "text/plain", "nothing drawn");
+    return;
+  }
+  const int w = 960, h = 540;
+  const uint32_t pixOff = 14 + 40 + 256 * 4, size = pixOff + w * h;
+  uint8_t head[14 + 40];
+  memset(head, 0, sizeof(head));
+  auto put32 = [&](int at, uint32_t v) {
+    for (int i = 0; i < 4; ++i) {head[at + i] = (v >> (8 * i)) & 0xFF;}
+  };
+  head[0] = 'B'; head[1] = 'M';
+  put32(2, size); put32(10, pixOff);
+  put32(14, 40); put32(18, w); put32(22, h);
+  head[26] = 1; head[28] = 8;
+  put32(46, 256);
+  static const float VIS[16] = {0.000f, 0.031f, 0.095f, 0.129f, 0.168f, 0.221f,
+                                0.259f, 0.359f, 0.429f, 0.473f, 0.595f, 0.702f,
+                                0.900f, 0.927f, 0.968f, 1.000f}; // as renderer960's
+  uint8_t pal[256 * 4];
+  memset(pal, 0, sizeof(pal));
+  for (int l = 0; l < 16; ++l)
+  {
+    const uint8_t v = static_cast<uint8_t>(30 + 200 * VIS[l]);
+    pal[l * 4] = pal[l * 4 + 1] = pal[l * 4 + 2] = v;
+  }
+  s_liveServer->setContentLength(size);
+  s_liveServer->sendHeader("Cache-Control", "no-store");
+  s_liveServer->send(200, "image/bmp", "");
+  s_liveServer->sendContent(reinterpret_cast<const char *>(head), sizeof(head));
+  s_liveServer->sendContent(reinterpret_cast<const char *>(pal), sizeof(pal));
+  for (int y = h - 1; y >= 0; --y)   // bottom row first
+  {
+    s_liveServer->sendContent(reinterpret_cast<const char *>(frame + y * w), w);
+  }
+}
+
+static void liveServe()
+{
+  if (s_liveServer)
+  {
+    return;
+  }
+  if (MDNS.begin(LIVE_HOSTNAME))
+  {
+    MDNS.addService("http", "tcp", 80);
+  }
+  s_liveServer = &portalLiveServer();
+  portalLiveBegin(LIVE_HOSTNAME);
+  s_liveServer->on("/", HTTP_GET, liveRoot);
+  s_liveServer->on("/screen.bmp", HTTP_GET, liveScreen);
+  s_liveServer->onNotFound([]() { s_liveServer->send(404, "text/plain", "not here"); });
+  s_liveServer->begin();
+  Serial.println("[live] answering at http://" + WiFi.localIP().toString()
+                 + " and http://" + LIVE_HOSTNAME + ".local");
+}
+
+/* Awake until the next update (`seconds` from now, at most
+ * LIVE_FULL_MINUTES), keeping the page current; then a one-second sleep, so
+ * the update starts as a timed wake would. Does not return. */
+static void paperLive(uint64_t seconds)
+{
+  seconds = std::min<uint64_t>(seconds, LIVE_FULL_MINUTES * 60ULL);
+  Serial.printf("[live] on USB power: awake for %u s, the clock each minute, "
+                "the reading every %u min\n", static_cast<unsigned>(seconds),
+                static_cast<unsigned>(LIVE_NOW_MINUTES));
+  Serial.flush();
+  const unsigned long t0 = millis();
+  unsigned long lastFetch = millis(), lastPower = millis();
+  uint64_t sleepFor = 1;
+  int rssi = 0;
+  if (startWiFi(rssi) == WL_CONNECTED)
+  {
+    liveServe();
+  }
+  pinMode(PIN_BTN_PORTAL, INPUT_PULLUP);
+  tm t = {};
+  time_t now = time(nullptr);
+  localtime_r(&now, &t);
+  int lastMin = t.tm_min;
+  while (millis() - t0 < seconds * 1000ULL)
+  {
+    if (s_liveServer)
+    {
+      s_liveServer->handleClient();
+      portalLivePoll();
+    }
+#if defined(PAGE_TURNING)
+    if (s_pageKeyPressed)
+    { // the next page: wake at once
+      s_pageKeyPressed = false;
+      s_turnAsked = true;
+      sleepFor = 0;
+      Serial.println("[live] G4: turning the page");
+      break;
+    }
+#endif
+    if (digitalRead(PIN_BTN_PORTAL) == LOW)
+    { // the portal, on the next boot (see portalBtn in setup())
+      Preferences prefs;
+      prefs.begin(NVS_NAMESPACE, false);
+      prefs.putBool("portalBtn", true);
+      prefs.end();
+      killWiFi();
+      delay(50);
+      esp_restart();
+    }
+    if (millis() - lastPower >= 10000)
+    {
+      lastPower = millis();
+      if (!paperUsbPowered())
+      { // unplugged: sleep out the rest, as on battery
+        const uint64_t done = (millis() - t0) / 1000;
+        sleepFor = seconds > done ? seconds - done : 1;
+        Serial.println("[live] USB power gone: sleeping");
+        break;
+      }
+    }
+    now = time(nullptr);
+    localtime_r(&now, &t);
+    if (t.tm_min != lastMin)
+    {
+      lastMin = t.tm_min;
+      const unsigned long c0 = millis();
+      paperRedrawClock(t);
+      Serial.printf("[live] clock %02d:%02d shown in %lu ms\n", t.tm_hour,
+                    t.tm_min, millis() - c0);
+    }
+    if (millis() - lastFetch >= LIVE_NOW_MINUTES * 60000UL)
+    {
+      lastFetch = millis();
+      if (WiFi.status() != WL_CONNECTED && startWiFi(rssi) == WL_CONNECTED)
+      {
+        liveServe();
+      }
+      if (WiFi.status() == WL_CONNECTED && liveFetch())
+      {
+        now = time(nullptr);
+        localtime_r(&now, &t);
+        const unsigned long c0 = millis();
+        paperRedrawNow(current, t);
+        Serial.printf("[live] the reading now shown in %lu ms\n", millis() - c0);
+      }
+    }
+    delay(20);
+  }
+  if (s_liveServer)
+  {
+    s_liveServer->stop();
+  }
+  MDNS.end();
+  killWiFi();
+  esp_sleep_enable_timer_wakeup(sleepFor ? sleepFor * 1000000ULL : 100000ULL);
+  enableButtonWake();
+  Serial.flush();
+  esp_deep_sleep_start();
+}
+#endif
+
 /* Sleep until the next wake, which the caller has armed. On a XIAO board with a
  * computer on its USB port -- one sends a start-of-frame every millisecond;
  * a charger or power bank sends none -- the board waits awake instead, so
@@ -182,7 +455,7 @@ static const uint32_t PAGE_HOLD_SECONDS = 5 * 60;
  * have done from sleep. `seconds` 0 is a sleep with no timer (a test card):
  * the wait lasts as long as the computer is there.
  */
-#if defined(BOARD_XIAO_EPAPER) && ARDUINO_USB_CDC_ON_BOOT
+#if defined(BOARD_USB_WAIT) && ARDUINO_USB_CDC_ON_BOOT
 // How the last wait ended, kept through deep sleep and reported at the next
 // boot: the board is off the USB port by then, so it cannot say at the time.
 // 0 none, 1 the computer went, 2 the refresh button, 3 the time was up,
@@ -204,13 +477,22 @@ static void sleepOrWait(uint64_t seconds)
     esp_deep_sleep_start();
   }
 #endif
-#if defined(BOARD_XIAO_EPAPER) && ARDUINO_USB_CDC_ON_BOOT
+#if defined(PAPER_960)
+  if (PAPER_LIVE && seconds > 2)
+  {
+    paperLive(seconds);
+  }
+#endif
+#if defined(BOARD_USB_WAIT) && ARDUINO_USB_CDC_ON_BOOT
   if ((seconds == 0 || seconds > 2) && HWCDC::isPlugged())
   {
     Serial.println("[usb] computer attached: waiting awake, not asleep");
     Serial.flush();
     pinMode(PIN_BTN_PORTAL, INPUT_PULLUP);
-    pinMode(PIN_BTN_REFRESH, INPUT_PULLUP);
+    if (PIN_BTN_REFRESH != PIN_UNUSED)
+    {
+      pinMode(PIN_BTN_REFRESH, INPUT_PULLUP);
+    }
 #if defined(PAGE_TURNING)
     pinMode(PIN_BTN_PAGE, INPUT_PULLUP);
 #endif
@@ -253,7 +535,8 @@ static void sleepOrWait(uint64_t seconds)
         delay(50);
         esp_restart();
       }
-      if (digitalRead(PIN_BTN_REFRESH) == LOW)
+      if (PIN_BTN_REFRESH != PIN_UNUSED
+          && digitalRead(PIN_BTN_REFRESH) == LOW)
       {
         left = 1;                    // a refresh: wake in a second
         timed = true;
@@ -694,7 +977,7 @@ void setup()
 {
   unsigned long startTime = millis();
   Serial.begin(115200);
-#if defined(BOARD_XIAO_EPAPER)
+#if defined(BOARD_USB_WAIT)
   // Serial is the USB port here (UART0's pins drive the panel). Without a
   // computer listening, every print would wait out its timeout, so keep it
   // short -- but not 0: this core's HWCDC::write counts its retries down
@@ -711,7 +994,14 @@ void setup()
 #endif
 #endif
   Serial.println("[build] " GIT_REV " (" __DATE__ " " __TIME__ ")");
-#if defined(BOARD_XIAO_EPAPER) && ARDUINO_USB_CDC_ON_BOOT
+#if defined(PAPER_960)
+  PAPER_LIVE = paperUsbPowered();
+  if (PAPER_LIVE)
+  {
+    Serial.println("[live] on USB power: staying awake between updates");
+  }
+#endif
+#if defined(BOARD_USB_WAIT) && ARDUINO_USB_CDC_ON_BOOT
   if (s_waitEnd != 0)
   {
     static const char *const why[] = {"", "the computer went (3 s without "
@@ -956,7 +1246,7 @@ void setup()
   // automatically when the device has no WiFi configured (fresh flash).
   // Arming happens after the low-battery check above so a battery-protection
   // wake can neither trigger nor be interrupted into the portal.
-#if defined(BOARD_RETERMINAL_E1002) || defined(BOARD_XIAO_EPAPER)
+#if defined(BOARD_PORTAL_BUTTON)
   // This board has a dedicated portal button, so the double-reset detector
   // is unnecessary -- and skipping it means an interrupted wake (a firmware
   // flash, most commonly) no longer drops the next boot into the portal.
@@ -1010,7 +1300,7 @@ void setup()
     }
     else
     {
-#if defined(BOARD_RETERMINAL_E1002) || defined(BOARD_XIAO_EPAPER)
+#if defined(BOARD_PORTAL_BUTTON)
       Serial.println("Portal button pressed, starting configuration portal.");
 #else
       Serial.println("Double reset detected, starting configuration portal.");
@@ -1021,7 +1311,7 @@ void setup()
                     batteryVoltage >= 1000 && batteryVoltage <= LOW_BATTERY_VOLTAGE);
   }
 
-#if !defined(BOARD_RETERMINAL_E1002) && !defined(BOARD_XIAO_EPAPER)
+#if !defined(BOARD_PORTAL_BUTTON)
   // A press of RST may be the first of two. Starting WiFi at once meant the
   // second press cut a connection short as it was being made, and some
   // routers then refuse the display for a minute or two (seen: 123 s of
@@ -1382,6 +1672,9 @@ void setup()
 #if defined(DISP_7C_709)
   bool wantPollen = false;
   for (const String &s : PANEL_SLOTS) { if (s == "pollen") { wantPollen = true; break; } }
+#elif defined(PAPER_960)
+  bool wantPollen = false;
+  for (const String &s : PAPER_TILES) { if (s == "pollen") { wantPollen = true; break; } }
 #elif defined(DISP_4G_426)
   bool wantPollen = false;
   for (const String &s : HOME_TILES) { if (s == "pollen") { wantPollen = true; break; } }

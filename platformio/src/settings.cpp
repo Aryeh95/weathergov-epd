@@ -26,6 +26,15 @@
 #include "units.h"
 #include "api_response.h" // OWM_NUM_HOURLY
 #include "fonts/font_names.h"
+
+#if defined(PAPER_960)
+// the PaperDIY's six home page tiles (config.h); the portal's default too
+String PAPER_TILES[6] = {"wind", "humidity", "dewpoint",
+                         "rain_today", "air_quality", "sun"};
+#endif
+#if defined(BOARD_M5_PAPERDIY)
+int DISPLAY_ROTATION = 0;
+#endif
 #include "_locale.h" // LC_RTL
 
 // Look for a newer release once a day (update_check.h, config.json
@@ -241,6 +250,15 @@ static String unitsProblem(JsonVariantConst units)
   return "";
 }
 
+static String rotationProblem(JsonVariantConst v)
+{
+  if (v.isNull() || (v.is<int>() && (v.as<int>() == 0 || v.as<int>() == 180)))
+  {
+    return "";
+  }
+  return "display_rotation must be 0 or 180";
+}
+
 static String languageProblem(JsonVariantConst v)
 {
   if (v.isNull()) return "";
@@ -320,6 +338,7 @@ String settingsProblem(JsonVariantConst doc)
     relayProblem(api["local_relay"]),
     unitsProblem(doc["units"]),
     languageProblem(doc["language"]),
+    rotationProblem(doc["display_rotation"]),
   };
   for (const String &p : problems)
   {
@@ -704,7 +723,22 @@ bool loadSettings()
   FAST_REFRESH = doc["fast_refresh"] | FAST_REFRESH;
 #endif
 
-#if defined(DISP_4G_426)
+#if defined(BOARD_M5_PAPERDIY)
+  DISPLAY_ROTATION = (doc["display_rotation"] | 0) == 180 ? 180 : 0;
+#endif
+#if defined(PAPER_960)
+  // its own key: a 4.26in config's three "home_tiles" would leave three
+  // of the six empty
+  JsonArrayConst tiles = doc["paper_tiles"];
+  if (!tiles.isNull())
+  {
+    for (int i = 0; i < 6; ++i)
+    {
+      PAPER_TILES[i] = (i < static_cast<int>(tiles.size()))
+                     ? String(static_cast<const char *>(tiles[i] | "")) : String();
+    }
+  }
+#elif defined(DISP_4G_426)
   JsonArrayConst tiles = doc["home_tiles"];
   if (!tiles.isNull())
   {

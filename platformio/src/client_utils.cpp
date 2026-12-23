@@ -1325,7 +1325,12 @@ int getNWSWeather(WiFiClient &client, owm_current_t &current,
     qp.end();
   }
 
-  if (wantSeries)
+#if defined(PAPER_960)
+  const bool wantHourly = true;   // its 24-hour strip has the amounts too
+#else
+  const bool wantHourly = wantSeries;
+#endif
+  if (wantHourly)
   {
     // the hours' amounts, shared out of the 6-hour buckets by the hours'
     // chance of rain; gusts, sky cover and feels-like where the gridpoint

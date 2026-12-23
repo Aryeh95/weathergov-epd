@@ -1,0 +1,22 @@
+// Bitter in 4 bits for the 960x540 layout (tools/fontconvert4.py)
+#pragma once
+#include "font4.h"
+
+#include "Paper4/P4_R14.h"
+#include "Paper4/P4_R16.h"
+#include "Paper4/P4_R18.h"
+#include "Paper4/P4_R20.h"
+#include "Paper4/P4_R22.h"
+#include "Paper4/P4_R26.h"
+#include "Paper4/P4_R30.h"
+#include "Paper4/P4_S16.h"
+#include "Paper4/P4_S18.h"
+#include "Paper4/P4_S20.h"
+#include "Paper4/P4_S22.h"
+#include "Paper4/P4_S26.h"
+#include "Paper4/P4_S30.h"
+#include "Paper4/P4_S36.h"
+#include "Paper4/P4_S44.h"
+#include "Paper4/P4_S56.h"
+#include "Paper4/P4_S72.h"
+#include "Paper4/P4_S112.h"

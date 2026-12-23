@@ -40,13 +40,15 @@
 
 #include "config.h"
 
-#if defined(DISP_4G_426)
+#if defined(DISP_4G_426) && !defined(PAPER_960)
 
 #include <algorithm>
 #include <cmath>
 #include <SPI.h>
 #if defined(DISP_426_ON_E6)
 #include <GxEPD2_7C.h>
+#elif defined(DISP_426_ON_PAPER)
+#include "paperdiy_display.h"
 #else
 #include <GxEPD2_4G_4G.h>
 #include <GxEPD2_4G_BW.h>
@@ -190,6 +192,13 @@ private:
 };
 static GxEPD2_7C<PanelE6, PanelE6::HEIGHT / 4> e6(
   PanelE6(PIN_EPD_CS, PIN_EPD_DC, PIN_EPD_RST, PIN_EPD_BUSY));
+#elif defined(DISP_426_ON_PAPER)
+// On M5Stack's PaperDIY (-e m5_paperdiy): its 4.7in 960x540 in 16 greys,
+// the page in the middle. Every tone is a grey of its own there, so the
+// checkers of the four-grey panel become levels (Mixer426).
+static PaperDisplay paper;
+static const int PAPER_OX = (PaperDisplay::WIDTH - DISP_WIDTH) / 2;
+static const int PAPER_OY = (PaperDisplay::HEIGHT - DISP_HEIGHT) / 2;
 #else
 typedef GxEPD2_426_GDEQ0426T82 Panel426;
 // The greys in four bands of 120 rows: with a buffer for the whole page
@@ -254,11 +263,36 @@ public:
   Mixer426() : Adafruit_GFX(DISP_WIDTH, DISP_HEIGHT) {}
 #if defined(DISP_426_ON_E6)
   Adafruit_GFX *target = &e6;
+#elif defined(DISP_426_ON_PAPER)
+  Adafruit_GFX *target = &paper;
 #else
   Adafruit_GFX *target = &grey;
 #endif
   void drawPixel(int16_t x, int16_t y, uint16_t color) override
   {
+#if defined(DISP_426_ON_PAPER)
+    // The four greys and their checkers, as levels 0 (black) .. 15. The
+    // panel's darkest five levels look alike, so the tones sit at 5 and
+    // up; chosen to keep the EE05's order and spacing (L*: black 16, the
+    // mixes 39 and 47, dark grey 69, dark + light 74, light grey 81, the
+    // light mixes 89 and 93, white 100).
+    uint8_t lvl;
+    switch (color)
+    {
+    case K:      lvl = 0;  break;
+    case T_KDG:  lvl = 6;  break;
+    case T_KLG:  lvl = 8;  break;
+    case DG:     lvl = 10; break;
+    case T_DGLG: lvl = 11; break;
+    case LG:     lvl = 12; break;
+    case T_DGW:  lvl = 13; break;
+    case T_LGW:  lvl = 14; break;
+    case W:      lvl = 15; break;
+    default:     lvl = PaperDisplay::level(color); break;
+    }
+    paper.setLevel(x + PAPER_OX, y + PAPER_OY, lvl);
+    return;
+#endif
 #if defined(COLOR_426)
     // in colour (the E1002) there are no greys, so each grey is a
     // screen of black dots as dark as it was, in the 7.09's blue noise
@@ -342,6 +376,11 @@ bool Display426::nextPage()
 {
 #if defined(DISP_426_ON_E6)
   return e6.nextPage();
+#elif defined(DISP_426_ON_PAPER)
+  // one pass: the whole page is in memory. The home page gets a clean
+  // refresh (black, white, page) against ghosting; a turned page is quicker.
+  paper.display(s_grey);
+  return false;
 #else
   return s_grey ? grey.nextPage() : bw.nextPage();
 #endif
@@ -936,6 +975,17 @@ void fillDisplayBackground()
 
 void initDisplay()
 {
+#if defined(DISP_426_ON_PAPER)
+  s_grey = s_wantGrey;
+  if (!paper.begin(PAPER_FLIPPED))
+  {
+    Serial.println("[paperdiy] the panel did not start");
+  }
+  paper.fillScreen(W);
+  g->setTextSize(1);
+  g->setTextColor(K);
+  g->setTextWrap(false);
+#else
   if (PIN_EPD_PWR != PIN_UNUSED)
   {
     pinMode(PIN_EPD_PWR, OUTPUT);
@@ -988,10 +1038,14 @@ void initDisplay()
     bw.firstPage();
   }
 #endif
+#endif // DISP_426_ON_PAPER
 }
 
 void powerOffDisplay()
 {
+#if defined(DISP_426_ON_PAPER)
+  paper.powerOff();
+#else
 #if defined(DISP_426_ON_E6)
   e6.hibernate();
 #else
@@ -1007,6 +1061,7 @@ void powerOffDisplay()
     pinMode(PIN_EPD_MOSI, INPUT);
     digitalWrite(PIN_EPD_PWR, LOW);
   }
+#endif // DISP_426_ON_PAPER
 }
 
 void drawLocationDate(const String &city, const String &date)

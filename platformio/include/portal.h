@@ -48,4 +48,16 @@ void runConfigPortal(bool forceAp, bool lowBattery);
 const char *releaseLine();
 #define RELEASE_LINE_PREFIX_LEN 14
 
+#if defined(PAPER_960)
+#include <WebServer.h>
+/* The settings page inside live mode (the PaperDIY on USB): the portal's
+ * routes on its web server, the page at /settings, every password and key
+ * sent out as a placeholder and kept when it comes back unchanged.
+ * portalLiveServer() is the server live mode answers on (its own routes
+ * added to it); portalLivePoll() restarts once a save or update is done. */
+WebServer &portalLiveServer();
+void portalLiveBegin(const char *mdnsName);
+void portalLivePoll();
+#endif
+
 #endif

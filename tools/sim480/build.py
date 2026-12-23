@@ -31,7 +31,8 @@ PIO = os.path.join(ROOT, "platformio")
 SOURCES = [os.path.join(PIO, "src", n) for n in
            ("renderer.cpp", "epd709_lut.cpp", "display_utils.cpp", "api_response.cpp", "rtl.cpp", "hebcal.cpp",
             "_strftime.cpp", "locale.cpp", "conversions.cpp", "sun.cpp",
-            "config.cpp", "units.cpp", "precip.cpp", "settings.cpp", "renderer426.cpp")] + [os.path.join(HERE, "sim_main.cpp")]
+            "config.cpp", "units.cpp", "precip.cpp", "settings.cpp", "renderer426.cpp",
+            "renderer960.cpp")] + [os.path.join(HERE, "sim_main.cpp")]
 C_SOURCES = [os.path.join(PIO, "lib", "pollutant-concentration-to-aqi", "aqi.c")]
 # --panel: which e-paper panel the page is drawn for. The defines mirror
 # the firmware's own environments: e6 is the reTerminal E1002 (Spectra 6),
@@ -51,6 +52,9 @@ PANELS = {
     # the 4.26in layout on the E1002's colours (renderer426.cpp,
     # -e seeed_reterminal_e1002_426c)
     "e6_426": ["BOARD_XIAO_EE05", "COLOR_426"],
+    # the M5Stack PaperDIY's own 960x540 layout in 16 greys
+    # (renderer960.cpp)
+    "paper960": ["BOARD_M5_PAPERDIY"],
 }
 # --locale: the build's locale, with the font family its defaults file would
 # switch on. he_IL draws the Netanya pages from data/; pl_PL the Kraków

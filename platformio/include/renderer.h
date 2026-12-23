@@ -218,9 +218,17 @@ void prepareDashboardAlerts(std::vector<owm_alerts_t> &alerts);
   // refresh, for pages turned by hand. `display` stands for whichever of
   // the two drawing modes initDisplay() set up; drawing goes through the
   // renderer's own functions.
+  #if defined(PAPER_960)
+  #define DISP_WIDTH  960
+  #define DISP_HEIGHT 540
+  #else
   #define DISP_WIDTH  800
   #define DISP_HEIGHT 480
-  #if defined(DISP_426_ON_E6)
+  #endif
+  #if defined(PAPER_960)
+    // renderer960.cpp draws without GxEPD2; its colour names only
+    #include <GxEPD2_4G.h>
+  #elif defined(DISP_426_ON_E6)
     #include <GxEPD2.h>   // the E1002's colour panel, through GxEPD2
   #else
     #include <GxEPD2_4G.h>
@@ -233,7 +241,11 @@ void prepareDashboardAlerts(std::vector<owm_alerts_t> &alerts);
   extern Display426 display;
   // Pages of this layout: 0 is the home page, in greys; the rest are turned
   // to with KEY3 and drawn in black and white.
+  #if defined(PAPER_960)
+  #define PAGES_426 2   // the PaperDIY: home, and the week on G4
+  #else
   #define PAGES_426 3
+  #endif
   // The mode the next initDisplay() sets up: greys (the default) or black
   // and white.
   void setGreyMode426(bool grey);
@@ -256,6 +268,17 @@ void prepareDashboardAlerts(std::vector<owm_alerts_t> &alerts);
                    const String &date, const String &refreshTime,
                    uint32_t batVoltage, bool stale = false,
                    const String &status = "");
+#if defined(PAPER_960)
+  // The PaperDIY on USB power stays awake between updates (main.cpp
+  // paperLive) and keeps the page current in quick partial refreshes:
+  // the clock in the header, and the reading now. Both draw only their own
+  // part of the page and show only that.
+  extern bool PAPER_LIVE;   // set by main.cpp: awake on USB power
+  void paperRedrawClock(const tm &now);
+  void paperRedrawNow(const owm_current_t &current, const tm &now);
+  // the page's levels (0 black .. 15 white), for the simulator
+  const uint8_t *paper960Frame();
+#endif
 #endif
 
 typedef enum alignment

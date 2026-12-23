@@ -63,6 +63,20 @@
   // the TRMNL 7.5in (OG) DIY kit: the EE04 board and a 7.5in UC8179
   // black-and-white panel, the GDEY075T7 class
   #define DISP_BW_V2
+#elif defined(BOARD_M5_PAPERDIY)
+  // -e m5_paperdiy: M5Stack's PaperDIY, a 4.7in 960x540 panel in 16 greys
+  // driven through M5GFX. Its own layout at the panel's full size
+  // (renderer960.cpp, PAPER_960), with the 4.26in layout's pages and keys;
+  // -D PAPER_960=0 puts the 4.26in page itself in the middle of the panel
+  // (renderer426.cpp, paperdiy_display.h).
+  #define DISP_4G_426
+  #define DISP_426_ON_PAPER
+  #if !defined(PAPER_960)
+    #define PAPER_960 1
+  #endif
+  #if !PAPER_960
+    #undef PAPER_960
+  #endif
 #elif defined(BOARD_RETERMINAL_E1002) && defined(LAYOUT_426)
   // -e seeed_reterminal_e1002_426c: the 4.26in layout's home page
   // on the E1002's 7.3in Spectra 6, in its colours
@@ -112,6 +126,19 @@
   #define BOARD_XIAO_EPAPER
 #endif
 
+// BOARD_USB_WAIT: an ESP32-S3 whose USB port is the Serial port (its own
+// USB-Serial/JTAG): on a computer's port it waits awake instead of sleeping,
+// so it can be flashed and its log read at any time (sleepOrWait in
+// main.cpp). BOARD_PORTAL_BUTTON: a button wakes into the configuration
+// portal, so there is no double-reset detector.
+#if defined(BOARD_XIAO_EPAPER) || defined(BOARD_M5_PAPERDIY)
+  #define BOARD_USB_WAIT
+#endif
+#if defined(BOARD_XIAO_EPAPER) || defined(BOARD_RETERMINAL_E1002) \
+    || defined(BOARD_M5_PAPERDIY)
+  #define BOARD_PORTAL_BUTTON
+#endif
+
 // INDOOR ENVIRONMENT SENSOR
 // Uncomment the macro that identifies your sensor.
 // (The reTerminal E1002 has an SHT4x temperature/humidity sensor onboard,
@@ -142,6 +169,9 @@
   #define SENSOR_INIT_DELAY_MS 10
 #elif defined(BOARD_RETERMINAL_E1002)
   #define SENSOR_SHT4X
+#elif defined(BOARD_M5_PAPERDIY)
+  // none yet: the PaperDIY's I2C bus belongs to M5Unified (the power chip)
+  #define SENSOR_NONE
 #elif !defined(SENSOR_BME280) && !defined(SENSOR_BME680) \
    && !defined(SENSOR_SHT4X) && !defined(SENSOR_NONE)
 // The DIY build: a BME280, a BME680 or an SHT40/41/45, all on the same four
@@ -517,7 +547,7 @@
 // on; for another build:
 // #define FONT_INCLUDE_Heebo 1
 #if (defined(BOARD_RETERMINAL_E1002) || defined(BOARD_XIAO_EE05) \
-     || defined(BOARD_XIAO_EE04)) \
+     || defined(BOARD_XIAO_EE04) || defined(BOARD_M5_PAPERDIY)) \
     && !defined(FONT_INCLUDE_Bitter)
   #define FONT_INCLUDE_Bitter 1
 #endif
@@ -779,6 +809,22 @@ extern bool FAST_REFRESH;
 // The 4.26in home page's three tiles, left to right, by widget key
 // (config.json "home_tiles"; an empty string leaves a tile out).
 extern String HOME_TILES[3];
+#endif
+#if defined(PAPER_960)
+// The PaperDIY's six home page tiles, left to right and top to bottom, by
+// widget key (config.json "paper_tiles"; an empty string
+// leaves a tile out). Defined in settings.cpp.
+extern String PAPER_TILES[6];
+#endif
+#if defined(BOARD_M5_PAPERDIY)
+// Which way up the page is, in degrees from the way the build has it: 0, or
+// 180 to stand the case on its other long edge (config.json
+// "display_rotation"). Defined in settings.cpp.
+extern int DISPLAY_ROTATION;
+#ifndef PAPERDIY_FLIP
+#define PAPERDIY_FLIP 0
+#endif
+#define PAPER_FLIPPED ((PAPERDIY_FLIP != 0) != (DISPLAY_ROTATION == 180))
 #endif
 
 // CONFIG VALIDATION - DO NOT MODIFY

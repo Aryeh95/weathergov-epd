@@ -1103,6 +1103,7 @@ option[value="pollen"]:disabled, select.missing-key { color: var(--muted); }
       <div><label>Theme (full-color panels only)</label><select id="s_dark"><option value="0">Light (white background)</option><option value="1">Dark (black background)</option></select></div>
       <div><label>Dew point on graph</label><select id="s_dew"><option value="0">Off</option><option value="1">On (blue curve under temperature)</option></select></div>
       <div id="s_fastbox" style="display:none"><label>Refresh speed</label><select id="s_fast"><option value="0">Normal (28-46 s)</option><option value="1">Faster (18-37 s)</option></select></div>
+      <div id="s_rotbox" style="display:none"><label>Display rotation</label><select id="s_rot"><option value="0">Buttons at the top</option><option value="180">Buttons at the bottom</option></select></div>
       <div><label>Font</label><select id="s_font"></select></div>
       <div><label>Small text font (labels, axis)</label><select id="s_font_small"></select></div>
     </div>
@@ -1598,11 +1599,21 @@ const HOME_WIDGETS = [['wind','Wind'],['air_quality','Air quality'],
   ['pollen','Pollen'],['visibility','Visibility'],['sun','Sunrise and sunset'],
   ['moon_phase','Moon phase']];
 const HOME_DEFAULT = ['wind','air_quality','indoor'];
+// the PaperDIY's six tiles (config "paper_tiles"; the firmware's
+// PAPER_TILES has the same default): the 4.26in choices, today's chance of
+// rain, and the sun tile showing whichever of sunrise and sunset is next
+const PAPER_WIDGETS = [['wind','Wind'],['humidity','Humidity'],['dewpoint','Dew point'],
+  ['rain_today','Chance of rain today'],['air_quality','Air quality'],
+  ['sun','Next sunrise or sunset'],['uvi','UV index'],['pressure','Pressure'],
+  ['visibility','Visibility'],['pollen','Pollen'],['heat_stress','Heat stress'],
+  ['moon_phase','Moon phase'],['indoor','Indoor (temperature and humidity)'],
+  ['intemp','Indoor temp'],['inhumidity','Indoor humidity']];
+const PAPER_DEFAULT = ['wind','humidity','dewpoint','rain_today','air_quality','sun'];
 let graphChoice = false; // 7.09in graph options
 let fastE6 = false; // E1002 fast refresh
-let homeTiles = 0; // 3 on the 4.26in layout: its tiles replace the eight cells
+let homeTiles = 0; // 3 on the 4.26in layout, 6 on the PaperDIY: tiles replace the eight cells
 const slotCount = () => homeTiles || 8;
-const slotWidgets = () => homeTiles ? HOME_WIDGETS : PANEL_WIDGETS;
+const slotWidgets = () => homeTiles === 6 ? PAPER_WIDGETS : homeTiles ? HOME_WIDGETS : PANEL_WIDGETS;
 
 const WIDGETS = [
   ['sunrise','Sunrise'],['sunset','Sunset'],['humidity','Humidity'],
@@ -1848,6 +1859,7 @@ function selectOrAppend(sel, v) {
 // Count down locally so reading the clock never keeps the portal awake.
 let deadline = 0;
 function portalActivity() {
+  if (info.live) return; // there for as long as the display is on USB
   deadline = Date.now() + (info.timeout_minutes ?? 10) * 60000;
   showCountdown();
 }
@@ -1913,7 +1925,9 @@ function buildPanelSlots() {
   for (let i = 0; i < slotCount(); i++) {
     const d = document.createElement('div');
     const l = document.createElement('label');
-    l.textContent = homeTiles
+    l.textContent = homeTiles === 6
+      ? t(i < 3 ? 'Top' : 'Bottom') + ', ' + t(TILE[i % 3])
+      : homeTiles
       ? t('Tile') + ' ' + (i + 1) + ', ' + t(TILE[i])
       : t('Row') + ' ' + (Math.floor(i / 2) + 1) + ', ' + (i % 2 ? t('right') : t('left'));
     const sel = document.createElement('select'); sel.id = 'pslot_' + i;
@@ -1953,10 +1967,10 @@ function populateGraphs() {
 }
 
 function populatePanelSlots() {
-  const saved = homeTiles ? cfg?.home_tiles : cfg?.panel_slots;
+  const saved = homeTiles === 6 ? cfg?.paper_tiles : homeTiles ? cfg?.home_tiles : cfg?.panel_slots;
   let slots = Array.isArray(saved) ? saved : null;
   if (!slots) {
-    slots = (homeTiles ? HOME_DEFAULT : PANEL_DEFAULT)
+    slots = (homeTiles === 6 ? PAPER_DEFAULT : homeTiles ? HOME_DEFAULT : PANEL_DEFAULT)
       .map(k => (k === 'dewpoint' && LANG === 'he') ? 'heat_stress' : k);
   }
   for (let i = 0; i < slotCount(); i++) el('pslot_' + i).value = slots[i] ?? '';
@@ -2004,6 +2018,7 @@ function populate() {
   el('s_dark').value = cfg.dark_mode ? '1' : '0';
   el('s_dew').value = cfg.graph_dewpoint ? '1' : '0';
   el('s_fast').value = cfg.fast_refresh ? '1' : '0';
+  el('s_rot').value = cfg.display_rotation === 180 ? '180' : '0';
   el('s_updates').value = cfg.update_check === false ? '0' : '1';
   if (fixedLayout) populatePanelSlots();
   if (graphChoice) populateGraphs();
@@ -2079,6 +2094,7 @@ function collect() {
   cfg.graph_dewpoint = el('s_dew').value === '1';
   cfg.update_check = el('s_updates').value === '1';
   if (fastE6) cfg.fast_refresh = el('s_fast').value === '1';
+  if (info.rotation) cfg.display_rotation = +el('s_rot').value;
   cfg.font = el('s_font').value;
   cfg.font_small = el('s_font_small').value;
   cfg.api.nws_user_agent = el('a_ua').value.trim();
@@ -2104,7 +2120,8 @@ function collect() {
   }
   if (fixedLayout) {
     const chosen = [...Array(slotCount()).keys()].map(i => el('pslot_' + i).value);
-    if (homeTiles) cfg.home_tiles = chosen; else cfg.panel_slots = chosen;
+    if (homeTiles === 6) cfg.paper_tiles = chosen;
+    else if (homeTiles) cfg.home_tiles = chosen; else cfg.panel_slots = chosen;
   }
   if (graphChoice) {
     cfg.portrait = el('g_portrait').value === '1';
@@ -2554,7 +2571,15 @@ function hideLayoutSettings() {
   el('widgets').style.display = 'none';
   el('widgets').previousElementSibling.style.display = 'none';
   el('panelbox').style.display = 'block';
-  if (homeTiles) {
+  if (homeTiles === 6) {
+    // a 24-hour strip of its own, with no dew point line
+    // (and no releases to look for)
+    for (const id of ['s_graph', 's_dew', 's_updates']) {
+      el(id).parentElement.style.display = 'none';
+    }
+    el('panelhint').textContent = t('The six tiles on the home page, three to a row. ' +
+      'Without an indoor sensor the Indoor tile shows the humidity.');
+  } else if (homeTiles) {
     el('panelhint').textContent = t('The three tiles on the home page, left to right. ' +
       'Without an indoor sensor the Indoor tile shows the humidity.');
     el('fixednote').textContent = t('This panel has a layout of its own, with its own ' +
@@ -2795,11 +2820,19 @@ function showConnInfo(i) {
       '. ' + t('After saving a WiFi network below, the display joins that network and this page becomes reachable there instead.'));
   } else {
     box.replaceChildren('\u{1F4F6} ' + t('On WiFi network') + ' ', tag('b', i.ssid),
-      ' \u2014 ' + t('reachable at') + ' ', tag('code', 'http://' + i.ip + '/'), ' ' + t('or') + ' ',
-      tag('code', 'http://' + (i.mdns ?? 'weatherepd.local') + '/'), '.');
+      ' \u2014 ' + t('reachable at') + ' ', tag('code', 'http://' + i.ip + '/' + (i.live ? 'settings' : '')),
+      ' ' + t('or') + ' ',
+      tag('code', 'http://' + (i.mdns ?? 'weatherepd.local') + '/' + (i.live ? 'settings' : '')), '.');
   }
-  box.append(' ' + t('Setup mode ends after %1 minutes of inactivity.')
-    .replace('%1', i.timeout_minutes ?? 10));
+  if (i.live) {
+    // live mode: the page is up for as long as the display is on USB, and
+    // the passwords and keys come as placeholders
+    box.append(' Passwords and keys are not sent to this page: leave a ******** as it is to keep what is saved. For a full backup, open setup mode with the display\'s G3 button.');
+    el('dlbtn').hidden = true;
+  } else {
+    box.append(' ' + t('Setup mode ends after %1 minutes of inactivity.')
+      .replace('%1', i.timeout_minutes ?? 10));
+  }
   box.style.display = 'block';
   if (i.build) { el('fwbuild').textContent = i.build + (i.board ? ' for ' + i.board : ''); }
   if (i.layout === 'fixed') { homeTiles = i.tiles ?? 0; hideLayoutSettings(); }
@@ -2813,6 +2846,7 @@ function showConnInfo(i) {
     el('s_fastbox').style.display = '';
     el('fasthint').style.display = 'block';
   }
+  if (i.rotation) el('s_rotbox').style.display = '';
   if (i.target) { el('fwtarget').textContent = i.target; }
   showDiagnostics(i);
   if (i.fonts) { setFontOptions(i.fonts); }
@@ -2926,7 +2960,7 @@ function setupPortal() {
     repaint();
     const dirty = state() !== baseline;
     const canExit = !dirty && !!cfg.wifi?.ssid;
-    el('exit').hidden = !canExit;
+    el('exit').hidden = !canExit || !!info.live;
     el('exit').disabled = saving;
     el('discard').hidden = !dirty;
     el('discard').disabled = saving || !dirty;
@@ -2944,7 +2978,7 @@ function setupPortal() {
       el('s_wake').value === el('s_bed').value
         ? tr('All day', 'כל היום')
         : fmt(el('s_wake').value) + ' – ' + fmt(el('s_bed').value);
-    el('window').textContent = el('s_graph').value + ' ' + tr('hours', 'שעות');
+    if (el('window')) el('window').textContent = el('s_graph').value + ' ' + tr('hours', 'שעות');
     for (const b of all('.segments button'))
       b.setAttribute('aria-pressed', b.parentElement.previousElementSibling.value === b.value);
   }
@@ -3019,14 +3053,15 @@ function setupPortal() {
     chart = group(form, tr('Forecast & graph', 'תחזית וגרף'));
   move(chart, ['s_graph', 's_fdays', 's_dew']);
   form.prepend(el('langbox'));
-  move(look, ['s_dark', 's_fast', 's_font', 's_font_small']);
+  move(look, ['s_dark', 's_fast', 's_font', 's_font_small', 's_rot']);
   look.append(el('fasthint'), el('fontprev'), el('fonthint'));
   el('fixednote').hidden = true;
   if (graphChoice) {
     el('s_dew').parentElement.hidden = true;
     chart.append(el('graphbox'));
   }
-  if (homeTiles || (!fastE6 && !graphChoice && fixedLayout)) look.dataset.omit = 'true';
+  if (!info.rotation && (homeTiles || (!fastE6 && !graphChoice && fixedLayout))) look.dataset.omit = 'true';
+  if (homeTiles === 6) chart.dataset.omit = 'true';
   widgets.querySelector('legend').textContent = tr(
     homeTiles ? 'Left to right' : graphChoice ? 'Reading order' : 'Widget positions',
     'מיקום היישומונים',
@@ -3135,7 +3170,7 @@ function setupPortal() {
     ['recur', tr('Refresh', 'רענון')],
     ['period', tr('Active hours', 'שעות פעילות')],
     ['window', tr('Graph', 'גרף')],
-  ])
+  ].slice(0, homeTiles === 6 ? 3 : 4))
     q('dl').insertAdjacentHTML(
       'beforeend',
       '<dt>' + title + '</dt><dd dir="auto" id="' + id + '"></dd>',
@@ -3552,7 +3587,7 @@ function setupPortal() {
         days = info.short_panel ? 5 : +v('s_fdays') || 5,
         city = v('l_city'),
         curve = ed ? v('g_curve') : v('s_dew') === '1' ? 'dew' : 'none';
-      const slots = Array.from({ length: tile ? 3 : ed ? 8 : rows * 2 }, (_, i) =>
+      const slots = Array.from({ length: tile ? homeTiles : ed ? 8 : rows * 2 }, (_, i) =>
         el((fixedLayout ? 'p' : '') + 'slot_' + i),
       );
       const hasPollenKey = !!pollenKey.value.trim();
@@ -3572,8 +3607,9 @@ function setupPortal() {
       ]);
       if (prev === hash) return;
       const W = portrait ? 450 : 600,
-        H = ed ? (portrait ? 600 : 450) : 360,
-        scale = ed ? 8 / 3 : 4 / 3;
+        paper = homeTiles === 6,
+        H = ed ? (portrait ? 600 : 450) : paper ? 337.5 : 360,
+        scale = ed ? 8 / 3 : paper ? 1.6 : 4 / 3;
       canvas.width = Math.round(W * scale);
       canvas.height = Math.round(H * scale);
       const c = canvas.getContext('2d');
@@ -4205,6 +4241,79 @@ function setupPortal() {
             portrait ? 30 : 37,
           ),
         );
+      } else if (paper) {
+        // The PaperDIY's page, in its own 960x540 dots (renderer960.cpp).
+        c.scale(0.625, 0.625);
+        rect(0, 0, 960, 540, '#f4f4f2');
+        rect(0, 0, 960, 54, ink);
+        text(city, 22, 28, 30, 330, 'left', bg);
+        const from = 40 + Math.min(330, textWidth(city, 30)),
+          clock = moment(wx.time),
+          charge = info.live ? '' : battery,   // on USB the display leaves it out
+          left0 = 914 - textWidth(clock, 34),
+          to = charge ? left0 - 18 - textWidth(charge, 26) : left0;
+        text(clock, 938, 28, 34, 200, 'right', bg);
+        text(charge, left0, 28, 26, 90, 'right', bg);
+        if (alerts.length) {
+          rect(from, 8, to - from, 38, bg);
+          const more = alerts.length > 1 ? '  (+' + (alerts.length - 1) + ')' : '';
+          text('⚠ ' + fit(alerts[0][0], 22, to - from - 90) + more, from + 14, 28, 22, to - from - 24);
+        } else text(heading, from, 28, 26, to - from, 'left', bg);
+        forecastIcon(90, 142, 118, now.icon);
+        text(now.t + '', 172, 134, 112, 160);
+        text(now.unit, 180 + Math.min(160, textWidth(now.t + '', 112)), 88, 34, 50);
+        text(now.feels, 178, 200, 26, 200);
+        text('H ' + now.hi + '   L ' + now.lo, 178, 240, 28, 200);
+        const soon = wx.time < now.sunrise ? 'Sunrise' : wx.time < now.sunset ? 'Sunset' : 'Sunrise',
+          today = wx.days[0];
+        slots.forEach((s, i) => {
+          let k = s.value;
+          if (!k) return;
+          if (k === 'indoor' && values.intemp === '--') k = 'humidity';
+          const x = 384 + (i % 3) * 188,
+            y = 62 + Math.floor(i / 3) * 106,
+            rated = chips[k];
+          let label = [...s.options].find((o) => o.value === k).text.split(' (')[0],
+            big = rated ? rated[0] : (k !== 'pollen' && values[k]) || '--',
+            unit = rated ? wording(rated, 20, 70) : '';
+          if (k === 'rain_today') {
+            label = 'Rain today';
+            big = (today?.[3] ?? '--') + '%';
+            unit = today?.[4] || '';
+          } else if (k === 'sun') {
+            label = soon;
+            big = moment(soon === 'Sunset' ? now.sunset : now.sunrise);
+          } else if (k === 'indoor') {
+            big = values.intemp;
+            unit = values.inhumidity;
+          } else if (k === 'intemp' || k === 'inhumidity') label = 'Indoor';
+          else if (!rated && big.includes(' ')) [big, unit] = big.split(' ');
+          rect(x, y, 178, 96, '#dcdcd9');
+          text(label, x + 14, y + 23, 20, 150);
+          const size = textWidth(big, 42) > (unit ? 84 : 150) ? 32 : 42;
+          text(big, x + 14, y + 65, size, unit ? 92 : 150);
+          if (unit) text(unit, x + 20 + Math.min(92, textWidth(big, size)), y + 70, 20, 60);
+        });
+        const strip = wx.hours.slice(0, 24),
+          cw = 916 / 8,
+          ts = strip.map((r) => r[0]),
+          lo = Math.min(...ts),
+          span = Math.max(4, Math.max(...ts) - lo);
+        strip.forEach((r, i) => {
+          const m = r[5] * 60 + 30;
+          if (now.sunrise != null && now.sunset != null && (m < now.sunrise || m >= now.sunset))
+            rect(i ? 22 + (i * cw) / 3 : 0, 270, i === 23 ? 60 : i ? cw / 3 + 1 : 60, 270, '#dcdcd9');
+        });
+        for (let k = 0; k * 3 < strip.length; k++) {
+          const r = strip[k * 3],
+            x = 22 + (k + 0.5) * cw,
+            rain = Math.max(...strip.slice(k * 3, k * 3 + 3).map((q) => q[2] ?? 0));
+          text(clock24 ? clip(r[5]) : (r[5] % 12 || 12) + (r[5] < 12 ? 'am' : 'pm'), x, 293, 22, 90, 'center');
+          forecastIcon(x, 340, 56, r[6]);
+          text(degree(r[0]), x, 399, 36, 90, 'center');
+          if (rain >= 10) text(Math.round(rain) + '%', x, 435, 22, 90, 'center');
+        }
+        path(ts.map((v, i) => [22 + ((i + 0.5) * cw) / 3, 512 - (56 * (v - lo)) / span]), ink, 4);
       } else if (tile) {
         rect(0, 0, W, 60, ink);
         text(city, 10, 20, 24, 230, 'left', bg);

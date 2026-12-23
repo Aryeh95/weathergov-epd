@@ -59,6 +59,12 @@ static DNSServer dnsServer;
 static bool apMode = false;
 static unsigned long lastActivity = 0;
 static unsigned long restartAt = 0; // 0 = no restart scheduled
+// live mode (portalLiveBegin): the page answers on the home network for
+// as long as the device is on USB, so the secrets in config.json never
+// leave it
+static bool liveMode = false;
+static String liveMdns;
+static const char SECRET_MASK[] = "********";
 
 static const char *AP_SSID = "WeatherEPD-Setup";
 
@@ -164,6 +170,79 @@ static bool checkPortalHeader()
   return false;
 }
 
+/* A setting that must not leave the device in live mode: a password, a key,
+ * a token or a secret. */
+static bool isSecretName(const char *name)
+{
+  String n(name);
+  n.toLowerCase();
+  return n.indexOf("password") >= 0 || n.indexOf("key") >= 0
+      || n.indexOf("token") >= 0 || n.indexOf("secret") >= 0;
+}
+
+/* Replaces every non-empty secret string in `v` by SECRET_MASK. */
+static void maskSecrets(JsonVariant v)
+{
+  if (v.is<JsonObject>())
+  {
+    for (JsonPair kv : v.as<JsonObject>())
+    {
+      JsonVariant val = kv.value();
+      if (val.is<const char *>() && isSecretName(kv.key().c_str()))
+      {
+        if (strlen(val.as<const char *>()) > 0) {val.set(SECRET_MASK);}
+      }
+      else
+      {
+        maskSecrets(val);
+      }
+    }
+  }
+  else if (v.is<JsonArray>())
+  {
+    for (JsonVariant e : v.as<JsonArray>()) {maskSecrets(e);}
+  }
+}
+
+/* Puts back the stored value of every secret that came back as
+ * SECRET_MASK (left alone on the page); a changed one stays as typed. */
+static void restoreSecrets(JsonVariant posted, JsonVariantConst stored)
+{
+  if (!posted.is<JsonObject>())
+  {
+    return;
+  }
+  for (JsonPair kv : posted.as<JsonObject>())
+  {
+    JsonVariant val = kv.value();
+    JsonVariantConst old = stored[kv.key()];
+    if (val.is<const char *>() && isSecretName(kv.key().c_str())
+        && strcmp(val.as<const char *>(), SECRET_MASK) == 0)
+    {
+      val.set(old.is<const char *>() ? old.as<const char *>() : "");
+    }
+    else
+    {
+      restoreSecrets(val, old);
+    }
+  }
+}
+
+/* The stored configuration, parsed (comments allowed); empty if none. */
+static void readStoredConfig(JsonDocument &doc)
+{
+  File f = LittleFS.open("/config.json", "r");
+  if (!f)
+  {
+    f = LittleFS.open("/config.bak", "r");
+  }
+  if (f)
+  {
+    deserializeJson(doc, f);
+    f.close();
+  }
+}
+
 /* Serves the current /config.json (raw, comments included), falling back to
  * /config.bak or an empty JSON object on a freshly flashed device that has
  * never had a filesystem uploaded.
@@ -176,6 +255,17 @@ static void handleGetConfig()
     return;
   }
   server.sendHeader("Cache-Control", "no-store");
+  if (liveMode)
+  { // parsed, its secrets masked (and its comments dropped)
+    JsonDocument doc;
+    readStoredConfig(doc);
+    if (doc.isNull()) {doc.to<JsonObject>();}
+    maskSecrets(doc.as<JsonVariant>());
+    String out;
+    serializeJson(doc, out);
+    server.send(200, "application/json", out);
+    return;
+  }
   File f = LittleFS.open("/config.json", "r");
   if (!f)
   {
@@ -218,6 +308,14 @@ static void handlePostConfig()
                 String("{\"ok\":false,\"error\":\"Invalid JSON: ")
                 + err.c_str() + "\"}");
     return;
+  }
+  if (liveMode)
+  { // the secrets the page was sent as placeholders: the stored ones
+    JsonDocument stored;
+    readStoredConfig(stored);
+    restoreSecrets(doc.as<JsonVariant>(), stored.as<JsonVariantConst>());
+    body = "";
+    serializeJsonPretty(doc, body);
   }
   if (doc["wifi"]["ssid"].isNull()
    || String(doc["wifi"]["ssid"].as<const char *>()).isEmpty())
@@ -301,12 +399,17 @@ static void handleGetInfo()
     doc["mode"] = "wifi";
     doc["ssid"] = WIFI_SSID;
     doc["ip"]   = WiFi.localIP().toString();
-    doc["mdns"] = "weatherepd.local";
+    doc["mdns"] = liveMode ? liveMdns : String("weatherepd.local");
+    if (liveMode) {doc["live"] = true;}
   }
   const esp_partition_t *slot = esp_ota_get_next_update_partition(nullptr);
   doc["ota_limit"] = slot ? slot->size : 0;
   doc["ota_low_battery"] = portalLowBattery;
+#if !defined(BOARD_M5_PAPERDIY)
+  // (no releases are published for the PaperDIY: the page leaves out the
+  // online updates without this, and takes a file)
   doc["profile"] = OTA_PROFILE;
+#endif
   doc["version"] = OTA_VERSION;
   if (availableUpdate()[0] != '\0')
   {
@@ -320,6 +423,8 @@ static void handleGetInfo()
   doc["board"] = "Seeed XIAO EE02, GDEB0709E01 1600x1200";
 #elif defined(BOARD_XIAO_EE05)
   doc["board"] = "Seeed XIAO EE05, 4.26in 800x480";
+#elif defined(BOARD_M5_PAPERDIY)
+  doc["board"] = "M5Stack PaperDIY, 4.7in 960x540, 16 greys";
 #elif defined(BOARD_XIAO_EE04) && defined(GREYS_75)
   doc["board"] = "Seeed XIAO EE04 (TRMNL kit), 7.5in 800x480, greys";
 #elif defined(BOARD_XIAO_EE04)
@@ -339,7 +444,15 @@ static void handleGetInfo()
   // not apply.
   doc["layout"] = "fixed";
 #endif
-#if defined(DISP_4G_426)
+#if defined(BOARD_M5_PAPERDIY)
+  // the page can be turned upside down (display_rotation)
+  doc["rotation"] = true;
+#endif
+#if defined(PAPER_960)
+  // the PaperDIY's own layout: six tiles, and its today strip is always 24
+  // hours with no dew point line (the page hides those two settings)
+  doc["tiles"] = 6;
+#elif defined(DISP_4G_426)
   // its home page has three tiles to fill, not the 1600x1200's eight cells
   doc["tiles"] = 3;
 #endif
@@ -689,6 +802,36 @@ static void clearWifiErrMarker()
   p.remove("timeErr");
   p.end();
 }
+
+#if defined(PAPER_960)
+WebServer &portalLiveServer() { return server; }
+
+void portalLiveBegin(const char *mdnsName)
+{
+  liveMode = true;
+  liveMdns = String(mdnsName) + ".local";
+  static const char *PORTAL_HEADERS[] = {"X-Requested-With"};
+  server.collectHeaders(PORTAL_HEADERS, 1);
+  server.on("/settings", HTTP_GET, handleRoot);
+  server.on("/config", HTTP_GET, handleGetConfig);
+  server.on("/config", HTTP_POST, handlePostConfig);
+  server.on("/info", HTTP_GET, handleGetInfo);
+  server.on("/scan", HTTP_GET, handleScan);
+  server.on("/weather", HTTP_GET, handleGetWeather);
+  server.on("/update", HTTP_POST, handleUpdateFinish, handleUpdateUpload);
+}
+
+void portalLivePoll()
+{
+  if (restartAt != 0 && millis() >= restartAt)
+  {
+    Serial.println("[live] settings saved or firmware updated, restarting");
+    clearWifiErrMarker();
+    killWiFi();
+    esp_restart();
+  }
+}
+#endif
 
 void runConfigPortal(bool forceAp, bool lowBattery)
 {

@@ -2,7 +2,7 @@
 """Serve the setup portal's page on a PC, with made-up device answers, to
 look at it or take its screenshots for the README.
 
-    python tools/portal_preview.py [port] [--board=e1002|709|426|ee04|bw|red]
+    python tools/portal_preview.py [port] [--board=e1002|709|426|paper|ee04|bw|red]
                                    [--locale=en_US|he_IL|pl_PL] [--weather]
     then open http://127.0.0.1:8770/
 
@@ -36,6 +36,8 @@ BOARDS = {
     "426": {"board": "Seeed XIAO EE05, 4.26in 800x480", "target": "seeed_xiao_ee05",
             "layout": "fixed", "tiles": 3},
     "red": {"board": "FireBeetle ESP32", "target": "dfrobot_firebeetle2_esp32e", "red": True},
+    "paper": {"board": "M5Stack PaperDIY, 4.7in 960x540, 16 greys",
+              "target": "m5_paperdiy", "layout": "fixed", "tiles": 6, "rotation": True},
     "ee04": {"board": "Seeed XIAO EE04 (TRMNL kit), 7.5in 800x480, greys",
              "target": "seeed_xiao_ee04_grey"},
     "bw": {"board": "Seeed reTerminal E1001, 7.5in 800x480",
@@ -78,12 +80,14 @@ def info(board, locale="en_US"):
          "last_wake": wake}
     d.update(BOARDS[board])
     panel = {"ee04": "DISP_BW_V2", "bw": "DISP_BW_V2", "e1002": "DISP_7C_E6", "709": "DISP_7C_709",
-             "red": "DISP_3C_B", "426": "DISP_4G_426"}[board]
+             "red": "DISP_3C_B", "426": "DISP_4G_426", "paper": "DISP_4G_426"}[board]
     sensor = "bme280" if board == "red" else "sht4x"
     d["profile"] = "-".join((d["target"], panel, locale, sensor))
     d["version"] = "local"
     d["ota_limit"] = {"red": 0x1E0000, "e1002": 0x300000, "bw": 0x300000}.get(board, 0x600000)
     d["target"] += "/" + panel
+    if board == "paper":
+        del d["profile"]   # no releases are published for it
     return d
 
 

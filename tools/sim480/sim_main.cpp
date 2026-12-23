@@ -32,8 +32,14 @@
 #include "weather_dump.h"
 #include "icons/icons_196x196.h"
 #include <WiFi.h>
-#if defined(DISP_4G_426)
+#if defined(DISP_4G_426) && !defined(PAPER_960)
   #include "GxEPD2_4G_4G.h" // host426Frame()
+#endif
+#if defined(PAPER_960)
+  // the PaperDIY's power chip, as display_utils.cpp asks it
+  int paperBatteryMv() { return 0; }
+  int paperBatteryPercent() { return -1; }
+  bool paperUsbPowered() { return true; }
 #endif
 #ifdef _WIN32
   #include <stdlib.h>
@@ -108,7 +114,38 @@ static const uint8_t INK_RGB_3C[8][3] = {
   {30, 32, 34},    {30, 32, 34}, {30, 32, 34},    {30, 32, 34}};
 static const uint8_t (*INK_RGB)[3] = INK_RGB_E6;
 
-#if defined(DISP_4G_426) || defined(GREYS_75)
+#if defined(PAPER_960)
+// The PaperDIY's 16 levels as they look: L* measured on a scan of the
+// greys card (m5_paperdiy_card960), black 12.5 .. white 71.3, spread between
+// the other panels' black (L* 13) and their paper white (L* 86)
+static void savePpm(const char *path)
+{
+  static const float LSTAR[16] = {12.5f, 14.3f, 18.1f, 20.1f, 22.4f, 25.5f,
+                                  27.7f, 33.6f, 37.7f, 40.3f, 47.5f, 53.8f,
+                                  65.4f, 67.0f, 69.4f, 71.3f};
+  uint8_t grey[16];
+  for (int l = 0; l < 16; ++l)
+  {
+    const double L = 13.0 + (LSTAR[l] - 12.5) / (71.3 - 12.5) * (86.0 - 13.0);
+    const double fy = (L + 16.0) / 116.0;
+    const double Y = (L > 8.0) ? fy * fy * fy : L / 903.3;
+    const double c = (Y <= 0.0031308) ? 12.92 * Y : 1.055 * std::pow(Y, 1 / 2.4) - 0.055;
+    grey[l] = static_cast<uint8_t>(std::lround(std::min(1.0, c) * 255.0));
+  }
+  FILE *f = fopen(path, "wb");
+  if (!f) { perror(path); return; }
+  fprintf(f, "P6\n960 540\n255\n");
+  const uint8_t *frame = paper960Frame();
+  for (int i = 0; i < 960 * 540; ++i)
+  {
+    const uint8_t g = grey[frame[i] & 15];
+    const uint8_t rgb[3] = {g, g, static_cast<uint8_t>(g > 4 ? g - 4 : 0)};
+    fwrite(rgb, 1, 3, f);
+  }
+  fclose(f);
+  printf("wrote %s\n", path);
+}
+#elif defined(DISP_4G_426) || defined(GREYS_75)
 // The 4.26in panel's greys, black .. white, as they look beside white paper
 // (255): measured on the seeed_xiao_ee05_testcard card (measured_426.json).
 // Dark grey is far lighter than its name: L* 69, against black's 16.
@@ -431,6 +468,20 @@ static int mainUS(const std::string &outDir)
     daily[i].snow = 0.f;
     daily[i].precip_src = pick.src;
   }
+#if defined(PAPER_960)
+  { // and the hours' amounts, as client_utils.cpp adds them for this board
+    int64_t start[OWM_NUM_HOURLY];
+    float pop[OWM_NUM_HOURLY], mm[OWM_NUM_HOURLY];
+    int n = 0;
+    for (; n < OWM_NUM_HOURLY && hourly[n].dt > 0; ++n)
+    {
+      start[n] = hourly[n].dt;
+      pop[n] = hourly[n].pop;
+    }
+    spreadQpf(qpf, start, pop, n, mm);
+    for (int i = 0; i < n; ++i) hourly[i].precip = mm[i];
+  }
+#endif
 
   tm lt;
   localtime_r(&now, &lt);
@@ -549,10 +600,17 @@ static int mainUS(const std::string &outDir)
   if (const char *t = getenv("SIM426_TILES"))
   {
     String rest = t;
-    for (int i = 0; i < 3; ++i)
+#if defined(PAPER_960)
+    String *tiles = PAPER_TILES;   // the PaperDIY's six
+    const int count = 6;
+#else
+    String *tiles = HOME_TILES;
+    const int count = 3;
+#endif
+    for (int i = 0; i < count; ++i)
     {
       const int comma = rest.indexOf(",");
-      HOME_TILES[i] = comma < 0 ? rest : rest.substring(0, comma);
+      tiles[i] = comma < 0 ? rest : rest.substring(0, comma);
       rest = comma < 0 ? String("") : rest.substring(comma + 1);
     }
   }

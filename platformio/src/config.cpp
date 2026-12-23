@@ -142,6 +142,33 @@ const uint8_t PIN_BME_SDA = 5;
 const uint8_t PIN_BME_SCL = 6;
 const uint8_t PIN_BME_PWR = PIN_EPD_PWR; // one load switch for both
 const uint8_t BME_ADDRESS = 0x44;
+#elif defined(BOARD_M5_PAPERDIY)
+// M5Stack PaperDIY (K159-B) -- fixed wiring. The panel, its supply and the
+// battery belong to M5Unified / M5GFX (paperdiy_panel.cpp), so none of
+// their pins are used here.
+const uint8_t PIN_BAT_ADC  = PIN_UNUSED;
+const uint8_t PIN_BAT_EN   = PIN_UNUSED;
+const uint8_t PIN_EPD_BUSY = PIN_UNUSED;
+const uint8_t PIN_EPD_CS   = PIN_UNUSED;
+const uint8_t PIN_EPD_CS2  = PIN_UNUSED;
+const uint8_t PIN_EPD_RST  = PIN_UNUSED;
+const uint8_t PIN_EPD_DC   = PIN_UNUSED;
+const uint8_t PIN_EPD_SCK  = PIN_UNUSED;
+const uint8_t PIN_EPD_MISO = PIN_UNUSED;
+const uint8_t PIN_EPD_MOSI = PIN_UNUSED;
+const uint8_t PIN_EPD_PWR  = PIN_UNUSED;
+const uint8_t PIN_SD_EN    = PIN_UNUSED;
+const uint8_t PIN_SD_CS    = PIN_UNUSED;
+// Two buttons on the side, active low: G3 wakes into the configuration
+// portal, G4 turns the pages. No refresh button: the page button turned
+// back home draws the weather again.
+const uint8_t PIN_BTN_PORTAL  = 3;
+const uint8_t PIN_BTN_REFRESH = PIN_UNUSED;
+const uint8_t PIN_BTN_PAGE    = 4;
+const uint8_t PIN_BME_SDA = PIN_UNUSED;
+const uint8_t PIN_BME_SCL = PIN_UNUSED;
+const uint8_t PIN_BME_PWR = PIN_UNUSED;
+const uint8_t BME_ADDRESS = 0x44;
 #elif defined(BOARD_RETERMINAL_E1002)
 // Seeed reTerminal E1002 -- fixed internal wiring, do not change.
 // (Sources: Seeed wiki "Arduino Cookbook" pages for the reTerminal E Series.)
