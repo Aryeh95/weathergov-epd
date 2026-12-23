@@ -112,6 +112,13 @@ String amount(float mm)
 {
   if (std::isnan(mm) || mm <= 0 || !dailyAmounts()) return "";
   const float v = precipInUnit(mm);
+#if defined(PAPER_960)
+  // as amount() in renderer960.cpp: hundredths of an inch, and no "<0.1"
+  const int places = UNIT_PRECIP == PRECIP_MM ? (mm < 10.0f ? 1 : 0)
+                   : UNIT_PRECIP == PRECIP_CM ? 1 : 2;
+  if (std::lround(v * std::pow(10.0f, places)) <= 0) return "";
+  return String(v, static_cast<unsigned int>(places)) + " " + precipUnitText();
+#endif
   const int decimals = precipDecimals();
   const float scale = decimals ? 10 : 1;
   const float r = std::round(v * scale) / scale;
@@ -284,9 +291,22 @@ void previewWeatherToJson(JsonDocument &doc)
   if (now.sunset > 0) c["sunset"] = minutesOf(now.sunset);
 
   // [temperature, dew point, chance of rain, wind, feels like, hour, icon]
+  // and, on the PaperDIY, every third hour the amount of rain in the three
   JsonArray hours = doc["hours"].to<JsonArray>();
+#if defined(PAPER_960)
+  int first = 0;   // its strip leaves out an hour that is already over
+  while (first + 24 < OWM_NUM_HOURLY && w->hourly[first].dt > 0
+         && w->hourly[first].dt + 3600 <= meta.when)
+  {
+    ++first;
+  }
+  int at = -1;
+#endif
   for (const owm_hourly_t &h : w->hourly)
   {
+#if defined(PAPER_960)
+    if (++at < first) continue;
+#endif
     if (h.dt <= 0 || std::isnan(h.temp)) break;
     JsonArray a = hours.add<JsonArray>();
     setNumber(a, tempInUnit(h.temp), 1);
@@ -297,6 +317,19 @@ void previewWeatherToJson(JsonDocument &doc)
     setNumber(a, h.feels_like > 0 ? tempInUnit(h.feels_like) : NAN, 1);
     a.add(localAt(h.dt).tm_hour);
     a.add(icon(h.weather.id, isDaytimeAt(h.dt, h.weather.icon.endsWith("d"))));
+#if defined(PAPER_960)
+    if ((at - first) % 3 == 0 && at + 3 <= OWM_NUM_HOURLY)
+    {
+      float mm = NAN, pop = 0;
+      for (int j = at; j < at + 3; ++j)
+      {
+        const float p = w->hourly[j].precip;
+        if (!std::isnan(p)) mm = std::isnan(mm) ? p : mm + p;
+        pop = std::max(pop, w->hourly[j].pop);
+      }
+      a.add(utf8(pop >= 0.1f ? amount(mm) : String()));
+    }
+#endif
   }
   doc["wind_unit"] = utf8(speedUnitText());
 

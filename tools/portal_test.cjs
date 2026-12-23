@@ -334,8 +334,11 @@ print(json.dumps(result))
     const has = (drawn, s, board) =>
       assert(drawn.texts.some((t) => t.s.replaceAll('\u200e', '').includes(s)), board + ' lacks ' + s);
     for (const board of ['e1002', 'ee04', 'bw', 'red', '709', '426', 'paper']) {
-      weather = real.en;
+      weather = copy(real.en);
+      // the three hours' rain, which only the PaperDIY sends and draws
+      if (board === 'paper') weather.hours[21][7] = '0.37 in';
       const drawn = await drawing(board);
+      if (board === 'paper') has(drawn, '0.37 in', board);
       for (const s of ['42', 'Feels Like 35°', 'Wed, November 25', 'High Wind Warning', '92%'])
         // on the PaperDIY an alert takes the date's place
         if (board !== 'paper' || !s.startsWith('Wed')) has(drawn, s, board);

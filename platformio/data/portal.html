@@ -3482,7 +3482,7 @@ function setupPortal() {
             : hour >= (rtl ? 19 : 17) || hour < 7
               ? rtl ? 'night' : 'cloud'
               : rtl && hour >= 8 && hour < 13 ? 'clear' : 'partly';
-        return [t, d, p, w, feels, hour, kind];
+        return [t, d, p, w, feels, hour, kind, p >= 45 ? '0.12 in' : ''];
       });
       return rtl
         ? {
@@ -4341,9 +4341,11 @@ function setupPortal() {
           text(clock24 ? clip(r[5]) : (r[5] % 12 || 12) + (r[5] < 12 ? 'am' : 'pm'), x, 293, 22, 90, 'center');
           forecastIcon(x, 340, 56, r[6]);
           text(degree(r[0]), x, 399, 36, 90, 'center');
-          if (rain >= 10) text(Math.round(rain) + '%', x, 435, 22, 90, 'center');
+          if (rain >= 10) text(Math.round(rain) + '%', x, 433, 22, 90, 'center');
+          text(r[7] || '', x, 455, 19, 100, 'center');
         }
-        path(ts.map((v, i) => [22 + ((i + 0.5) * cw) / 3, 512 - (56 * (v - lo)) / span]), ink, 4);
+        const rise = strip.some((r, i) => i % 3 === 0 && r[7]) ? 40 : 56;
+        path(ts.map((v, i) => [22 + ((i + 0.5) * cw) / 3, 512 - (rise * (v - lo)) / span]), ink, 4);
       } else if (tile) {
         rect(0, 0, W, 60, ink);
         text(city, 10, 20, 24, 230, 'left', bg);
