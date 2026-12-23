@@ -619,6 +619,12 @@ int hoursHeld(const owm_hourly_t *hourly, int max)
 const int LIP = 20;
 const int SAFE_L = 22, SAFE_R = W - 22, SAFE_B = H - LIP;
 
+// an alert in the header: its name and " until 6pm", if it says when it ends
+struct AlertLine
+{
+  String name, until;
+};
+
 // what the live redraws need, kept from the last whole page
 struct Kept
 {
@@ -632,8 +638,7 @@ struct Kept
   bool stale = false;
   String status;
   String city, date;
-  bool alert = false;
-  String alertText;
+  std::vector<AlertLine> alerts;   // the most serious first
   bool valid = false;
 } kept;
 
@@ -711,6 +716,89 @@ int drawClockBox(const tm *now)
   return SAFE_R - tw;
 }
 
+/* The alerts in a white pill, x0 to x1. On one row if they fit, else on two
+ * smaller ones, side by side where there is room. Every name comes before
+ * any end time: the times go in where they still fit, the most serious
+ * alert's first. "+2" at the end counts any there was no room for. */
+void drawAlertPill(int x0, int x1)
+{
+  const std::vector<AlertLine> &list = kept.alerts;
+  const int n = static_cast<int>(list.size());
+  const int left = x0 + 48, GAP = 25;
+  struct Spot {int row; bool until;};
+  std::vector<Spot> spots;
+  int used[2] = {0, 0};
+  int right = x1 - 16;
+  const Font4 *nf = &P4_S22, *uf = &P4_R20;
+
+  // places the names in order, the row's width at most `room`; how many fit
+  auto place = [&](int rows, bool until, int room) {
+    spots.clear();
+    used[0] = used[1] = 0;
+    int row = 0;
+    for (const AlertLine &a : list)
+    {
+      const int w = textWidth(*nf, a.name) + (until ? textWidth(*uf, a.until) : 0);
+      while (row < rows && used[row] > 0 && used[row] + GAP + w > room) {++row;}
+      if (row >= rows || (w > room && (until || n > rows))) {break;}
+      used[row] += (used[row] ? GAP : 0) + std::min(w, room);
+      spots.push_back({row, until});
+    }
+    return static_cast<int>(spots.size());
+  };
+
+  int rows = 1;
+  if (place(1, true, right - left) < n && (n > 1 || place(1, false, right - left) < n))
+  {
+    rows = 2;
+    nf = &P4_S20;
+    uf = &P4_R18;
+    if (n == 1) {rows = 1;}
+    if (place(rows, true, right - left) < n && place(rows, false, right - left) < n)
+    { // not all of them: room for the count
+      right -= 40;
+      if (place(rows, false, right - left) == 0)
+      { // one name longer than the pill: cut short below
+        spots.push_back({0, false});
+        used[0] = right - left;
+      }
+    }
+    for (size_t i = 0; i < spots.size(); ++i)
+    {
+      const int w = textWidth(*uf, list[i].until);
+      if (!spots[i].until && used[spots[i].row] + w <= right - left)
+      {
+        spots[i].until = true;
+        used[spots[i].row] += w;
+      }
+    }
+  }
+
+  const bool two = !spots.empty() && spots.back().row == 1;
+  const int y = two ? 4 : 8, h = two ? 46 : 38;
+  roundRect(x0, y, x1 - x0, h, 19, 15);
+  warningSign(x0 + 12, 13, 28, 0, 15);
+  int x = left, row = 0;
+  for (size_t i = 0; i < spots.size(); ++i)
+  {
+    if (spots[i].row != row)
+    {
+      row = spots[i].row;
+      x = left;
+    }
+    const int base = !two ? 35 : row ? 44 : 23;
+    if (x > left)
+    {
+      fillRect(x + GAP / 2, base - 15, 2, 17, 9);
+      x += GAP;
+    }
+    x = text(*nf, x, base, fitted(*nf, list[i].name, right - x), 0);
+    if (spots[i].until) {x = text(*uf, x, base, list[i].until, 4);}
+  }
+  const int more = n - static_cast<int>(spots.size());
+  if (more > 0) {text(P4_S22, x1 - 16, 35, "+" + String(more), 0, RIGHT_);}
+}
+
 /* The header: where and when, the clock; an alert, a warning that
  * something could not be fetched and, on battery, how much is left. */
 void drawHeader(const String &city, const String &date, const tm *now)
@@ -733,15 +821,13 @@ void drawHeader(const String &city, const String &date, const tm *now)
   }
   const int x = text(P4_S30, SAFE_L, 40, fitted(P4_S30, city, 330), 15);
   const int x0 = x + 18;
-  if (!kept.alert)
+  if (kept.alerts.empty())
   {
     text(P4_R26, x0, 40, fitted(P4_R26, date, xr - x0), 12);
   }
   else if (xr - x0 > 140)
-  { // the alert in a white pill, in the date's place
-    roundRect(x0, 8, xr - x0, 38, 19, 15);
-    warningSign(x0 + 12, 13, 28, 0, 15);
-    text(P4_S22, x0 + 48, 35, fitted(P4_S22, kept.alertText, xr - x0 - 62), 0);
+  { // the alerts in the date's place
+    drawAlertPill(x0, xr);
   }
 }
 
@@ -1283,15 +1369,50 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily, tm)
 
 void drawForecast(const owm_daily_t *, tm) {}
 
+/* 3: a warning, 2: a watch, 1: an advisory or anything else */
+static int alertLevel(const owm_alerts_t &alert)
+{
+  const int colour = alertColorSeverity(alert);
+  if (colour > 0) {return colour;}
+  String e = alert.event;
+  e.toLowerCase();
+  if (e.indexOf("warning") >= 0 || e.indexOf("emergency") >= 0
+      || e.indexOf("evacuation") >= 0)
+  {
+    return 3;
+  }
+  return e.indexOf("watch") >= 0 ? 2 : 1;
+}
+
 void drawAlerts(std::vector<owm_alerts_t> &alerts, const String &, const String &)
 {
-  kept.alert = !alerts.empty();
-  if (!kept.alert) {return;}
-  String title = alerts[0].event;
-  toTitleCase(title);
-  truncateExtraAlertInfo(title);
-  if (alerts.size() > 1) {title += "  (+" + String(alerts.size() - 1) + ")";}
-  kept.alertText = title;
+  kept.alerts.clear();
+  int ignored[OWM_NUM_ALERTS] = {};
+  filterAlerts(alerts, ignored, OWM_NUM_ALERTS);   // each kind once
+  const int64_t now = static_cast<int64_t>(pageTime());
+  for (int level = 3; level >= 1; --level)
+  {
+    for (size_t i = 0; i < alerts.size() && i < OWM_NUM_ALERTS; ++i)
+    {
+      const owm_alerts_t &a = alerts[i];
+      if (ignored[i] || (a.end > 0 && a.end <= now) || alertLevel(a) != level)
+      {
+        continue;
+      }
+      AlertLine line;
+      line.name = a.event;
+      toTitleCase(line.name);
+      if (a.end > 0)
+      {
+        String at = clockTime(a.end, TIME_FORMAT);
+        if (at.endsWith("m")) {at.replace(":00", "");}   // 6pm
+        const bool today = clockTime(a.end, "%F") == clockTime(now, "%F");
+        line.until = String(" until ")
+                   + (today ? String() : clockTime(a.end, "%a") + " ") + at;
+      }
+      kept.alerts.push_back(line);
+    }
+  }
 }
 
 void drawLocationDate(const String &city, const String &date)

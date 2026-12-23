@@ -4255,9 +4255,39 @@ function setupPortal() {
         text(clock, 938, 28, 34, 200, 'right', bg);
         text(charge, left0, 28, 26, 90, 'right', bg);
         if (alerts.length) {
-          rect(from, 8, to - from, 38, bg);
-          const more = alerts.length > 1 ? '  (+' + (alerts.length - 1) + ')' : '';
-          text('⚠ ' + fit(alerts[0][0], 22, to - from - 90) + more, from + 14, 28, 22, to - from - 24);
+          // One row if they fit, else two with "+2" for the rest.
+          const place = (rows, size, room, times) => {
+            const out = [];
+            let row = 0, x = 0;
+            for (const a of alerts) {
+              const s = a[0] + (times ? until(a) : ''),
+                w = textWidth(s, size);
+              while (row < rows && x && x + 25 + w > room) (row++, (x = 0));
+              if (row >= rows) break;
+              if (x) x += 25;
+              out.push([fit(s, size, room), row, x]);
+              x += w;
+            }
+            return out;
+          };
+          const all = alerts.length,
+            room = to - from - 64;
+          let size = 21, spots = place(1, size, room, true);
+          if (spots.length < all) {
+            size = 19;
+            spots = place(2, size, room, true);
+            if (spots.length < all) spots = place(2, size, room, false);
+            if (spots.length < all) spots = place(2, size, room - 40, false);
+          }
+          const two = spots.at(-1)[1] === 1;
+          rect(from, two ? 4 : 8, to - from, two ? 46 : 38, bg);
+          text('⚠', from + 14, 28, 24, 30);
+          spots.forEach(([s, row, x]) => {
+            const y = !two ? 28 : row ? 38 : 17;
+            if (x) rect(from + 48 + x - 13, y - 8, 2, 17, ink);
+            text(s, from + 48 + x, y, size, room);
+          });
+          if (spots.length < all) text('+' + (all - spots.length), to - 14, 28, 21, 40, 'right');
         } else text(heading, from, 28, 26, to - from, 'left', bg);
         forecastIcon(90, 142, 118, now.icon);
         text(now.t + '', 172, 134, 112, 160);
