@@ -1240,9 +1240,10 @@ void initDisplay()
 {
   prepare();
 #if defined(PAPER_HW)
-  // The lip covers one long edge only. Turned so that it is at the top, the
-  // whole page moves down by it (its last rows are only fills).
-  paperPanelBegin(PAPER_FLIPPED, PAPER_FLIPPED ? 0 : LIP);
+  // Turned around, the edge with the wider lip is at the top: the page moves
+  // down enough to clear it, and no more, as the lip at the bottom hides the
+  // last few rows (measured on a photo: about 12 rows and 6).
+  paperPanelBegin(PAPER_FLIPPED, PAPER_FLIPPED ? 0 : 12);
 #endif
   fillRect(0, 0, W, H, 15);
   s_page = 0;
