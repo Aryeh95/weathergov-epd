@@ -2841,17 +2841,25 @@ void initDisplay()
   }
   display.init();
   display.clearCustomLut();
-#if !defined(EPD709_HOST) && !defined(EPD709_TEST_CARD)
+#if !defined(EPD709_HOST) \
+    && (!defined(EPD709_TEST_CARD) || EPD709_TEST_CARD_PAGE == 10)
   if (FAST_REFRESH)
   {
     Preferences store;
     store.begin(NVS_NAMESPACE, true);
+#if !defined(EPD709_TEST_CARD)
     const uint8_t lutCount = store.getUChar("lut709n", 0);
+#endif
     // BUSY time of the last stock refresh at PLL 08: which stock set the
     // chip really ran (checked against the set read back below)
     const uint32_t stockMs = store.getUInt("stk709ms", 0);
     store.end();
-    if (lutCount >= 9)
+#if defined(EPD709_TEST_CARD)
+    const bool scrub = false;           // the card says fast: draw it fast
+#else
+    const bool scrub = lutCount >= 9;
+#endif
+    if (scrub)
     {
       Serial.println("[epd709] fast LUT scrub (10th wake), using stock OTP");
       display.setClock(Epd709::CLOCK_NORMAL);
@@ -2913,7 +2921,8 @@ void powerOffDisplay()
 #if !defined(EPD709_HOST)
   refreshSave();
 #endif
-#if !defined(EPD709_HOST) && !defined(EPD709_TEST_CARD)
+#if !defined(EPD709_HOST) \
+    && (!defined(EPD709_TEST_CARD) || EPD709_TEST_CARD_PAGE == 10)
   if (FAST_REFRESH)
   {
     if (display.lastRefreshUsedLut())
@@ -3070,6 +3079,64 @@ void drawTestCard709InkScan()
     }
   }
 } // end drawTestCard709InkScan
+
+/* The third card (-D EPD709_TEST_CARD_PAGE=10, the target
+ * seeed_xiao_ee02_709_testcard10): is the colour the same all over the
+ * glass? Each half of it has a controller of its own, and both draw the
+ * same twelve patches: the inks along the outer edges and the mixes, all of
+ * them measured (tools/sim709/measured_mixes.json), either side of the
+ * seam. `speed` names the refresh the card was drawn with.
+ */
+void drawTestCard709Halves(const char *speed)
+{
+  struct Patch { Tone tone; bool checker; const char *name; };
+  static const Patch P[2][6] = {
+    {{{K_ABS, 1, W_ABS, 1}, false, "black"},
+     {{W_ABS, 1, W_ABS, 1}, false, "white"},
+     {{Y, 1, W_ABS, 1}, false, "yellow"},
+     {{R, 1, W_ABS, 1}, false, "red"},
+     {{B, 1, W_ABS, 1}, false, "blue"},
+     {{G, 1, W_ABS, 1}, false, "green"}},
+    {{{K, 0.21f, W, 1}, false, "21% grey"},
+     {{K_ABS, 0.5f, W_ABS, 1}, true, "checker"},
+     {{R, 0.35f, Y, 1}, false, "35% red/yellow"},
+     {{G, 0.50f, Y, 1}, false, "50% green/yellow"},
+     {{B, 0.40f, W_ABS, 1}, false, "40% blue"},
+     {{K_ABS, 0.50f, B, 1}, false, "50% black/blue"}},
+  };
+  const int w = 236, h = 220, gx = 26, x0 = 27;
+  // rows: inks, mixes | the seam at 600 | mixes, inks
+  static const int Y0[4] = {62, 332, 648, 918};
+  static const int ROW[4] = {0, 1, 1, 0};
+  drawText(x0, 12, "GDEB0709E01: the same colours in both halves",
+           F_SANS_30, K_ABS, LA);
+  drawText(DISP_WIDTH - x0, 12, speed, F_SANS_30, K_ABS, RA);
+  for (int r = 0; r < 4; ++r)
+  {
+    for (int c = 0; c < 6; ++c)
+    {
+      const Patch &p = P[ROW[r]][c];
+      const int x = x0 + c * (w + gx), y = Y0[r];
+      if (p.checker)
+      {
+        for (int yy = y; yy <= y + h; ++yy)
+        {
+          for (int xx = x; xx <= x + w; ++xx)
+          {
+            px(xx, yy, ((xx + yy) & 1) ? K_ABS : W_ABS);
+          }
+        }
+      }
+      else
+      {
+        fillTone(x, y, x + w, y + h, 0, p.tone);
+      }
+      strokeBox(x - 1, y - 1, x + w + 1, y + h + 1, 0, 1, K_ABS);
+      drawText(x + w / 2, y + h + 8, p.name, F_SANS_22, K_ABS, MA);
+    }
+  }
+  dashH(x0, DISP_WIDTH - x0, 600, 1, 2, 10, K_ABS);
+} // end drawTestCard709Halves
 
 /* What to look at the first time a panel is lit (build with
  * -e seeed_xiao_ee02_709_testcard). It answers, on real ink, the questions

@@ -42,7 +42,7 @@ is one. Otherwise point the `ZIG` environment variable at a Zig executable:
 | `sim_gaps.png` | Readings that were not fetched, and a forecast two days short |
 | `sim_nosensor.png` | No indoor sensor, with visibility in a cell of its own |
 | `sim_error.png`, `sim_portal.png` | The error and setup screens |
-| `sim_testcard.png`, `sim_testcard9.png` | The test cards of the `_testcard` and `_testcard9` builds |
+| `sim_testcard.png`, `sim_testcard9.png`, `sim_testcard10.png` | The test cards of the `_testcard`, `_testcard9` and `_testcard10` builds |
 
 Each comes twice. The plain file has the dots exactly as the panel is told
 to set them, in the GDEB0709E01's measured inks, shown as they look beside

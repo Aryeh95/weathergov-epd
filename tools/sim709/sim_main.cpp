@@ -688,6 +688,9 @@ int main(int argc, char **argv)
   display.firstPage();
   drawTestCard709InkScan();
   save((out + "/sim_testcard9.ppm").c_str());
+  display.firstPage();
+  drawTestCard709Halves("fast refresh");
+  save((out + "/sim_testcard10.ppm").c_str());
   initDisplay();
   drawError(wifi_x_196x196, TXT_WIFI_CONNECTION_FAILED, "'HomeNetwork'");
   save((out + "/sim_error.ppm").c_str());

@@ -243,6 +243,7 @@ template <class Panel> using CountedPanel = Panel; // the PC previews
   // a real panel. Drawn instead of the weather by the _testcard build.
   void drawTestCard709();
   void drawTestCard709InkScan();
+  void drawTestCard709Halves(const char *speed);
 #endif
 
 #ifdef DISP_4G_426

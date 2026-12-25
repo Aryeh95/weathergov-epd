@@ -756,10 +756,23 @@ void setup()
 #if defined(DISP_7C_709) && defined(EPD709_TEST_CARD)
   // Bring-up build: no WiFi, no settings, just the test card, then sleep
   // until the reset button is pressed.
+#if defined(EPD709_TEST_CARD_PAGE) && EPD709_TEST_CARD_PAGE == 10
+  // This card first at the refresh speed the board is set to, then, at each
+  // press of the refresh button, at the other one.
+  static RTC_DATA_ATTR bool otherSpeed = false;
+  idleSDCard();
+  loadSettings();
+  PORTRAIT_709 = false;
+  DARK_MODE = false;
+  FAST_REFRESH = (FAST_REFRESH != otherSpeed);
+  otherSpeed = !otherSpeed;
+#endif
   initDisplay();
   do
   {
-#if defined(EPD709_TEST_CARD_PAGE) && EPD709_TEST_CARD_PAGE == 9
+#if defined(EPD709_TEST_CARD_PAGE) && EPD709_TEST_CARD_PAGE == 10
+    drawTestCard709Halves(FAST_REFRESH ? "fast refresh" : "normal refresh");
+#elif defined(EPD709_TEST_CARD_PAGE) && EPD709_TEST_CARD_PAGE == 9
     drawTestCard709InkScan();
 #else
     drawTestCard709();
