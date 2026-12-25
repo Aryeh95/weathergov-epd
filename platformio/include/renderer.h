@@ -234,6 +234,9 @@ template <class Panel> using CountedPanel = Panel; // the PC previews
   #define DISP_HEIGHT 1200
   #include "epd709.h"
   extern Epd709 display;
+  // How a day of the week list reads, for the settings page's preview too.
+  struct day_look709_t { int id = 804; String words, amount; };
+  day_look709_t dayLook709(const owm_daily_t &day, const owm_hourly_t *hourly);
   // This layout's alert strip pushes the rest of the page down, so the
   // alerts have to be known before anything is drawn. Call once, before
   // the drawing loop.

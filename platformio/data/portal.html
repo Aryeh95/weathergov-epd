@@ -3611,13 +3611,13 @@ function setupPortal() {
             hours,
             wind_unit: 'mph',
             days: [
-              ['Wed', 50, 47, 0, '', 'partly'],
-              ['Thu', 60, 54, 100, '1.7 in', 'rain'],
-              ['Fri', 58, 49, 53, '0.1 in', 'rain'],
-              ['Sat', 55, 44, 0, '', 'partly'],
-              ['Sun', 56, 50, 0, '', 'clear'],
-              ['Mon', 58, 43, 71, '0.4 in', 'rain'],
-              ['Tue', 52, 41, 0, '', 'clear'],
+              ['Wed', 50, 47, 0, '', 'partly', 'Mostly cloudy'],
+              ['Thu', 60, 54, 100, '1.7 in', 'rain', 'Rain'],
+              ['Fri', 58, 49, 53, '0.1 in', 'rain', 'Rain'],
+              ['Sat', 55, 44, 0, '', 'partly', 'Partly cloudy'],
+              ['Sun', 56, 50, 0, '', 'clear', 'Sunny'],
+              ['Mon', 58, 43, 71, '0.4 in', 'rain', 'Rain'],
+              ['Tue', 52, 41, 0, '', 'clear', 'Sunny'],
             ],
             alerts: [
               ['High wind warning', 1320, '', 3],
@@ -4224,41 +4224,108 @@ function setupPortal() {
         );
         text(fit(now.text, 16, 150), x + 194, y + 95, 16, 128, 'center');
       }
+      // The week's bars: the panel's measured colour of each temperature, in
+      // Celsius (temperatureTone in renderer709.cpp).
+      const TONES = [
+        [-18, dark ? '#2f4b7f' : '#3a3f53'], [-9, dark ? '#2d568d' : '#2f4b7f'], [0, '#275c9c'],
+        [1.1, '#466faa'], [2.2, '#6785b8'], [7, '#7a93be'], [9, '#7e909a'], [11, '#7f8c65'],
+        [14, '#9b9445'], [17.5, '#e0bb3d'], [21, '#ffd83d'], [24, '#f7b73e'], [26.5, '#e8873e'],
+        [29, '#cd4725'], [32, '#bc0f16'], [41, dark ? '#941119' : '#6e0f1d'],
+      ];
+      function tone(t) {
+        const next = TONES.findIndex(([at]) => at >= t);
+        if (next <= 0) return TONES[next ? TONES.length - 1 : 0][1];
+        const [a, from] = TONES[next - 1],
+          [b, to] = TONES[next];
+        const part = (hex, i) => parseInt(hex.slice(i, i + 2), 16);
+        return 'rgb(' + [1, 3, 5].map((i) =>
+          Math.round(part(from, i) + ((part(to, i) - part(from, i)) * (t - a)) / (b - a))) + ')';
+      }
+      function pill(x, y, w, h, col) {
+        c.save();
+        c.beginPath();
+        c.roundRect(x, y - h / 2, w, h, h / 2);
+        c.clip();
+        rect(x, y - h / 2, w, h, col);
+        c.restore();
+      }
       function week() {
-        const left0 = portrait ? 12 : 347,
-          wy = portrait ? 335 : 145,
-          ww = W - left0 - 12,
-          rh = (portrait ? 164 : 262) / days;
-        const coldest = Math.min(...known.map((d) => d[2] ?? d[1])),
-          unit = (ww * 0.29) / Math.max(1, Math.max(...known.map((d) => d[1])) - coldest);
-        text('This week', left0, wy, 14, 120);
+        // the panel's own places, in units of 8/3 of its pixels
+        const left = portrait ? 13.5 : 350,
+          top = portrait ? 355.5 : 156.75,
+          rh = portrait ? 22.5 : 38.25,
+          x = portrait ? 208.5 : 475,
+          w = portrait ? 135 : 53,
+          lowInk = dark ? ink : '#4a474f';
+        let lo = Math.min(...known.map((d) => d[2] ?? d[1])),
+          hi = Math.max(...known.map((d) => d[1]));
+        if (hi - lo < 4) [lo, hi] = [(lo + hi) / 2 - 2, (lo + hi) / 2 + 2];
+        const celsius = (t) =>
+          now.unit.includes('F') ? (t - 32) / 1.8 : now.unit.includes('C') ? t : t - 273.15;
+        const at = (t) => x + (w * (t - lo)) / (hi - lo);
+        text('This week', left, portrait ? 346 : 145, 14, 120);
+        const heads = portrait ? 347 : 145;
+        text('Low', portrait ? 204 : 462, heads, 9.5, 30, portrait ? 'right' : 'center', lowInk);
+        text('High', portrait ? 348 : 540, heads, 9.5, 30, portrait ? 'left' : 'center');
+        if (!portrait) text('Precip', 586.5, heads, 9.5, 40, 'right');
         for (let i = 0; i < days; i++) {
+          const row = top + rh * i,
+            y = row + (portrait ? 11.25 : 18.75);
+          if (i) path([[left - 3, row], [W - 12, row]], '#888', 0.5, [1, 2]);
+          else rect(left - 3, row + 0.5, W - left - 9, rh - 1.5, dark ? '#fff1' : '#201d2612');
           if (!wx.days[i]) continue;
-          const [name, high, low, chance, , kind] = wx.days[i];
-          const y = wy + 12 + rh * (i + 0.5);
-          path(
-            [
-              [left0, y - rh / 2],
-              [W - 12, y - rh / 2],
-            ],
-            '#888',
-            0.5,
-            [1, 2],
-          );
-          text(i ? name : 'Today', left0, y, 12, ww * 0.17);
-          forecastIcon(left0 + ww * 0.24, y - 1, Math.min(rh * 0.72, 25), kind);
-          text(degree(low), left0 + ww * 0.39, y, 11, 28, 'right', blue);
-          const x = left0 + ww * 0.43;
-          rect(x, y - 2, ww * 0.29, 4, '#8886');
-          const bar = x + ((low ?? high) - coldest) * unit,
-            span = (high - (low ?? high)) * unit;
-          const range = c.createLinearGradient(bar, 0, bar + span, 0);
-          range.addColorStop(0, '#3262ad');
-          range.addColorStop(0.6, '#f9c137');
-          range.addColorStop(1, '#c13b29');
-          rect(bar, y - 2, span, 4, range);
-          text(degree(high), left0 + ww * 0.76, y, 11, 33, 'left', accent);
-          if (chance >= 20) text(chance + '%', W - 12, y, 11, 45, 'right', blue);
+          const [day, high, low, chance, fall, kind, words = ''] = wx.days[i];
+          const name = i ? day : 'Today',
+            change = / to /.test(words);
+          if (portrait) {
+            text(name, left + 3, y, 12.5, 50);
+            text(words, change ? 99 : 93, y, 10, 82, 'left', lowInk);
+          } else {
+            text(name, left, y - 6, 13.5, 62);
+            text(words, left, y + 7.5, 10, 64);
+          }
+          const size = portrait ? 20 : 27,
+            ix = portrait ? 77 : 431;
+          if (change) {
+            const rainFirst = words.startsWith('Rain');
+            forecastIcon(ix - 9, y - 1, 19, rainFirst ? 'rain' : 'snow');
+            forecastIcon(ix + 9, y - 1, 19, rainFirst ? 'snow' : 'rain');
+          } else forecastIcon(ix, y - 1, size, kind);
+          text(degree(low), x - 4, y, 11.5, 30, 'right', lowInk);
+          text(degree(high), x + w + 4, y, 11.5, 30);
+
+          pill(x, y, w, 4, '#8886');
+          const from = Math.max(x, Math.min(x + w - 7.5, at(low ?? high))),
+            span = Math.max(7.5, at(high) - from);
+          const coldest = lo + ((from - x) / w) * (hi - lo),
+            warmest = lo + ((from + span - x) / w) * (hi - lo);
+          const [t0, t1] = [celsius(coldest), celsius(warmest)];
+          const range = c.createLinearGradient(from, 0, from + span, 0);
+          range.addColorStop(0, tone(t0));
+          for (const [t, col] of TONES)
+            if (t > t0 && t < t1) range.addColorStop((t - t0) / (t1 - t0), col);
+          range.addColorStop(1, tone(t1));
+          pill(from, y, span, 6, range);
+          if (!i && now.t != null) {
+            c.beginPath();
+            c.arc(Math.max(from + 3, Math.min(from + span - 3, at(now.t))), y, 2.4, 0, 7);
+            c.fillStyle = '#d6d8d4';
+            c.fill();
+            c.strokeStyle = '#201d26';
+            c.lineWidth = 0.8;
+            c.stroke();
+          }
+          if (chance >= 30) {
+            const right = portrait ? 433.5 : 587,
+              tag = change && fall,
+              up = fall ? (portrait ? 4.7 : tag ? 10 : 5.5) : 0;
+            text(chance + '%', right, y - up, fall ? 9.5 : 10.5, 45, 'right', blue);
+            // the wide layout's narrow column stacks them
+            if (tag && !portrait) text('Snow', right, y, 8.5, 45, 'right', blue);
+            if (fall)
+              text((tag && portrait ? 'Snow ' : '') + fall, right, y + (portrait ? 4.7 : tag ? 9.5 : 6),
+                8.5, 60, 'right', blue);
+          }
         }
       }
       rect(0, 0, W, H);
@@ -4299,7 +4366,7 @@ function setupPortal() {
           gw = portrait ? 381 : 282,
           gy = portrait ? 203 : 197,
           gb = portrait ? 49 : 68;
-        rect(0, 132, portrait ? 450 : 338, portrait ? 204 : 298);
+        rect(0, 132, portrait ? 450 : 338, portrait ? 201 : 298);
         text('Next ' + h + ' hours', 12, 148, 14, 137);
         text(
           '━ Temp' +
@@ -4312,7 +4379,7 @@ function setupPortal() {
           accent,
         );
         graph(gx, gy, gw, gb, true);
-        text('Rain %', 7, gy + gb + 15, 10, 41);
+        text('Precip %', 7, gy + gb + 15, 10, 41);
         text('Wind ' + wx.wind_unit, 7, gy + gb + 42, 10, 41);
         text('Dew pt', 7, gy + gb + 64, 10, 41);
         slots.forEach((s, i) =>

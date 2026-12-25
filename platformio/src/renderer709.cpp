@@ -2194,7 +2194,7 @@ static int severity(int id)
  * would wear a sun over "80%"; where the hourly forecast reaches, the wet
  * hours of that date get their say.
  */
-static int tellingId(const owm_daily_t &day)
+static int tellingId(const owm_daily_t &day, const owm_hourly_t *hours)
 {
   int id = dailyIconId(day);
   if (day.pop < 0.5f || severity(id) >= 2 || !hours)
@@ -2239,6 +2239,25 @@ static float unitsToCelsius(float v)
 {
   const float zero = toUnitsF(273.15f), hundred = toUnitsF(373.15f);
   return (v - zero) * 100.0f / (hundred - zero);
+}
+
+day_look709_t dayLook709(const owm_daily_t &day, const owm_hourly_t *hourly)
+{
+  day_look709_t look;
+  look.id = tellingId(day, hourly);
+  const PrecipPhase phase = dailyPhase(day);
+  look.words = phase == PrecipPhase::RainSnow ? "Rain to snow"
+             : phase == PrecipPhase::SnowRain ? "Snow to rain"
+             : phase == PrecipPhase::Mix ? "Wintry mix"
+             : phase == PrecipPhase::Ice ? (day.weather.id == 511 ? "Freezing rain" : "Ice")
+             : TXT709_KIND[kindOf(look.id, day.clouds, true, day.pop, false)];
+  // tellingId may infer snow from hourly data when the daily icon is dry.
+  const PrecipPhase wet = wetType(look.id);
+  if ((wet != PrecipPhase::Snow && wet != PrecipPhase::Ice) || phase == wet)
+  {
+    look.amount = amountText(day);
+  }
+  return look;
 }
 
 /* The colour of a temperature on the week's bars: the same one in January
@@ -2371,13 +2390,10 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
       continue;
     }
 
-    const int id = tellingId(daily[i]);
+    const day_look709_t look = dayLook709(daily[i], hours);
+    const int id = look.id;
     const PrecipPhase phase = dailyPhase(daily[i]);
-    const String kind = phase == PrecipPhase::RainSnow ? "Rain to snow"
-                      : phase == PrecipPhase::SnowRain ? "Snow to rain"
-                      : phase == PrecipPhase::Mix ? "Wintry mix"
-                      : phase == PrecipPhase::Ice ? (daily[i].weather.id == 511 ? "Freezing rain" : "Ice")
-                      : TXT709_KIND[kindOf(id, daily[i].clouds, true, daily[i].pop, false)];
+    const String &kind = look.words;
     const bool transition = changesType(phase);
     if (transition)
     {
@@ -2465,9 +2481,7 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     if (daily[i].pop >= 0.295f)
     {
       const String popStr = String(static_cast<int>(lroundf(daily[i].pop * 100))) + "%";
-      // tellingId may infer snow from hourly data when the daily icon is dry.
-      const String amount = (wetType(id) == PrecipPhase::Snow || wetType(id) == PrecipPhase::Ice) && phase != wetType(id)
-                          ? String() : amountText(daily[i]);
+      const String &amount = look.amount;
       const bool tagSnow = changesType(phase) && amount.length();
       if (PORTRAIT_709)
       {
@@ -2792,7 +2806,7 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
     drawText(xStart - 10, yTick, String(tv) + "\xB0", F_SANS_22, K, RM);
   }
   drawText(xStart - 10, yCloudsLbl, "Clouds",   F_SANS_22, K, RM);
-  drawText(xStart - 10, yRainLbl,   "Rain %",   F_SANS_22, K, RM);
+  drawText(xStart - 10, yRainLbl,   "Precip %", F_SANS_22, K, RM);
   drawText(xStart - 10, yAmt,       "Amount",   F_SANS_22, K, RA);
   drawText(xStart - 10, yWindArr,   "Wind dir", F_SANS_22, K, RM);
   drawText(xStart - 10, yWindSpd,   String("Wind ")+speedUnitText(),    F_SANS_22, K, RA);

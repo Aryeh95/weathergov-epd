@@ -30,6 +30,7 @@
 #include "diag.h"
 #include "display_utils.h"
 #include "history.h"
+#include "renderer.h"
 #include "snapshot.h"
 #include "sun.h"
 #include "text426.h"
@@ -300,7 +301,8 @@ void previewWeatherToJson(JsonDocument &doc)
   }
   doc["wind_unit"] = utf8(speedUnitText());
 
-  // [name, high, low, chance of rain, amount, icon]; null: not forecast
+  // [name, high, low, chance of rain, amount, icon, words (7.09in only)];
+  // null: not forecast
   JsonArray days = doc["days"].to<JsonArray>();
   const int firstDay = localAt(meta.when).tm_wday;
   for (int i = 0; i < OWM_NUM_DAILY; ++i)
@@ -315,11 +317,18 @@ void previewWeatherToJson(JsonDocument &doc)
     setNumber(a, tempInUnit(d.temp.max));
     setNumber(a, tempInUnit(d.temp.min));
     setNumber(a, d.pop * 100);
+#ifdef DISP_7C_709
+    const day_look709_t look = dayLook709(d, w->hourly);
+    a.add(utf8(look.amount));
+    a.add(icon(look.id, true));
+    a.add(utf8(look.words));
+#else
     String fall = amount(dailyAmountMm(d));
     if (fall.isEmpty() && dailyPhase(d) != PrecipPhase::Unknown && dailyPhase(d) != PrecipPhase::Rain && d.pop > 0)
       fall = String(static_cast<int>(lroundf(d.pop * 100))) + "%";
     a.add(utf8(fall));
     a.add(icon(dailyIconId(d), true));
+#endif
   }
 
   // [name, minutes it ends at (null: open), weekday if not today, level]

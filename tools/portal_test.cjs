@@ -314,11 +314,12 @@ print(json.dumps(result))
       const { texts, rects } = await drawing('he-709', dark);
       assert(texts.some((t) => t.s === 'גבוה'));
       assert(texts.some((t) => t.s === 'טובה'));
-      assert(!texts.some((t) => ['Low', 'Good', '100%', '53%'].includes(t.s)));
+      assert.equal(texts.filter((t) => t.s === 'Low').length, 1); // the week's heading, not a level
+      assert(!texts.some((t) => ['Good', '100%', '53%'].includes(t.s)));
       // One rainy day in the sample week, so one chance of rain.
       assert.equal(texts.filter((t) => t.s === '60%').length, 1);
       const tracks = rects.filter((r) => /^rgba\(136, 136, 136, 0\.4/.test(r.color));
-      const bars = rects.filter((r) => r.color === 'gradient' && r.h === 4);
+      const bars = rects.filter((r) => r.color === 'gradient' && r.h === 6);
       assert(bars.length >= 5);
       assert.equal(bars.length, tracks.length);
       bars.forEach((bar, i) => {
