@@ -43,7 +43,8 @@ print(json.dumps(result))
       console.error(e.message, e.stack.slice(0, 200));
       errors.push(e.message);
     });
-    let exits = 0, resets = 0;
+    let exits = 0, resets = 0, refuse = false;
+    const stays = [];
     // What the device last showed; nothing, at first.
     let weather = {};
     let asked;
@@ -91,6 +92,8 @@ print(json.dumps(result))
       }
       if (req.method() === 'POST') {
         posts.push(JSON.parse(req.postData()));
+        stays.push(url.searchParams.get('stay'));
+        if (refuse) return route.fulfill({ status: 400, json: { ok: false, error: 'full' } });
         return route.fulfill({ json: { ok: true } });
       }
       if (p === '/') return route.fulfill({ contentType: 'text/html', body: html });
@@ -500,6 +503,62 @@ print(json.dumps(result))
     assert.deepEqual(online.slice(2), [
       '/weathergov-epd/v3.3.0-beta.1/' + testProfile + '.bin', '/online',
     ]);
+    // Unsaved changes are stored first, without a restart of their own.
+    const ready = async () => {
+      await page.goto('http://weather.local/');
+      await page.click('#nav button[value=schedule]');
+      await page.fill('#s_dur', '60');
+      await page.click('#nav button[value=system]');
+      await page.click('#checkUpdates');
+      await page.waitForSelector('#installRelease');
+      posts = [];
+      stays.length = online.length = 0;
+    };
+    let asking;
+    await ready();
+    page.once('dialog', d => { asking = d.message(); return d.dismiss(); });
+    await page.click('#installRelease');
+    assert.match(asking, /^Save your changes, install v3.2.0/);
+    assert.equal(posts.length, 0);
+    assert(await page.isEnabled('#discard'));
+    refuse = true; // the settings are not stored, so nothing is installed
+    page.once('dialog', d => d.accept());
+    await page.click('#installRelease');
+    await page.waitForSelector('#status.err');
+    assert.match(await page.textContent('#status'), /Not saved: full/);
+    assert(!online.includes('/online'));
+    assert(await page.isVisible('#discard'));
+    refuse = false;
+    await ready();
+    // a file goes the same way; when it fails, the settings stay stored
+    await page.setInputFiles('#fwfile', {
+      name: 'firmware.bin', mimeType: 'application/octet-stream', buffer: Buffer.from('demo'),
+    });
+    await page.evaluate(() => {
+      window.confirm = (m) => { window.asked = m; return true; };
+      window.XMLHttpRequest = class {
+        upload = {};
+        open(method, url) { this.url = url; }
+        setRequestHeader() {}
+        send() { window.transfer = this; }
+      };
+    });
+    await page.click('#fwbtn');
+    await page.waitForFunction(() => window.transfer);
+    assert.match(await page.evaluate(() => asked), /^Save your changes and install "firmware.bin"/);
+    assert.deepEqual([posts.length, stays[0]], [1, '1']);
+    assert.equal(posts[0].sleep.sleep_duration_minutes, 60);
+    await page.evaluate(() => transfer.onerror());
+    assert.match(await page.textContent('#status'), /Your settings were saved/);
+    assert(await page.isVisible('#exit'));
+    assert(await page.isHidden('#discard'));
+    // both the form and the raw JSON changed: neither can win quietly
+    await page.evaluate(() => { el('s_dur').value = 30; });
+    await page.evaluate(() => { el('raw').value += ' '; });
+    await page.click('#fwbtn');
+    assert.match(await page.textContent('#status'), /both the form and the raw JSON/);
+    assert.equal(posts.length, 1);
+    posts = [];
     const previous = fixtures.ee04.version;
     fixtures.ee04.version = 'v4.0.0';
     await page.goto('http://weather.local/');

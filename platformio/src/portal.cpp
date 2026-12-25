@@ -277,6 +277,11 @@ static void handlePostConfig()
     return;
   }
 
+  if (server.hasArg("stay"))
+  { // a firmware image follows, and its restart does for both
+    server.send(200, "application/json", "{\"ok\":true}");
+    return;
+  }
   server.send(200, "application/json",
               "{\"ok\":true,\"message\":\"Saved. Restarting...\"}");
   restartAt = millis() + 1500; // give the response time to flush

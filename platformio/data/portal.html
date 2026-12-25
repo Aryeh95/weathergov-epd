@@ -1544,6 +1544,8 @@ const I18N_HE = {
   'The page will stop responding while it reboots; the new firmware takes over on the next refresh.': 'הדף יפסיק להגיב בזמן ההפעלה מחדש; הקושחה החדשה פועלת מהעדכון הבא.',
   'Update failed: %1. The previous firmware is still installed and running.': 'העדכון נכשל: %1. הקושחה הקודמת עדיין מותקנת ופועלת.',
   'Unexpected response:': 'תגובה לא צפויה:',
+  'Save your changes and install "%1" (%2 kB)?': 'לשמור את השינויים ולהתקין את "%1" (%2 kB)?',
+  'Your settings were saved and apply after a restart.': 'ההגדרות נשמרו וייכנסו לתוקף לאחר הפעלה מחדש.',
   'Upload failed (connection lost). The previous firmware is still installed.': 'ההעלאה נכשלה (החיבור אבד). הקושחה הקודמת עדיין מותקנת.',
   // Diagnostics
   'Diagnostics': 'אבחון',
@@ -2153,6 +2155,19 @@ function validateWidgets() {
   return null;
 }
 
+// Unsaved changes, for the firmware updates: setupPortal() fills it in.
+// body() is what to store, or null; it throws when that cannot be saved yet.
+let draft = {state: () => '', body: () => null, stored() {}};
+// Stores them without the restart: the update's own restart applies both.
+async function storeDraft(body) {
+  const r = await fetch('/config?stay=1', { method: 'POST', body,
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'WeatherEPD' } });
+  const j = await r.json();
+  portalActivity();
+  if (!j.ok) throw Error(j.error ?? t('unknown error'));
+  draft.stored(body);
+}
+
 async function save(body) {
   if (saving) return;
   setBusy(true, t('Saving…'));
@@ -2286,7 +2301,7 @@ el('scanbtn').addEventListener('click', () => {
   pollScan();
 });
 
-el('fwbtn').addEventListener('click', () => {
+el('fwbtn').addEventListener('click', async () => {
   if (saving) return;
   const f = el('fwfile').files[0];
   if (!f) { setStatus('err', t('Choose a firmware.bin file first.')); return; }
@@ -2295,12 +2310,21 @@ el('fwbtn').addEventListener('click', () => {
     if (!el('fwforce').checked) return setStatus('err', el('manualNotice').textContent);
     if (!confirm(el('manualNotice').textContent)) return;
   }
-  if (!confirm(t('Install "%1" (%2 kB)?').replace('%1', f.name)
+  let body;
+  try { body = draft.body(); } catch (e) { return setStatus('err', t('Not saved:') + ' ' + e.message); }
+  if (!confirm(t(body ? 'Save your changes and install "%1" (%2 kB)?' : 'Install "%1" (%2 kB)?').replace('%1', f.name)
       .replace('%2', Math.round(f.size / 1024)))) { return; }
-  uploadFirmware(f);
+  if (body) {
+    setBusy(true, t('Saving…'));
+    try { await storeDraft(body); } catch (e) {
+      setBusy(false);
+      return setStatus('err', t('Not saved:') + ' ' + e.message);
+    }
+  }
+  uploadFirmware(f, null, !!body);
 });
 
-function uploadFirmware(f, release) {
+function uploadFirmware(f, release, stored) {
   const prog = el('fwprog');
   const fd = new FormData();
   fd.append('firmware', f);
@@ -2311,7 +2335,7 @@ function uploadFirmware(f, release) {
   function failed(message) {
     prog.hidden = true;
     setBusy(false);
-    setStatus('err', message);
+    setStatus('err', message + (stored ? ' ' + t('Your settings were saved and apply after a restart.') : ''));
   }
   setBusy(true, t('Uploading...'));
   el('status').textContent = '';
@@ -2363,7 +2387,7 @@ function uploadFirmware(f, release) {
 
 // Only the browser contacts the release host. The device independently
 // verifies the signature over profile + version + exact bytes before Update.end.
-function setupOnlineUpdates(tr, hasDraft) {
+function setupOnlineUpdates(tr) {
   if (!info.profile || !info.ota_limit) return;
   const root = 'https://aryeh95.github.io/weathergov-epd/';
   const releases = 'https://github.com/Aryeh95/weathergov-epd/releases/tag/';
@@ -2458,27 +2482,36 @@ function setupOnlineUpdates(tr, hasDraft) {
   install.onclick = async () => {
     const item = available[list.selectedIndex];
     if (saving || !item || info.ota_low_battery || item.version === info.version) return;
-    if (hasDraft()) {
-      status.textContent = tr('Save or discard your edits before installing.', 'שמרו או בטלו שינויים לפני ההתקנה.');
-      return;
-    }
+    let body;
+    try { body = draft.body(); } catch (e) { return setStatus('err', t('Not saved:') + ' ' + e.message); }
     if (tagPattern.test(info.version) && compare(item.version, info.version) < 0) {
       const warning = tr('Downgrade from %1 to %2? You may lose security fixes and some settings may stop working.',
                          'לחזור מגרסה %1 לגרסה %2? ייתכן שתאבדו תיקוני אבטחה וחלק מההגדרות יפסיקו לפעול.');
       if (!confirm(warning.replace('%1', info.version).replace('%2', item.version))) return;
     }
-    if (!confirm(tr('Install %1 and restart the display?', 'להתקין את %1 ולהפעיל מחדש?').replace('%1',item.version))) return;
+    if (!confirm((body ? tr('Save your changes, install %1 and restart the display?', 'לשמור את השינויים, להתקין את %1 ולהפעיל מחדש?')
+        : tr('Install %1 and restart the display?', 'להתקין את %1 ולהפעיל מחדש?')).replace('%1',item.version))) return;
     const downloading = tr('Downloading…', 'מוריד…');
+    const edits = draft.state();
+    let step = '';
     setBusy(true, downloading);
     status.textContent = downloading;
     try {
       const name = info.profile + '.bin';
       const blob = await get(item.version + '/' + name, item.size);
-      if (hasDraft()) throw Error('Draft changed');
+      if (draft.state() !== edits) throw Error('Draft changed');
+      if (body) {
+        step = 'store';
+        await storeDraft(body);
+      }
       status.textContent = tr('Your display will verify the signed firmware.', 'המכשיר יאמת את חתימת הקושחה.');
-      uploadFirmware(new File([blob], name), item);
-    } catch {
+      uploadFirmware(new File([blob], name), item, !!body);
+    } catch (e) {
       setBusy(false);
+      if (step) {
+        status.textContent = '';
+        return setStatus('err', t('Not saved:') + ' ' + e.message);
+      }
       status.textContent = tr('Download interrupted or settings changed. No firmware was installed.',
         'ההורדה נקטעה או שההגדרות השתנו. הקושחה לא הותקנה.');
     }
@@ -2928,7 +2961,7 @@ function setupPortal() {
   const q = (s) => document.querySelector(s),
     all = (s) => Array.from(document.querySelectorAll(s));
   const tr = (en, he) => (LANG === 'he' ? he : en);
-  const savedRaw = el('raw').value,
+  let savedRaw = el('raw').value,
     initial = JSON.stringify(cfg);
   let baseline;
   const glyphs = {
@@ -3336,7 +3369,32 @@ function setupPortal() {
     ? tr('Low battery. Charge first. Forcing an upload skips battery and hardware checks. Power loss can interrupt installation.',
          'סוללה חלשה. טענו תחילה. התקנה כפויה מדלגת על בדיקות הסוללה והחומרה. אובדן מתח עלול לקטוע את ההתקנה.')
     : tr('Manual uploads skip signature verification. Use only trusted files.', 'בהעלאה ידנית החתימה אינה נבדקת. השתמשו רק בקבצים ממקור מהימן.');
-  setupOnlineUpdates(tr, () => state() !== baseline);
+  draft = {
+    state,
+    body() {
+      if (state() === baseline) return null;
+      const form1 = (s) => JSON.stringify(JSON.parse(s).filter((v) => v[0] !== 'raw'));
+      if (el('raw').value !== savedRaw) {
+        if (form1(state()) !== form1(baseline))
+          throw Error(tr('both the form and the raw JSON were edited. Discard the changes and use one of them.',
+            'גם הטופס וגם ה-JSON הגולמי נערכו. בטלו את השינויים והשתמשו באחד מהם.'));
+        JSON.parse(stripComments(el('raw').value));
+        return el('raw').value;
+      }
+      const problem = validateWidgets();
+      if (problem) throw Error(problem);
+      if (!form.reportValidity()) throw Error(tr('a setting needs correcting first.', 'יש לתקן הגדרה תחילה.'));
+      collect();
+      return JSON.stringify(cfg, null, 2) + '\n';
+    },
+    stored(body) {
+      el('raw').value = body;
+      savedRaw = el('raw').value; // with the box's own line ends
+      initial = JSON.stringify(JSON.parse(stripComments(body)));
+      baseline = state();
+    },
+  };
+  setupOnlineUpdates(tr);
   openSection(el('w_ssid').value ? 'display' : 'network');
   watch();
   function mountPanel() {
