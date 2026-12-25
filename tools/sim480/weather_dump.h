@@ -92,7 +92,7 @@ inline bool writeWeatherDump(const char *path, const weather_dump_t &w)
   using namespace weather_dump;
   FILE *o = fopen(path, "w");
   if (!o) return false;
-  fprintf(o, "weather_dump 1\n");
+  fprintf(o, "weather_dump 2\n");
   f(o, "now", (double)w.now);
   s(o, "city", w.city.c_str());
   s(o, "tz", w.tz.c_str());
@@ -122,6 +122,7 @@ inline bool writeWeatherDump(const char *path, const weather_dump_t &w)
     f(o, "d.dt", (double)d.dt); f(o, "d.min", d.temp.min); f(o, "d.max", d.temp.max);
     f(o, "d.clouds", d.clouds); f(o, "d.wind_speed", d.wind_speed); f(o, "d.wind_gust", d.wind_gust);
     f(o, "d.wind_deg", d.wind_deg); f(o, "d.pop", d.pop); f(o, "d.rain", d.rain); f(o, "d.snow", d.snow);
+    f(o, "d.phase", (int)d.phase);
     f(o, "d.precip_src", d.precip_src); f(o, "d.id", d.weather.id); s(o, "d.icon", d.weather.icon.c_str());
   }
   const owm_resp_air_pollution_t &a = w.air;
@@ -168,7 +169,8 @@ inline bool readWeatherDump(const char *path, weather_dump_t &w)
     else r.lines.push_back({line.substr(0, sp), line.substr(sp + 1)});
   }
   fclose(in);
-  if (r.num("weather_dump") != 1) return false;
+  const int version = (int)r.num("weather_dump");
+  if (version != 1 && version != 2) return false;
   w.now = (long long)r.num("now");
   w.city = r.next("city"); w.tz = r.next("tz"); w.lat = r.next("lat"); w.lon = r.next("lon");
   w.inTemp = r.num("in_temp"); w.inHumidity = r.num("in_humidity");
@@ -194,6 +196,7 @@ inline bool readWeatherDump(const char *path, weather_dump_t &w)
     d.dt = (int64_t)r.num("d.dt"); d.temp.min = r.num("d.min"); d.temp.max = r.num("d.max");
     d.clouds = (int)r.num("d.clouds"); d.wind_speed = r.num("d.wind_speed"); d.wind_gust = r.num("d.wind_gust");
     d.wind_deg = (int)r.num("d.wind_deg"); d.pop = r.num("d.pop"); d.rain = r.num("d.rain"); d.snow = r.num("d.snow");
+    d.phase = version == 2 ? static_cast<PrecipPhase>((int)r.num("d.phase")) : PrecipPhase::Unknown;
     d.precip_src = (uint8_t)r.num("d.precip_src"); d.weather.id = (int)r.num("d.id");
     d.weather.icon = r.next("d.icon").c_str();
   }

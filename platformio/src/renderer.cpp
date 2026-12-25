@@ -3224,7 +3224,7 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
                           ? getDailyForecastBitmap64(daily[i])
                           : getDailyForecastBitmap48(daily[i]),
                       iconSize, getDailyForecastColor64(daily[i]),
-                      daily[i].weather.id);
+                      dailyIconId(daily[i]));
     // day of week label (see above)
     display.setFont(&FONT_11pt8b);
     char dayBuffer[32] = {};
@@ -3281,7 +3281,9 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     float dailyPrecip;
     bool  showPrecip = true;
     bool  trace = false; // an amount above zero that rounds to zero
-    if (!dailyAmounts())
+    const float rawMm = dailyAmountMm(daily[i]);
+    if (!dailyAmounts() || (!std::isfinite(rawMm) && dailyPhase(daily[i]) != PrecipPhase::Unknown
+                            && dailyPhase(daily[i]) != PrecipPhase::Rain))
     {
       dailyPrecip = daily[i].pop * 100;
       dataStr = String(static_cast<int>(dailyPrecip));
@@ -3289,7 +3291,7 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     }
     else
     {
-      // Liquid-equivalent amount, NaN when neither source covered the day
+      // Rain or new snowfall, NaN when neither source covered the day
       // (precip.h) -- then nothing is drawn rather than "nan".
       //
       // A TRACE -- rain is forecast and the source expects some, but less
@@ -3297,9 +3299,8 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
       // "<0.1 in" rather than "0.0 in", and is never hidden by smart mode: a
       // rain icon over a blank would otherwise read as a gap where the data
       // says "a little". A true zero still shows nothing in smart mode.
-      const float rawMm = daily[i].snow + daily[i].rain;
+      if (!std::isfinite(rawMm)) continue;
       const bool tenths = precipDecimals() > 0;
-      showPrecip = !std::isnan(rawMm);
       dailyPrecip = tenths ? std::round(precipInUnit(rawMm) * 10) / 10.0f
                            : std::round(rawMm);
       trace = (rawMm > 0.0f && dailyPrecip <= 0.0f);

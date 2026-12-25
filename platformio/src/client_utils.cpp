@@ -1060,6 +1060,30 @@ static int finishWeather(WiFiClient &client, owm_current_t &current,
 
   applyRelayOutdoorSensor(current);
 
+  // Other providers can still identify a transition in their retained
+  // hours, even when they have no separate forecast snowfall totals.
+  if (providerDaily)
+  {
+    for (int i = 0; i < OWM_NUM_DAILY && daily[i].dt > 0; ++i)
+    {
+      if (!(daily[i].pop >= 0.30f)) continue; // likely dry: keep its icon
+      time_t anchor = daily[i].dt;
+      tm day;
+      localtime_r(&anchor, &day);
+      PrecipPhase phase = PrecipPhase::Unknown;
+      for (int h = 0; h < OWM_NUM_HOURLY && hourly[h].dt > 0; ++h)
+      {
+        if (!(hourly[h].pop >= 0.30f)) continue;
+        time_t t = hourly[h].dt;
+        tm hour;
+        localtime_r(&t, &hour);
+        if (hour.tm_year == day.tm_year && hour.tm_yday == day.tm_yday)
+          phase = appendWet(phase, wetType(hourly[h].weather.id));
+      }
+      daily[i].phase = reconcilePhase(dailyPhase(daily[i]), phase);
+    }
+  }
+
   if (dailyAmounts() && !providerDaily)
   {
     const int64_t now = static_cast<int64_t>(time(nullptr));
@@ -1172,7 +1196,7 @@ int getNWSWeather(WiFiClient &client, owm_current_t &current,
 
   splitUrl(forecastHourlyUrl, host, uri);
   httpResponse = httpGetAndParse(client, host, HTTPS_PORT, uri, NWS_USER_AGENT,
-      [&](WiFiClient &s) { return deserializeNWSForecastHourly(s, hourly); });
+      [&](WiFiClient &s) { return deserializeNWSForecastHourly(s, hourly, daily); });
   if (httpResponse != HTTP_CODE_OK)
   {
     failedStep = "hourly forecast";
@@ -1199,7 +1223,7 @@ int getNWSWeather(WiFiClient &client, owm_current_t &current,
     }
   }
 
-  std::vector<qpf_bucket_t> qpf;
+  std::vector<qpf_bucket_t> qpf, snowfall;
   // The 7.09in layout's stacked graphs want the hours' amounts, gusts, sky
   // cover and feels-like: the hourly forecast has only the chance of rain
   // and the wind, and the rest is in the same raw gridpoint as the QPF.
@@ -1263,6 +1287,8 @@ int getNWSWeather(WiFiClient &client, owm_current_t &current,
       {
         return false;
       }
+      snowfall.clear();
+      loadBlob("snowBlob", snowfall);
       if (!wantSeries)
       {
         return true;
@@ -1292,11 +1318,12 @@ int getNWSWeather(WiFiClient &client, owm_current_t &current,
           NWS_USER_AGENT,
           [&](WiFiClient &s) {
             return deserializeNWSGridpointQPF(s, qpf,
-                                              wantSeries ? &series : nullptr);
+                                              wantSeries ? &series : nullptr, &snowfall);
           });
       if (qpfResponse == HTTP_CODE_OK && !qpf.empty())
       {
         saveBlob("qpfBlob", qpf);
+        saveBlob("snowBlob", snowfall);
         saveBlob("gustBlob", series.gust);
         saveBlob("skyBlob", series.sky);
         saveBlob("feelBlob", series.feel);
@@ -1315,6 +1342,7 @@ int getNWSWeather(WiFiClient &client, owm_current_t &current,
         else
         {
           qpf.clear();
+          snowfall.clear();
           series = grid_series_t();
           Serial.println("[nws] gridpoint QPF unavailable ("
                          + String(qpfResponse, DEC)
@@ -1362,7 +1390,14 @@ int getNWSWeather(WiFiClient &client, owm_current_t &current,
     }
   }
 
-  return finishWeather(client, current, hourly, daily, qpf, false, nullptr);
+  const int result = finishWeather(client, current, hourly, daily, qpf, false, nullptr);
+  if (dailyAmounts() && result == HTTP_CODE_OK)
+  {
+    const int64_t now = time(nullptr);
+    for (int i = 0; i < OWM_NUM_DAILY; ++i)
+      daily[i].snow = pickDailyPrecip(daily[i].dt, now, snowfall, {}).mm;
+  }
+  return result;
 } // end getNWSWeather
 
 /* Fetches active weather alerts for LAT/LON from weather.gov.

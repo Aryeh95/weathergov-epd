@@ -26,7 +26,7 @@ const char *const PATH = "/last.bin";
 const char *const PATH_TMP = "/last.tmp";
 const char *const PATH_OLD = "/last.old"; // the previous file, while the new one takes its place
 const uint32_t MAGIC = 0x31584557; // "WEX1"
-const uint16_t VERSION = 5;    // alert availability and partial failures
+const uint16_t VERSION = 6;    // daily phase and new snowfall
                                // 4: the forecast in words (2026-11-23)
 const size_t   MAX_TEXT = 600;     // longest string kept (a period's words)
 const size_t   MAX_BYTES = 32768;  // a file larger than this is not ours
@@ -197,6 +197,7 @@ void io(Archive &a, owm_daily_t &d)
   a.pod(d.pop);
   a.pod(d.rain);
   a.pod(d.snow);
+  a.pod(d.phase);
   a.pod(d.precip_src);
   io(a, d.weather);
 }

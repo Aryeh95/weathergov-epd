@@ -11,6 +11,57 @@
 
 #include <cstdint>
 #include <vector>
+#include <cmath>
+
+// A sequence of confident forecast periods, never inferred from temperature.
+enum class PrecipPhase : uint8_t { Unknown, Rain, Snow, Ice, Mix, RainSnow, SnowRain };
+
+inline PrecipPhase wetType(int id)
+{
+  if (id == 511 || (id >= 611 && id <= 613)) return PrecipPhase::Ice;
+  if (id == 615 || id == 616) return PrecipPhase::Mix;
+  if (id >= 600 && id < 700) return PrecipPhase::Snow;
+  if ((id >= 200 && id < 400) || (id >= 500 && id < 600)) return PrecipPhase::Rain;
+  return PrecipPhase::Unknown;
+}
+
+inline bool changesType(PrecipPhase w)
+{
+  return w == PrecipPhase::RainSnow || w == PrecipPhase::SnowRain;
+}
+
+inline PrecipPhase appendWet(PrecipPhase before, PrecipPhase next)
+{
+  if (before == PrecipPhase::Unknown) return next;
+  if (next == PrecipPhase::Unknown || before == next) return before;
+  if (before == PrecipPhase::Rain && next == PrecipPhase::Snow) return PrecipPhase::RainSnow;
+  if (before == PrecipPhase::Snow && next == PrecipPhase::Rain) return PrecipPhase::SnowRain;
+  if (before == PrecipPhase::RainSnow && next == PrecipPhase::Snow) return before;
+  if (before == PrecipPhase::SnowRain && next == PrecipPhase::Rain) return before;
+  return PrecipPhase::Mix;
+}
+
+// Hourly order resolves an ambiguous daily icon. If just one type was
+// observed, keep an explicit period transition or report disagreement as mix.
+inline PrecipPhase reconcilePhase(PrecipPhase period, PrecipPhase hours)
+{
+  if (hours == PrecipPhase::Unknown) return period;
+  if (changesType(hours) || hours == PrecipPhase::Mix || period == PrecipPhase::Unknown)
+    return hours;
+  if (changesType(period) || period == hours) return period;
+  return PrecipPhase::Mix;
+}
+
+// Only a dedicated accumulation series can supply new snow. A compact
+// cell cannot identify which part of a transition its number describes.
+inline float displayAmount(PrecipPhase w, float liquid, float snow, bool labeled = false)
+{
+  if (w == PrecipPhase::Snow || (labeled && changesType(w)))
+    return std::isfinite(snow) && snow > 0 ? snow : NAN;
+  if (w == PrecipPhase::Mix || w == PrecipPhase::Ice || changesType(w)) return NAN;
+  return liquid;
+}
+
 
 /* One quantitativePrecipitation bucket from weather.gov's raw gridpoint
  * (/gridpoints/WFO/x,y). Buckets are 1-6 hours long (occasionally 12),

@@ -399,7 +399,7 @@ static int mainUS(const std::string &outDir)
   setPageTime(now);
 
   if (!parse("nws_forecast.json", [](WiFiClient &c) { return deserializeNWSForecastDaily(c, daily); })
-      || !parse("nws_hourly.json", [](WiFiClient &c) { return deserializeNWSForecastHourly(c, hourly); }))
+      || !parse("nws_hourly.json", [](WiFiClient &c) { return deserializeNWSForecastHourly(c, hourly, daily); }))
   {
     return 1;
   }
@@ -409,8 +409,8 @@ static int mainUS(const std::string &outDir)
 
   // as finishWeather: current conditions from CURRENT_SOURCE, daily amounts
   // from weather.gov's QPF and Open-Meteo beyond it
-  std::vector<qpf_bucket_t> qpf;
-  parse("nws_gridpoint.json", [&](WiFiClient &c) { return deserializeNWSGridpointQPF(c, qpf); });
+  std::vector<qpf_bucket_t> qpf, snowfall;
+  parse("nws_gridpoint.json", [&](WiFiClient &c) { return deserializeNWSGridpointQPF(c, qpf, nullptr, &snowfall); });
   const bool useGoogle = (CURRENT_SOURCE == "google"), useNWS = (CURRENT_SOURCE == "nws");
   om_daily_precip_t omDaily = {};
   const bool omOk = parse("openmeteo_current.json", [&](WiFiClient &c) {
@@ -428,7 +428,7 @@ static int mainUS(const std::string &outDir)
   {
     const daily_precip_pick_t pick = pickDailyPrecip(daily[i].dt, now, qpf, omDaily);
     daily[i].rain = pick.mm;
-    daily[i].snow = 0.f;
+    daily[i].snow = pickDailyPrecip(daily[i].dt, now, snowfall, {}).mm;
     daily[i].precip_src = pick.src;
   }
 

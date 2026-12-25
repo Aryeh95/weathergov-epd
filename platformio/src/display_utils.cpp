@@ -854,7 +854,7 @@ const uint8_t *getHourlyForecastBitmap32(const owm_hourly_t &hourly,
  */
 const uint8_t *getDailyForecastBitmap64(const owm_daily_t &daily)
 {
-  const int id = daily.weather.id;
+  const int id = dailyIconId(daily);
   // always show daytime icon for daily forecast
   const bool day = true;
   const bool moon = false;
@@ -867,7 +867,7 @@ const uint8_t *getDailyForecastBitmap64(const owm_daily_t &daily)
  */
 const uint8_t *getDailyForecastBitmap48(const owm_daily_t &daily)
 {
-  return getConditionsBitmap<48>(daily.weather.id, true, false,
+  return getConditionsBitmap<48>(dailyIconId(daily), true, false,
                                  isCloudy(daily.clouds),
                                  isWindy(daily.wind_speed, daily.wind_gust));
 } // end getForecastBitmap48
@@ -967,7 +967,7 @@ uint16_t getHourlyForecastColor32(const owm_hourly_t &hourly)
 
 uint16_t getDailyForecastColor64(const owm_daily_t &daily)
 {
-  return getConditionsColor(daily.weather.id, true, false,
+  return getConditionsColor(dailyIconId(daily), true, false,
                             isCloudy(daily.clouds),
                             isWindy(daily.wind_speed, daily.wind_gust));
 }
@@ -1052,7 +1052,7 @@ const uint8_t *getColorIcon168(const owm_current_t &current)
 
 const uint8_t *getColorIconDaily(const owm_daily_t &daily, int size)
 {
-  return getColorConditionsIcon(daily.weather.id, true, size);
+  return getColorConditionsIcon(dailyIconId(daily), true, size);
 }
 
 const uint8_t *getColorIcon32(const owm_hourly_t &hourly)

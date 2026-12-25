@@ -1819,7 +1819,7 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
      * two dots of their box.
      */
     const int iy = y0 + 26, ty = y0 + 54, py = y0 + 72;
-    const uint8_t *ci = conditionIcon426(d.weather.id, true, 48);
+    const uint8_t *ci = conditionIcon426(dailyIconId(d), true, 48);
     const String hi = deg(d.temp.max), lo = deg(d.temp.min);
     String sep = " / ";
     if (LC_RTL)
@@ -2047,11 +2047,11 @@ static void drawWeekPage(const owm_daily_t *daily)
     g->setFont(FACE(14pt8b));
     const String lo = deg(d.temp.min);
     drawString(bx0 - 14, base + 2, lo, RIGHT, K);
-    if (dailyAmounts() && d.rain + d.snow > 0.0f)
+    if (dailyAmounts() && dailyAmountMm(d) > 0.0f)
     { // ends a little before the low, however wide the low is
       const int amountRight = bx0 - 14 - getStringWidth(lo) - 14;
       g->setFont(FACE(11pt8b));
-      drawString(amountRight, base, precip(d.rain + d.snow), RIGHT, K);
+      drawString(amountRight, base, precip(dailyAmountMm(d)), RIGHT, K);
       g->setFont(FACE(14pt8b));
     }
     drawString(bx1 + 14, base + 2, deg(d.temp.max), LEFT, K);

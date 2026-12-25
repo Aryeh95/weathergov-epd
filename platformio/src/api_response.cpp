@@ -297,6 +297,30 @@ static void applyNwsIcon(const String &code, const String &dayNight,
   clouds = cl;
 } // end applyNwsIcon
 
+// A slash between two NWS icons denotes successive parts of one period.
+// A single rain_snow icon has no ordering information.
+static PrecipPhase nwsWet(const String &url)
+{
+  PrecipPhase out = PrecipPhase::Unknown;
+  int pos = url.indexOf("/land/");
+  if (pos < 0) return out;
+  pos = url.indexOf('/', pos + 6);
+  for (int k = 0; pos >= 0 && k < 2; ++k)
+  {
+    int end = ++pos;
+    while (end < (int)url.length() && url[end] != ',' && url[end] != '?' && url[end] != '/') ++end;
+    const String code = url.substring(pos, end);
+    for (const auto &entry : NWS_ICON_MAP)
+      if (code == entry.code)
+      {
+        out = appendWet(out, wetType(entry.id));
+        break;
+      }
+    pos = url.indexOf('/', end);
+  }
+  return out;
+}
+
 /* Fetches the gridpoint forecast URLs for a given lat/lon from weather.gov's
  * /points endpoint.
  */
@@ -412,6 +436,11 @@ DeserializationError deserializeNWSForecastDaily(WiFiClient &json,
     daily[dayIdx].pop = std::max(daily[dayIdx].pop, pop);
 
     bool isDaytime = p["isDaytime"].as<bool>();
+    if (pop >= 0.30f && !p["icon"].isNull())
+    {
+      PrecipPhase part = nwsWet(p["icon"].as<const char *>());
+      daily[dayIdx].phase = appendWet(daily[dayIdx].phase, part);
+    }
     // prefer the daytime period's conditions for the icon/wind/clouds shown;
     // fall back to whatever period we saw first for this day (ex. a lone
     // "Tonight" period when the forecast is fetched late at night).
@@ -447,7 +476,7 @@ DeserializationError deserializeNWSForecastDaily(WiFiClient &json,
  * OWM_NUM_HOURLY owm_hourly_t entries.
  */
 DeserializationError deserializeNWSForecastHourly(WiFiClient &json,
-                                                  owm_hourly_t *hourly)
+                                                  owm_hourly_t *hourly, owm_daily_t *daily)
 {
   JsonDocument filter;
   JsonObject period = filter["properties"]["periods"][0].to<JsonObject>();
@@ -482,11 +511,43 @@ DeserializationError deserializeNWSForecastHourly(WiFiClient &json,
   {
     hourly[k] = {};
   }
+  // Read the whole hourly response for phase changes, retaining only
+  // OWM_NUM_HOURLY full records. Group by local calendar date, including overnight hours.
+  PrecipPhase sequence[OWM_NUM_DAILY] = {};
+  bool toMidnight[OWM_NUM_DAILY] = {};
+  int di = 0;
   int i = 0;
   for (JsonObject p : doc["properties"]["periods"].as<JsonArray>())
   {
     if (p["startTime"].isNull() || p["temperature"].isNull())
     {
+      continue;
+    }
+    if (daily)
+    {
+      const int64_t t = parseISO8601(p["startTime"].as<const char *>());
+      time_t tt = t;
+      tm hourDate;
+      localtime_r(&tt, &hourDate);
+      while (di < OWM_NUM_DAILY && daily[di].dt > 0)
+      {
+        time_t anchor = daily[di].dt;
+        tm date;
+        localtime_r(&anchor, &date);
+        if (date.tm_year == hourDate.tm_year && date.tm_yday == hourDate.tm_yday)
+        {
+          if (!p["icon"].isNull() && p["probabilityOfPrecipitation"]["value"].as<int>() >= 30)
+            sequence[di] = appendWet(sequence[di], nwsWet(p["icon"].as<const char *>()));
+          if (hourDate.tm_hour == 23) toMidnight[di] = true;
+          break;
+        }
+        if (anchor > tt) break;
+        ++di;
+      }
+    }
+    if (i >= OWM_NUM_HOURLY)
+    {
+      if (!daily) break;
       continue;
     }
     hourly[i] = {};
@@ -521,11 +582,18 @@ DeserializationError deserializeNWSForecastHourly(WiFiClient &json,
                                                 hourly[i].humidity,
                                                 hourly[i].wind_speed);
 
-    if (i == OWM_NUM_HOURLY - 1)
-    {
-      break;
-    }
     ++i;
+  }
+  for (int j = 0; daily && j < OWM_NUM_DAILY; ++j)
+  {
+    // A day that is likely dry keeps its icon: an hour or two of snow after
+    // midnight, the end of the night before, does not make it a snowy day.
+    if (daily[j].pop < 0.30f) continue;
+    // Where the hours reach the day's end they are the better evidence: a
+    // night period runs on to 6 am and would lend this day the next one's snow.
+    daily[j].phase = (toMidnight[j] && sequence[j] != PrecipPhase::Unknown)
+                         ? sequence[j]
+                         : reconcilePhase(dailyPhase(daily[j]), sequence[j]);
   }
 
   if (hourly[0].dt <= 0)
@@ -612,13 +680,20 @@ static void readBuckets(JsonArrayConst values, std::vector<qpf_bucket_t> &out,
 
 DeserializationError deserializeNWSGridpointQPF(WiFiClient &json,
                                                 std::vector<qpf_bucket_t> &qpf,
-                                                grid_series_t *series)
+                                                grid_series_t *series, std::vector<qpf_bucket_t> *snow)
 {
   JsonDocument filter;
   JsonObject v = filter["properties"]["quantitativePrecipitation"]["values"][0]
                    .to<JsonObject>();
   v["validTime"] = true;
   v["value"]     = true;
+  if (snow)
+  {
+    auto s = filter["properties"]["snowfallAmount"].to<JsonObject>();
+    s["uom"] = true;
+    s["values"][0]["validTime"] = true;
+    s["values"][0]["value"] = true;
+  }
   if (series)
   {
     for (const char *name : {"windGust", "skyCover", "apparentTemperature"})
@@ -642,6 +717,12 @@ DeserializationError deserializeNWSGridpointQPF(WiFiClient &json,
 
   readBuckets(doc["properties"]["quantitativePrecipitation"]["values"]
                 .as<JsonArrayConst>(), qpf, 0);
+  if (snow)
+  {
+    snow->clear();
+    JsonObjectConst s = doc["properties"]["snowfallAmount"];
+    if (s["uom"] == "wmoUnit:mm") readBuckets(s["values"], *snow, 0);
+  }
   if (series)
   {
     const int64_t until = static_cast<int64_t>(time(nullptr)) + 50L * 3600L;

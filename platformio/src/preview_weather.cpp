@@ -315,8 +315,11 @@ void previewWeatherToJson(JsonDocument &doc)
     setNumber(a, tempInUnit(d.temp.max));
     setNumber(a, tempInUnit(d.temp.min));
     setNumber(a, d.pop * 100);
-    a.add(utf8(amount(d.rain + d.snow)));
-    a.add(icon(d.weather.id, true));
+    String fall = amount(dailyAmountMm(d));
+    if (fall.isEmpty() && dailyPhase(d) != PrecipPhase::Unknown && dailyPhase(d) != PrecipPhase::Rain && d.pop > 0)
+      fall = String(static_cast<int>(lroundf(d.pop * 100))) + "%";
+    a.add(utf8(fall));
+    a.add(icon(dailyIconId(d), true));
   }
 
   // [name, minutes it ends at (null: open), weekday if not today, level]

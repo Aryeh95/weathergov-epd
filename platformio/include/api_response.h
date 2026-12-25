@@ -133,10 +133,32 @@ typedef struct owm_daily
   int     wind_deg;         // Wind direction, degrees (meteorological)
   float   pop;              // Probability of precipitation. The values of the parameter vary between 0 and 1, where 0 is equal to 0%, 1 is equal to 100%
   float   rain;             // Liquid-equivalent precipitation for the day, mm (NaN = no source covered it). weather.gov QPF where it reaches, Open-Meteo beyond -- see precip_src.
-  float   snow;             // Always 0: both sources report liquid equivalent; kept so the renderer's rain+snow sum reads as upstream's did.
+  float   snow;             // Forecast new snowfall in mm, never water equivalent
+  PrecipPhase phase;            // time-ordered evidence, Unknown if unavailable
   uint8_t precip_src;       // PRECIP_SRC_NONE / PRECIP_SRC_NWS / PRECIP_SRC_OPEN_METEO
   owm_weather_t         weather;
 } owm_daily_t;
+
+inline PrecipPhase dailyPhase(const owm_daily_t &d)
+{
+  return d.phase == PrecipPhase::Unknown ? wetType(d.weather.id) : d.phase;
+}
+
+inline int dailyIconId(const owm_daily_t &d)
+{
+  const PrecipPhase w = dailyPhase(d);
+  if (changesType(w) || w == PrecipPhase::Mix) return 616;
+  if (wetType(d.weather.id) == w) return d.weather.id;
+  if (w == PrecipPhase::Rain) return 500;
+  if (w == PrecipPhase::Snow) return 601;
+  if (w == PrecipPhase::Ice) return 511;
+  return d.weather.id;
+}
+
+inline float dailyAmountMm(const owm_daily_t &d, bool labeled = false)
+{
+  return displayAmount(dailyPhase(d), d.rain, d.snow, labeled);
+}
 
 /*
  * weather.gov's forecast in words: its 12-hour periods ("Tonight",
@@ -212,7 +234,7 @@ DeserializationError deserializeNWSPoints(WiFiClient &json, String &forecastUrl,
 DeserializationError deserializeNWSForecastDaily(WiFiClient &json,
                                                  owm_daily_t *daily);
 DeserializationError deserializeNWSForecastHourly(WiFiClient &json,
-                                                  owm_hourly_t *hourly);
+                                                  owm_hourly_t *hourly, owm_daily_t *daily = nullptr);
 /* Pressure, visibility and sky cover from Open-Meteo's `current` block, used
  * to fill fields a forecast provider's own current-conditions feed lacks (IMS
  * now_analysis has neither pressure nor visibility, and its weather_code is
@@ -244,7 +266,8 @@ DeserializationError deserializeGoogleCurrent(WiFiClient &json,
                                               owm_current_t &current);
 DeserializationError deserializeNWSGridpointQPF(WiFiClient &json,
                                                 std::vector<qpf_bucket_t> &qpf,
-                                                grid_series_t *series = nullptr);
+                                                grid_series_t *series = nullptr,
+                                                std::vector<qpf_bucket_t> *snow = nullptr);
 void fillCurrentFromFallback(const owm_hourly_t &fallback, owm_current_t &current);
 
 /* Israel Meteorological Service (ims.gov.il): the public JSON feeds behind

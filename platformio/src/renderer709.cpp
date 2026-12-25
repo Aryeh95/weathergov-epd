@@ -2196,7 +2196,7 @@ static int severity(int id)
  */
 static int tellingId(const owm_daily_t &day)
 {
-  int id = day.weather.id;
+  int id = dailyIconId(day);
   if (day.pop < 0.5f || severity(id) >= 2 || !hours)
   {
     return id;
@@ -2222,7 +2222,7 @@ static int tellingId(const owm_daily_t &day)
 
 static String amountText(const owm_daily_t &day)
 {
-  const float mm = day.snow + day.rain;
+  const float mm = dailyAmountMm(day, true);
   if (std::isnan(mm) || mm <= 0.0f || !dailyAmounts())
   {
     return "";
@@ -2309,7 +2309,7 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
   {
     drawText(1232,386,"Low",F_SANS_24,K,MM,lowGrey);
     drawText(1440,386,"High",F_SANS_24,K,MM);
-    drawText(1564,386,"Rain",F_SANS_24,K,RM);
+    drawText(1564,386,"Precip",F_SANS_24,K,RM);
   }
   const int days = std::min(std::max(FORECAST_DAYS, 5), OWM_NUM_DAILY);
   float weekLo = 1e9f, weekHi = -1e9f;
@@ -2372,18 +2372,31 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     }
 
     const int id = tellingId(daily[i]);
-    const String kind = TXT709_KIND[kindOf(id, daily[i].clouds, true, daily[i].pop, false)];
+    const PrecipPhase phase = dailyPhase(daily[i]);
+    const String kind = phase == PrecipPhase::RainSnow ? "Rain to snow"
+                      : phase == PrecipPhase::SnowRain ? "Snow to rain"
+                      : phase == PrecipPhase::Mix ? "Wintry mix"
+                      : phase == PrecipPhase::Ice ? (daily[i].weather.id == 511 ? "Freezing rain" : "Ice")
+                      : TXT709_KIND[kindOf(id, daily[i].clouds, true, daily[i].pop, false)];
+    const bool transition = changesType(phase);
+    if (transition)
+    {
+      const bool rainFirst = phase == PrecipPhase::RainSnow;
+      const int x = PORTRAIT_709 ? 154 : 1094;
+      drawIcon(conditionIcon(rainFirst ? 500 : 601, true, 54), 54, x, cy - 27);
+      drawIcon(conditionIcon(rainFirst ? 601 : 500, true, 54), 54, x + 49, cy - 27);
+    }
     if (PORTRAIT_709)
     {
-      drawIcon(conditionIcon(id, true, 54), 54, 178, ry + 3);
-      drawText(248, cy, kind,
+      if (!transition) drawIcon(conditionIcon(id, true, 54), 54, 178, ry + 3);
+      drawText(transition ? 264 : 248, cy, kind,
                fitFont(kind, 218, {&F_SANS_24, &F_SANS_22}), K, LM, true);
     }
     else
     {
       drawText(934, ry + 58, kind,
                fitFont(kind, 170, {&F_SANS_23, &F_SANS_22}), K, LA);
-      drawIcon(conditionIcon(id, true, 78), 78, 1110, ry + 11);
+      if (!transition) drawIcon(conditionIcon(id, true, 78), 78, 1110, ry + 11);
     }
 
     // Aligned min/max temperature columns bracketing the full-week range track,
@@ -2452,13 +2465,16 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     if (daily[i].pop >= 0.295f)
     {
       const String popStr = String(static_cast<int>(lroundf(daily[i].pop * 100))) + "%";
-      const String amount = amountText(daily[i]);
+      // tellingId may infer snow from hourly data when the daily icon is dry.
+      const String amount = (wetType(id) == PrecipPhase::Snow || wetType(id) == PrecipPhase::Ice) && phase != wetType(id)
+                          ? String() : amountText(daily[i]);
+      const bool tagSnow = changesType(phase) && amount.length();
       if (PORTRAIT_709)
       {
         if (amount.length())
         {
           drawText(1156, ry + 18, popStr, F_SANS_24, dewInk(), RM);
-          drawText(1156, ry + 43, amount, F_SANS_22, dewInk(), RM);
+          drawText(1156, ry + 43, tagSnow ? String("Snow ") + amount : amount, F_SANS_22, dewInk(), RM);
         }
         else
         {
@@ -2469,8 +2485,9 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
       {
         if (amount.length())
         {
-          drawText(1566, ry + 26, popStr, F_SANS_26, dewInk(), RA);
-          drawText(1566, ry + 60, amount, F_SANS_22, dewInk(), RA);
+          drawText(1566, ry + (tagSnow ? 10 : 26), popStr, F_SANS_26, dewInk(), RA);
+          if (tagSnow) drawText(1566, ry + 39, "Snow", F_SANS_22, dewInk(), RA);
+          drawText(1566, ry + (tagSnow ? 65 : 60), amount, F_SANS_22, dewInk(), RA);
         }
         else
         {

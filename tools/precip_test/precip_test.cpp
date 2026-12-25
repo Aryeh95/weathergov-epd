@@ -8,6 +8,25 @@
 int main() {
   setenv("TZ", "EST5EDT,M3.2.0,M11.1.0", 1); tzset();   // the device's own POSIX TZ string
   int fails = 0;
+  using P = PrecipPhase;
+  const P rs = appendWet(wetType(500), wetType(601));
+  const P sr = appendWet(wetType(601), wetType(500));
+  if (rs != P::RainSnow || sr != P::SnowRain || wetType(616) != P::Mix
+      || appendWet(rs, P::Snow) != rs || appendWet(sr, P::Rain) != sr
+      || appendWet(rs, P::Rain) != P::Mix || appendWet(sr, P::Snow) != P::Mix
+      || reconcilePhase(P::Mix, rs) != rs || reconcilePhase(sr, P::Rain) != sr
+      || reconcilePhase(P::Rain, P::Snow) != P::Mix
+      || displayAmount(P::Rain, 56, 12) != 56 || displayAmount(P::Snow, 56, 12) != 12
+      || displayAmount(rs, 56, 12, true) != 12 || displayAmount(sr, 56, 12, true) != 12
+      || !std::isnan(displayAmount(P::Snow, 56, NAN))
+      || !std::isnan(displayAmount(P::Snow, 56, 0))
+      || !std::isnan(displayAmount(rs, 56, 12))
+      || !std::isnan(displayAmount(P::Mix, 56, 12, true))
+      || !std::isnan(displayAmount(wetType(511), 56, 12)))
+  {
+    printf("daily precipitation phase or amount FAIL\n");
+    ++fails;
+  }
   // duration parser
   struct { const char *s; int32_t v; } D[] = {{"PT6H",21600},{"PT4H",14400},{"P1D",86400},{"P1DT6H",108000},{"PT30M",1800},{"P1M",0},{"garbage",0},{"",0}};
   for (auto &d : D) { int32_t got = parseIsoDurationSeconds(d.s); if (got != d.v) { printf("DUR FAIL %s -> %d (want %d)\n", d.s, got, d.v); fails++; } }
