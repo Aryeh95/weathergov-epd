@@ -2238,13 +2238,16 @@ static float unitsToCelsius(float v)
 
 /* The colour of a temperature on the week's bars: the same one in January
  * and in July, so a cold week looks cold. Navy at -18 C (0 F) and below,
- * blue at freezing, light blue at 7 C (45 F), sea green at 11 C (52 F),
+ * blue at freezing, light blue at 7 C (45 F), sage green at 11 C (52 F),
  * light green at 14 C (57 F), yellow at 20 C (68 F), red at 32 C (90 F),
  * dark red at 41 C (106 F) and above, blending between. From light blue to
  * light green a second, offset screen changes the ink on top and then the
  * one under it: straight from one to the other, the blue and the yellow
- * dots made a grey like the track's. On dark mode's black page the two ends
- * take half the black, or they would sink into it.
+ * dots made a grey like the track's. Of three scales drawn on the panel
+ * (2026-12-25), one with paler mixes came close to the page, and one going
+ * from blue to green with no white in it left a cold week one dark colour.
+ * On dark mode's black page the two ends take half the black, or they would
+ * sink into it.
  */
 static Tone temperatureTone(float c, int x, int y)
 {
@@ -2255,17 +2258,17 @@ static Tone temperatureTone(float c, int x, int y)
   }
   if (c <= 7.0f)
   {
-    return {B, 1.0f - 0.55f * c / 7.0f, W_ABS, 1.0f};
+    return {B, 1.0f - 0.38f * c / 7.0f, W_ABS, 1.0f};
   }
   if (c <= 11.0f)
   {
     const float to = (c - 7.0f) / 4.0f;
-    return {screen(x + 29, y + 37, to) ? G : B, 0.45f + 0.15f * to, W_ABS, 1.0f};
+    return {screen(x + 29, y + 37, to) ? G : B, 0.62f + 0.16f * to, W_ABS, 1.0f};
   }
   if (c <= 14.0f)
   {
     const float to = (c - 11.0f) / 3.0f;
-    return {G, 0.6f - 0.1f * to, screen(x + 29, y + 37, to) ? Y : W_ABS, 1.0f};
+    return {G, 0.78f - 0.28f * to, screen(x + 29, y + 37, to) ? Y : W_ABS, 1.0f};
   }
   if (c <= 20.0f)
   {
