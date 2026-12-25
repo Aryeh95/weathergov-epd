@@ -75,7 +75,9 @@ def info(board, locale="en_US"):
                               else "EST5EDT,M3.2.0,M11.1.0"),
          "default_forecast_source": "ims" if locale.startswith("he") else "nws",
          "fonts": ["Bitter", "FreeSans", "Lato", "Montserrat", "Ubuntu"],
-         "last_wake": wake}
+         "last_wake": wake,
+         "refreshes": {"count": 253, "failed": 1, "problem": 1, "last_ms": 17800,
+                       "since": now - 5 * 86400, "last_failed": now - 2 * 86400}}
     d.update(BOARDS[board])
     panel = {"ee04": "DISP_BW_V2", "bw": "DISP_BW_V2", "e1002": "DISP_7C_E6", "709": "DISP_7C_709",
              "red": "DISP_3C_B", "426": "DISP_4G_426"}[board]

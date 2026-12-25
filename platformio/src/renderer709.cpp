@@ -46,6 +46,9 @@
 #include "_strftime.h"
 #include "api_response.h"
 #include "conversions.h"
+#if !defined(EPD709_HOST)
+#include "diag.h"
+#endif
 #include "display_utils.h"
 #include "history.h"
 #include "renderer.h"
@@ -2893,6 +2896,9 @@ void initDisplay()
 
 void powerOffDisplay()
 {
+#if !defined(EPD709_HOST)
+  refreshSave();
+#endif
 #if !defined(EPD709_HOST) && !defined(EPD709_TEST_CARD)
   if (FAST_REFRESH)
   {

@@ -1540,6 +1540,10 @@ const I18N_HE = {
   'What the display did the last time it woke, and the last time something went wrong. Recorded on the device; nothing is sent anywhere.':
     'מה המסך עשה בהתעוררות האחרונה, ובפעם האחרונה שמשהו השתבש. נרשם במכשיר; דבר אינו נשלח לשום מקום.',
   'Nothing recorded yet.': 'לא נרשם דבר עדיין.',
+  'Screen refreshes': 'רענוני מסך', 'Refreshes': 'רענונים', 'Failed': 'נכשלו', 'Last one took': 'האחרון נמשך',
+  'since': 'מאז', 'last on': 'לאחרונה ב-',
+  'the panel stayed busy': 'המסך נשאר עסוק', 'the panel did not start': 'המסך לא התחיל',
+  'Start counting again': 'התחלת הספירה מחדש', 'Set the refresh counter back to zero?': 'לאפס את מונה הרענונים?',
   'Last wake': 'התעוררות אחרונה', 'Last problem': 'בעיה אחרונה',
   'When': 'מתי', 'Result': 'תוצאה', 'Detail': 'פירוט', 'Woken by': 'הופעל על ידי', 'Awake for': 'ער למשך',
   'Then slept for': 'ואז ישן למשך', 'Battery': 'סוללה', 'WiFi signal': 'אות WiFi',
@@ -2687,6 +2691,10 @@ function diagRows(title, d) {
     [t('Then slept for'), d.sleep_s ? Math.round(d.sleep_s / 60) + ' ' + t('min') : t('until reset')],
     [t('Battery'), d.battery_mv ? (d.battery_mv / 1000).toFixed(2) + ' V' : t('not measured')],
     [t('WiFi signal'), d.rssi ? d.rssi + ' dBm' : t('not connected')]);
+  return diagBox(title, rows);
+}
+
+function diagBox(title, rows) {
   const box = document.createElement('div');
   box.style.marginTop = '0.6rem';
   const h = document.createElement('b');
@@ -2706,6 +2714,38 @@ function diagRows(title, d) {
   return box;
 }
 
+// The refresh counter. The panel only says whether it finished, so a picture
+// that came out wrong counts as good.
+function refreshRows(c) {
+  const at = (s, o) => new Date(s * 1000).toLocaleString(LANG === 'he' ? 'he-IL' : undefined, o);
+  const rows = [[t('Refreshes'), c.count + (c.since ? ' ' + t('since') + ' ' + at(c.since, {dateStyle: 'medium'}) : '')],
+    [t('Failed'), c.failed + (c.failed ? ' (' + t(c.problem === 2 ? 'the panel did not start' : 'the panel stayed busy')
+      + (c.last_failed ? ', ' + t('last on') + ' ' + at(c.last_failed) : '') + ')' : '')]];
+  if (c.count) rows.push([t('Last one took'), (c.last_ms / 1000).toFixed(1) + ' ' + t('s')]);
+  const box = diagBox(t('Screen refreshes'), rows);
+  const b = document.createElement('button');
+  b.id = 'refreshreset';
+  b.type = 'button';
+  b.style.marginTop = '0.4rem';
+  b.textContent = t('Start counting again');
+  b.onclick = async () => {
+    if (!confirm(t('Set the refresh counter back to zero?'))) return;
+    b.disabled = true;
+    try {
+      const r = await fetch('/refreshes', { method: 'POST', headers: { 'X-Requested-With': 'WeatherEPD' } });
+      if (!r.ok) throw Error('HTTP ' + r.status);
+      portalActivity();
+      info.refreshes = {count: 0, failed: 0, since: Date.now() / 1000};
+      showDiagnostics(info);
+    } catch (e) {
+      b.disabled = false;
+      setStatus('err', t('Request failed:') + ' ' + e.message);
+    }
+  };
+  box.append(b);
+  return box;
+}
+
 function showDiagnostics(i) {
   const parts = [];
   if (i.last_wake) parts.push(diagRows(t('Last wake'), i.last_wake));
@@ -2713,6 +2753,7 @@ function showDiagnostics(i) {
       || i.last_problem.outcome !== i.last_wake.outcome)) {
     parts.push(diagRows(t('Last problem'), i.last_problem));
   }
+  if (i.refreshes) parts.push(refreshRows(i.refreshes));
   if (i.sensor) {
     const line = document.createElement('div');
     line.textContent = t('Indoor sensor:') + ' ' + (i.sensor === 'none' ? t('none found') : i.sensor);

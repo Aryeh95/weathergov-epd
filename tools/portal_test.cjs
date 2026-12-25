@@ -43,7 +43,7 @@ print(json.dumps(result))
       console.error(e.message, e.stack.slice(0, 200));
       errors.push(e.message);
     });
-    let exits = 0;
+    let exits = 0, resets = 0;
     // What the device last showed; nothing, at first.
     let weather = {};
     let asked;
@@ -81,6 +81,12 @@ print(json.dumps(result))
         assert.equal(req.headers()['x-requested-with'], 'WeatherEPD');
         assert.equal(req.postData(), null);
         exits++;
+        return route.fulfill({ json: { ok: true } });
+      }
+      if (p === '/refreshes') {
+        assert.equal(req.method(), 'POST');
+        assert.equal(req.headers()['x-requested-with'], 'WeatherEPD');
+        resets++;
         return route.fulfill({ json: { ok: true } });
       }
       if (req.method() === 'POST') {
@@ -459,6 +465,18 @@ print(json.dumps(result))
     assert.equal(exits, 1);
     assert.equal(posts.length, 0);
     assert(await page.isDisabled('#exit'));
+    // the refresh counter, and starting it again
+    await page.goto('http://weather.local/');
+    await page.click('#nav button[value=system]');
+    assert.match(await page.textContent('#diag'), /253 since .*1 \(the panel stayed busy, last on .*17\.8 s/);
+    page.once('dialog', d => d.dismiss());
+    await page.click('#refreshreset');
+    assert.equal(resets, 0);
+    page.once('dialog', d => d.accept());
+    await page.click('#refreshreset');
+    await page.waitForFunction(() => /Refreshes0 since/.test(document.querySelector('#diag').textContent));
+    assert.equal(resets, 1);
+    assert.equal(posts.length, 0);
     // Selecting an image must require an explicit check and confirmation.
     await page.goto('http://weather.local/');
     await page.click('#nav button[value=system]');

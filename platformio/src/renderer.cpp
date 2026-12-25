@@ -210,25 +210,25 @@ static bool dashboard800()
                        PIN_EPD_BUSY));
 #endif
 #ifdef DISP_3C_B
-  GxEPD2_3C<GxEPD2_750c_GDEY075Z08,
+  GxEPD2_3C<CountedPanel<GxEPD2_750c_GDEY075Z08>,
             GxEPD2_750c_GDEY075Z08::HEIGHT / 2> display(
-    GxEPD2_750c_GDEY075Z08(PIN_EPD_CS,
+    CountedPanel<GxEPD2_750c_GDEY075Z08>(PIN_EPD_CS,
                            PIN_EPD_DC,
                            PIN_EPD_RST,
                            PIN_EPD_BUSY));
 #endif
 #ifdef DISP_7C_F
-  GxEPD2_7C<GxEPD2_730c_GDEY073D46,
+  GxEPD2_7C<CountedPanel<GxEPD2_730c_GDEY073D46>,
             GxEPD2_730c_GDEY073D46::HEIGHT / 4> display(
-    GxEPD2_730c_GDEY073D46(PIN_EPD_CS,
+    CountedPanel<GxEPD2_730c_GDEY073D46>(PIN_EPD_CS,
                            PIN_EPD_DC,
                            PIN_EPD_RST,
                            PIN_EPD_BUSY));
 #endif
 #ifdef DISP_BW_V1
-  GxEPD2_BW<GxEPD2_750,
+  GxEPD2_BW<CountedPanel<GxEPD2_750>,
             GxEPD2_750::HEIGHT> display(
-    GxEPD2_750(PIN_EPD_CS,
+    CountedPanel<GxEPD2_750>(PIN_EPD_CS,
                PIN_EPD_DC,
                PIN_EPD_RST,
                PIN_EPD_BUSY));
@@ -543,9 +543,9 @@ static bool dashboard800()
     _canLightSleep = false;
   }
 
-  GxEPD2_7C<GxEPD2_730c_GDEP073E01_Patient,
+  GxEPD2_7C<CountedPanel<GxEPD2_730c_GDEP073E01_Patient>,
             GxEPD2_730c_GDEP073E01_Patient::HEIGHT / 4> display(
-    GxEPD2_730c_GDEP073E01_Patient(PIN_EPD_CS,
+    CountedPanel<GxEPD2_730c_GDEP073E01_Patient>(PIN_EPD_CS,
                                    PIN_EPD_DC,
                                    PIN_EPD_RST,
                                    PIN_EPD_BUSY));
@@ -1810,6 +1810,9 @@ void initDisplay()
  */
 void powerOffDisplay()
 {
+#if defined(ESP32)
+  refreshSave();
+#endif
   display.hibernate(); // turns powerOff() and sets controller to deep sleep for
                        // minimum power use
   if (PIN_EPD_PWR != PIN_UNUSED)

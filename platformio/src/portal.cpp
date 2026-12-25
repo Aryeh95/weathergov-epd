@@ -762,6 +762,13 @@ void runConfigPortal(bool forceAp, bool lowBattery)
     server.send(200, "application/json", "{\"ok\":true}");
     restartAt = millis() + 1500; // allow the reply to flush before leaving WiFi
   });
+  // Start the refresh counter (diag.h) again, after a new panel, say.
+  server.on("/refreshes", HTTP_POST, []() {
+    if (!checkPortalHeader()) return;
+    lastActivity = millis();
+    refreshReset();
+    server.send(200, "application/json", "{\"ok\":true}");
+  });
   server.on("/online", HTTP_POST, handleUpdateFinish, handleUpdateUpload);
   server.on("/update", HTTP_POST, handleUpdateFinish, handleUpdateUpload);
   server.onNotFound(handleNotFound);

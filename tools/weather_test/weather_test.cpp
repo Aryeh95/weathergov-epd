@@ -7,6 +7,7 @@
 #endif
 #include "wake_schedule.h"
 #include "outlook.h"
+#include "refresh_count.h"
 #define GREYS_75
 #include "current_icon.h"
 
@@ -60,9 +61,27 @@ static time_t at(int month, int day, int hour, int minute = 0, int sec = 0)
   return mktime(&t);
 }
 
+static void checkRefreshCount()
+{
+  assert(refreshProblem(17800, false) == REFRESH_OK);
+  assert(refreshProblem(60010, true) == REFRESH_STUCK);
+  assert(refreshProblem(10, false) == REFRESH_NOSTART);
+  assert(refreshProblem(0, true) == REFRESH_STUCK);
+  refresh_count_t c = {};
+  refreshRecord(c, 17800, REFRESH_OK, 0); // the clock not set yet
+  assert(c.version == REFRESH_COUNT_VERSION && c.count == 1 && c.since == 0);
+  refreshRecord(c, 17700, REFRESH_OK, 1000);
+  assert(c.count == 2 && c.failed == 0 && c.since == 1000 && c.lastMs == 17700);
+  refreshRecord(c, 60010, REFRESH_STUCK, 2000);
+  refreshRecord(c, 17800, REFRESH_OK, 3000); // a good one keeps the failure
+  assert(c.count == 4 && c.failed == 1 && c.problem == REFRESH_STUCK);
+  assert(c.since == 1000 && c.lastFailed == 2000 && c.lastMs == 17800);
+}
+
 int main()
 {
   checkCurrentIcons();
+  checkRefreshCount();
 #ifdef _WIN32
   _putenv_s("TZ", "EST5EDT");
   _tzset();

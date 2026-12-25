@@ -33,6 +33,39 @@ inline bool ALERT_FAILURE = false;
 void prepareDashboardAlerts(std::vector<owm_alerts_t> &alerts);
 #endif
 
+/* A GxEPD2 panel driver that reports each refresh to the counter (diag.h).
+ * The driver itself only prints "Busy Timeout!" when BUSY never lets go.
+ */
+#if defined(ESP32)
+#include "diag.h"
+template <class Panel> class CountedPanel : public Panel
+{
+public:
+  using Panel::Panel;
+  void refresh(bool partial_update_mode = false) override
+  {
+    const uint32_t start = millis();
+    Panel::refresh(partial_update_mode);
+    note(start);
+  }
+  void refresh(int16_t x, int16_t y, int16_t w, int16_t h) override
+  {
+    const uint32_t start = millis();
+    Panel::refresh(x, y, w, h);
+    note(start);
+  }
+
+private:
+  void note(uint32_t start)
+  {
+    refreshNote(millis() - start,
+                digitalRead(this->_busy) == this->_busy_level);
+  }
+};
+#else
+template <class Panel> using CountedPanel = Panel; // the PC previews
+#endif
+
 #ifdef DISP_BW_V2
   #define DISP_WIDTH  800
   #define DISP_HEIGHT 480
@@ -46,7 +79,7 @@ void prepareDashboardAlerts(std::vector<owm_alerts_t> &alerts);
   // The same 800x480 page on another black-and-white panel: Seeed's 4.26in
   // (XIAO EE05) is Good Display's GDEQ0426T82 glass, an SSD1677.
   #if defined(PANEL_GDEQ0426T82)
-    #define GxEPD2_BW_V2_PANEL GxEPD2_426_GDEQ0426T82
+    #define GxEPD2_BW_V2_PANEL CountedPanel<GxEPD2_426_GDEQ0426T82>
   #elif defined(GREYS_75) && defined(ESP32)
     class GxEPD2_750_GDEY075T7_Patient : public GxEPD2_750_GDEY075T7
     {
@@ -59,9 +92,9 @@ void prepareDashboardAlerts(std::vector<owm_alerts_t> &alerts);
       bool _canLightSleep = false;
       static void busySleepCb(const void *param);
     };
-    #define GxEPD2_BW_V2_PANEL GxEPD2_750_GDEY075T7_Patient
+    #define GxEPD2_BW_V2_PANEL CountedPanel<GxEPD2_750_GDEY075T7_Patient>
   #else
-    #define GxEPD2_BW_V2_PANEL GxEPD2_750_GDEY075T7
+    #define GxEPD2_BW_V2_PANEL CountedPanel<GxEPD2_750_GDEY075T7>
   #endif
 #if defined(GREYS_75)
   // Tones between the four greys, drawn as two levels dot by dot: stand-in
@@ -114,21 +147,21 @@ void prepareDashboardAlerts(std::vector<owm_alerts_t> &alerts);
   #define DISP_WIDTH  800
   #define DISP_HEIGHT 480
   #include <GxEPD2_3C.h>
-  extern GxEPD2_3C<GxEPD2_750c_GDEY075Z08,
+  extern GxEPD2_3C<CountedPanel<GxEPD2_750c_GDEY075Z08>,
                    GxEPD2_750c_GDEY075Z08::HEIGHT / 2> display;
 #endif
 #ifdef DISP_7C_F
   #define DISP_WIDTH  800
   #define DISP_HEIGHT 480
   #include <GxEPD2_7C.h>
-  extern GxEPD2_7C<GxEPD2_730c_GDEY073D46, 
+  extern GxEPD2_7C<CountedPanel<GxEPD2_730c_GDEY073D46>, 
                    GxEPD2_730c_GDEY073D46::HEIGHT / 4> display;
 #endif
 #ifdef DISP_BW_V1
   #define DISP_WIDTH  640
   #define DISP_HEIGHT 384
   #include <GxEPD2_BW.h>
-  extern GxEPD2_BW<GxEPD2_750,
+  extern GxEPD2_BW<CountedPanel<GxEPD2_750>,
                    GxEPD2_750::HEIGHT> display;
 #endif
 #ifdef DISP_7C_E6
@@ -168,7 +201,7 @@ void prepareDashboardAlerts(std::vector<owm_alerts_t> &alerts);
     static void busySleepCb(const void *param);
     bool prepareFastRefresh();
   };
-  extern GxEPD2_7C<GxEPD2_730c_GDEP073E01_Patient,
+  extern GxEPD2_7C<CountedPanel<GxEPD2_730c_GDEP073E01_Patient>,
             GxEPD2_730c_GDEP073E01_Patient::HEIGHT / 4> display;
 #endif
 

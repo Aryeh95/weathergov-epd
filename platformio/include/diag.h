@@ -20,6 +20,7 @@
 
 #include <Arduino.h>
 #include <ArduinoJson.h>
+#include "refresh_count.h"
 
 /* What the last wake did and how long each part of it took, kept in NVS so
  * that the portal can answer "why did the screen not update?" from a phone.
@@ -70,7 +71,16 @@ void diagOutcome(uint8_t outcome, int code, const String &note);
 // Store the record. Called on the way into deep sleep.
 void diagSave(unsigned long startTime, uint32_t sleepSeconds);
 
-// Add both stored records to a JSON reply, as "last_wake" and "last_problem".
+/* The refresh counter. The panel drivers call refreshNote() for each refresh
+ * and powerOffDisplay() stores the page with refreshSave(): one page counts
+ * once, even where a driver wipes the panel before it draws.
+ */
+void refreshNote(uint32_t ms, bool timedOut);
+void refreshSave();
+void refreshReset(); // start again from zero, as of now
+
+// Add both stored records to a JSON reply, as "last_wake" and "last_problem",
+// and the refresh counter, as "refreshes".
 void diagToJson(JsonDocument &doc);
 
 #endif

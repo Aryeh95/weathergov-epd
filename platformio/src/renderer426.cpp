@@ -188,10 +188,10 @@ private:
                        sizeof(holdPins) / sizeof(holdPins[0]));
   }
 };
-static GxEPD2_7C<PanelE6, PanelE6::HEIGHT / 4> e6(
-  PanelE6(PIN_EPD_CS, PIN_EPD_DC, PIN_EPD_RST, PIN_EPD_BUSY));
+static GxEPD2_7C<CountedPanel<PanelE6>, PanelE6::HEIGHT / 4> e6(
+  CountedPanel<PanelE6>(PIN_EPD_CS, PIN_EPD_DC, PIN_EPD_RST, PIN_EPD_BUSY));
 #else
-typedef GxEPD2_426_GDEQ0426T82 Panel426;
+typedef CountedPanel<GxEPD2_426_GDEQ0426T82> Panel426;
 // The greys in four bands of 120 rows: with a buffer for the whole page
 // (96000 bytes) the library's fillScreen() never ends, as it counts with a
 // uint16_t.
@@ -992,6 +992,9 @@ void initDisplay()
 
 void powerOffDisplay()
 {
+#if defined(ESP32)
+  refreshSave();
+#endif
 #if defined(DISP_426_ON_E6)
   e6.hibernate();
 #else

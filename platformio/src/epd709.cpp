@@ -18,6 +18,7 @@
 
 #ifndef EPD709_HOST
 #include <SPI.h>
+#include "diag.h"
 #include "display_utils.h"
 // 8 MHz: the clock bb_epaper (the OpenDisplay firmware's driver) uses for
 // this controller pair, and the fastest any driver has been seen to run it.
@@ -481,12 +482,13 @@ void Epd709::refresh()
   _lastWasStockNormal = (!_useLut && _pll == CLOCK_NORMAL);
   command(true, true, 0x30, &_pll, 1);   // the clock: how fast the waveform plays
   command(true, true, 0x04, nullptr, 0); // power on
-  waitReady(EPD709_BUSY_TIMEOUT_MS);
+  bool done = waitReady(EPD709_BUSY_TIMEOUT_MS);
   delay(50);
   const uint32_t start = millis();
   command(true, true, 0x12, &drf, 1);    // refresh
-  waitReady(EPD709_BUSY_TIMEOUT_MS, true);
+  done = waitReady(EPD709_BUSY_TIMEOUT_MS, true) && done;
   _lastRefreshMs = millis() - start;
+  refreshNote(_lastRefreshMs, !done);
   Serial.println("[epd709] refresh took "
                  + String(_lastRefreshMs / 1000.0, 1) + " s");
   delay(30);
@@ -502,6 +504,10 @@ bool Epd709::nextPage()
   {
     sendFrame();
     refresh();
+  }
+  else
+  { // it was still busy after the reset, so nothing was sent to it
+    refreshNote(0, digitalRead(_busy) == LOW);
   }
   return false;
 }

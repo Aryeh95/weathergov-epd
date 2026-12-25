@@ -50,6 +50,75 @@ void diagSave(unsigned long startTime, uint32_t sleepSeconds)
   store.end();
 }
 
+// Unix UTC, or 0 while the clock is not set
+static int64_t clockNow()
+{
+  const time_t now = time(nullptr);
+  return (now > 1600000000L) ? static_cast<int64_t>(now) : 0;
+}
+
+static bool s_refreshed = false; // since the last refreshSave()
+static uint32_t s_refreshMs = 0;
+static uint8_t s_refreshProblem = REFRESH_OK;
+
+void refreshNote(uint32_t ms, bool timedOut)
+{
+  const uint8_t problem = refreshProblem(ms, timedOut);
+  s_refreshed = true;
+  s_refreshMs = ms;
+  if (problem != REFRESH_OK)
+  {
+    s_refreshProblem = problem;
+    Serial.println(problem == REFRESH_STUCK
+                   ? "[refresh] the panel stayed busy"
+                   : "[refresh] the panel did not start");
+  }
+}
+
+static refresh_count_t refreshLoad(Preferences &store)
+{
+  refresh_count_t c = {};
+  if (!store.isKey("refreshes")
+      || store.getBytesLength("refreshes") != sizeof(c)
+      || store.getBytes("refreshes", &c, sizeof(c)) != sizeof(c)
+      || c.version != REFRESH_COUNT_VERSION)
+  {
+    c = {};
+  }
+  return c;
+}
+
+void refreshSave()
+{
+  if (!s_refreshed)
+  {
+    return;
+  }
+  Preferences store;
+  store.begin(NVS_NAMESPACE, false);
+  refresh_count_t c = refreshLoad(store);
+  refreshRecord(c, s_refreshMs, s_refreshProblem, clockNow());
+  store.putBytes("refreshes", &c, sizeof(c));
+  store.end();
+  Serial.printf("[refresh] %u, %u failed, last %u ms\n",
+                static_cast<unsigned>(c.count),
+                static_cast<unsigned>(c.failed),
+                static_cast<unsigned>(c.lastMs));
+  s_refreshed = false;
+  s_refreshProblem = REFRESH_OK;
+}
+
+void refreshReset()
+{
+  refresh_count_t c = {};
+  c.version = REFRESH_COUNT_VERSION;
+  c.since = clockNow();
+  Preferences store;
+  store.begin(NVS_NAMESPACE, false);
+  store.putBytes("refreshes", &c, sizeof(c));
+  store.end();
+}
+
 static const char *outcomeText(uint8_t outcome)
 {
   switch (outcome)
@@ -103,6 +172,17 @@ void diagToJson(JsonDocument &doc)
     {
       recordToJson(doc[key[1]].to<JsonObject>(), d);
     }
+  }
+  const refresh_count_t c = refreshLoad(store);
+  if (c.version != 0)
+  {
+    JsonObject o = doc["refreshes"].to<JsonObject>();
+    o["count"]       = c.count;
+    o["failed"]      = c.failed;
+    o["problem"]     = c.problem;
+    o["last_ms"]     = c.lastMs;
+    o["since"]       = c.since;
+    o["last_failed"] = c.lastFailed;
   }
   store.end();
 }
