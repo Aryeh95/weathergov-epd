@@ -482,7 +482,7 @@ static int textWidth(const String &s, const Font709 &f)
 
 // Returns the x the next character would start at.
 static int drawText(int x, int y, const char *s, const Font709 &f,
-                    uint16_t ink = K, Anchor a = LA, bool grey = false)
+                    uint16_t ink = K, Anchor a = LA, int grey = 0)
 {
   const int w = textWidth(s, f);
   switch (a)
@@ -499,10 +499,11 @@ static int drawText(int x, int y, const char *s, const Font709 &f,
   case LD: case MD: case RD: base = y - f.descent;                  break;
   default: break;
   }
-  // grey: half the dots on paper; in dark mode three in four, as white
+  // grey: half the dots on paper (2: three in four); in dark mode always
+  // three in four, as white
   // dots alone on the black develop weakly and the checker's words all but
   // vanished on the panel (2026-10-28)
-  display.setStipple(grey ? (DARK_MODE ? 2 : 1) : 0);
+  display.setStipple(grey ? (DARK_MODE ? 2 : grey) : 0);
   while (*s)
   {
     int code;
@@ -530,7 +531,7 @@ static int drawText(int x, int y, const char *s, const Font709 &f,
   return x;
 }
 static int drawText(int x, int y, const String &s, const Font709 &f,
-                    uint16_t ink = K, Anchor a = LA, bool grey = false)
+                    uint16_t ink = K, Anchor a = LA, int grey = 0)
 {
   return drawText(x, y, s.c_str(), f, ink, a, grey);
 }
@@ -1816,6 +1817,9 @@ static void drawSky(const owm_current_t &current)
   }
 } // end drawSky
 
+// the temperature now, for the dot on today's bar (drawForecast)
+static float s_nowTemp = NAN;
+
 void drawCurrentConditions(const owm_current_t &current,
                            const owm_daily_t &today,
                            const owm_resp_air_pollution_t &air,
@@ -1823,6 +1827,7 @@ void drawCurrentConditions(const owm_current_t &current,
                            float inTemp, float inHumidity)
 {
   (void)today;
+  s_nowTemp = current.temp;
   sunUp = current.sunrise;
   sunDown = current.sunset;
   const bool day = daylightAt(nowUtc(), current.weather.icon.endsWith("d"));
@@ -2290,13 +2295,13 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
            F_BITTER_34, K, LA);
   if (PORTRAIT_709)
   { // over the ends of the bars, like the numbers below
-    drawText(544, 926, "Low", F_SANS_24, dewInk(), RM);
-    drawText(928, 926, "High", F_SANS_24, tempInk(), LM);
+    drawText(544, 926, "Low", F_SANS_24, K, RM, 2);
+    drawText(928, 926, "High", F_SANS_24, K, LM);
   }
   else
   {
-    drawText(1232,386,"Low",F_SANS_24,dewInk(),MM);
-    drawText(1440,386,"High",F_SANS_24,tempInk(),MM);
+    drawText(1232,386,"Low",F_SANS_24,K,MM,2);
+    drawText(1440,386,"High",F_SANS_24,K,MM);
     drawText(1564,386,"Rain",F_SANS_24,K,RM);
   }
   const int days = std::min(std::max(FORECAST_DAYS, 5), OWM_NUM_DAILY);
@@ -2333,7 +2338,7 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     const int cy = ry + (PORTRAIT_709 ? 30 : 50);
     if (i == 0)
     {
-      fillTone(xL, ry + 2, xR, ry + rowH - (PORTRAIT_709 ? 3 : 5), 8, {K, 0.06f, W, 1.0f});
+      fillTone(xL, ry + 2, xR, ry + rowH - (PORTRAIT_709 ? 3 : 5), 8, {K, 0.045f, W, 1.0f});
     }
     else
     {
@@ -2373,10 +2378,12 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
       drawIcon(conditionIcon(id, true, 78), 78, 1110, ry + 11);
     }
 
-    // Aligned min/max temperature columns bracketing the full-week range track
+    // Aligned min/max temperature columns bracketing the full-week range track,
+    // in greys: the bar has the colour, and a red 19 beside a blue bar argued
+    // with it
     const int tempGap = PORTRAIT_709 ? 12 : 10;
-    drawText(trackX0 - tempGap, cy, tempText(daily[i].temp.min), F_BITTER_28, dewInk(), RM);
-    drawText(trackX1 + tempGap, cy, tempText(daily[i].temp.max), F_BITTER_28, tempInk(), LM);
+    drawText(trackX0 - tempGap, cy, tempText(daily[i].temp.min), F_BITTER_28, K, RM, 2);
+    drawText(trackX1 + tempGap, cy, tempText(daily[i].temp.max), F_BITTER_28, K, LM);
 
     const float dLo = toUnitsF(daily[i].temp.min);
     const float dHi = toUnitsF(daily[i].temp.max);
@@ -2393,8 +2400,8 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     px0 = std::max(trackX0, std::min(trackX1 - 20, px0));
     px1 = std::max(px0 + 20, std::min(trackX1, px1));
 
-    fillTone(trackX0, cy - 5, trackX1, cy + 5, 5, {K, 0.10f, W, 1.0f});
-    const int py0 = cy - 7, py1 = cy + 7, pr = 7;
+    fillTone(trackX0, cy - 5, trackX1, cy + 5, 5, {K, 0.14f, W, 1.0f});
+    const int py0 = cy - 8, py1 = cy + 8, pr = 8;
     for (int x = px0; x <= px1; ++x)
     {
       const float u = std::max(0.0f, std::min(1.0f,
@@ -2415,6 +2422,23 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
 #if defined(EPD709_HOST)
     g_hostTone = 0;
 #endif
+    if (i == 0 && std::isfinite(s_nowTemp))
+    { // the temperature now, kept on the bar when it is past the day's ends
+      const float at = (toUnitsF(s_nowTemp) - weekLo) / (weekHi - weekLo);
+      const int cx = std::max(px0 + pr, std::min(px1 - pr,
+                       trackX0 + static_cast<int>(lroundf((trackX1 - trackX0) * at))));
+      for (int y = -7; y <= 7; ++y)
+      {
+        for (int x = -7; x <= 7; ++x)
+        {
+          const int r2 = x * x + y * y;
+          if (r2 <= 55)
+          {
+            px(cx + x, cy + y, r2 <= 29 ? W_ABS : K_ABS);
+          }
+        }
+      }
+    }
 
 #if DISPLAY_DAILY_PRECIP
     if (daily[i].pop >= 0.295f)
