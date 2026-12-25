@@ -2244,7 +2244,7 @@ static float unitsToCelsius(float v)
 /* The colour of a temperature on the week's bars: the same one in January
  * and in July, so a cold week looks cold. Navy at -18 C (0 F) and below,
  * blue at freezing, light blue at 7 C (45 F), sage green at 11 C (52 F),
- * light green at 14 C (57 F), yellow at 20 C (68 F), red at 32 C (90 F),
+ * light green at 14 C (57 F), yellow at 21 C (70 F), red at 32 C (90 F),
  * dark red at 41 C (106 F) and above, blending between. From light blue to
  * light green a second, offset screen changes the ink on top and then the
  * one under it: straight from one to the other, the blue and the yellow
@@ -2273,15 +2273,15 @@ static Tone temperatureTone(float c, int x, int y)
   if (c <= 14.0f)
   {
     const float to = (c - 11.0f) / 3.0f;
-    return {G, 0.78f - 0.28f * to, screen(x + 29, y + 37, to) ? Y : W_ABS, 1.0f};
+    return {G, 0.78f - 0.13f * to, screen(x + 29, y + 37, to) ? Y : W_ABS, 1.0f};
   }
-  if (c <= 20.0f)
+  if (c <= 21.0f)
   {
-    return {G, 0.5f * (20.0f - c) / 6.0f, Y, 1.0f};
+    return {G, 0.65f * (21.0f - c) / 7.0f, Y, 1.0f};
   }
   if (c <= 32.0f)
   {
-    return {R, (c - 20.0f) / 12.0f, Y, 1.0f};
+    return {R, (c - 21.0f) / 11.0f, Y, 1.0f};
   }
   return {K_ABS, darkest * std::min(1.0f, (c - 32.0f) / 9.0f), R, 1.0f};
 }
