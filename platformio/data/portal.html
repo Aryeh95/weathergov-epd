@@ -117,6 +117,7 @@ main {
   padding: 3px 9px;
   border-radius: 6px;
 }
+.masked { -webkit-text-security: disc; }
 #updateready {
   margin-inline-start: auto;
   padding: 7px 14px;
@@ -982,9 +983,11 @@ option[value="pollen"]:disabled, select.missing-key { color: var(--muted); }
     <div id="scanlist" style="display:none"></div>
     <label>Password</label>
     <div style="display:flex;gap:0.4rem">
-      <input id="w_pass" type="password" autocomplete="off" style="flex:1">
+      <!-- not type="password": browsers offer to save that as a login -->
+      <input id="w_pass" class="masked" type="text" autocomplete="off" autocapitalize="none"
+             autocorrect="off" spellcheck="false" style="flex:1">
       <button type="button" id="passbtn" style="white-space:nowrap"
-              onclick="var p=el('w_pass'),s=p.type==='password';p.type=s?'text':'password';this.textContent=s?'\u{1F648} '+t('Hide'):'\u{1F441} '+t('Show')">&#x1F441; Show</button>
+              onclick="var s=!el('w_pass').classList.toggle('masked');this.textContent=s?'\u{1F648} '+t('Hide'):'\u{1F441} '+t('Show')">&#x1F441; Show</button>
     </div>
     <div class="hint">2.4&nbsp;GHz networks only &mdash; the ESP32 cannot see 5&nbsp;GHz.</div>
     <div id="staticnote" class="hint" style="display:none;opacity:1">The static IP belonged to another network and was cleared: this network will use DHCP.</div>

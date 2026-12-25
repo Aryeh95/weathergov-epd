@@ -618,6 +618,16 @@ print(json.dumps(result))
     await page.goto('http://weather.local/');
     await page.waitForSelector('#w_ssid:visible');
     assert(await page.isHidden('#exit'));
+    // hidden like a password, but not one the browser offers to save
+    assert.equal(await page.locator('input[type=password]').count(), 0);
+    const masked = () => page.evaluate(() => getComputedStyle(el('w_pass')).webkitTextSecurity);
+    assert.equal(await masked(), 'disc');
+    const show = page.locator('#w_pass + button');
+    await show.click();
+    assert.equal(await masked(), 'none');
+    assert.match(await show.textContent(), /Hide/);
+    await show.click();
+    assert.equal(await masked(), 'disc');
     await page.click('#scanbtn');
     await page.locator('#scanlist button').first().click();
     assert.equal(await page.inputValue('#w_ssid'), fixtures.scan.networks[0].ssid);
