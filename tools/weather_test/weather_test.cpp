@@ -1,3 +1,5 @@
+#include <initializer_list>
+#include <vector>
 #include <cassert>
 #include <cstdlib>
 #ifdef _WIN32
@@ -78,7 +80,9 @@ int main()
               {10800, .7f, 287, 3, {600}}, {14400, .2f, 285, 1, {800}},
               {18000, .9f, 280, 1, {501}}};
   auto o = summarizeHours(h, 5);
-  assert(o.first == 1 && o.end == 3 && o.peak == 4 && o.mixed);
+  assert(o.first == 1 && o.end == 3 && o.peak == 4);
+  assert(o.kind == Wet::Rain && o.part == Wet::Snow);
+  assert(o.partFirst == 2 && o.partStop == 3 && o.stop == 3);
   assert(o.windowPeak == 2 && summarizeHours(h, 2, 5).windowPeak == 2);
   assert(o.gust == 1 && o.change == 2);
   assert(summarizeHours(h, 1).first == -1);
@@ -87,10 +91,34 @@ int main()
   assert(summarizeHours(h, 1, 5).first == -1);
   h[2].pop = NAN;
   o = summarizeHours(h, 5);
-  assert(!o.complete && o.end == -1 && !o.snow);
+  assert(!o.complete && o.end == -1 && o.part == Wet::Rain);
   h[2].pop = 0;
   h[2].dt += 3600;
   assert(summarizeHours(h, 5).end == -1);
+
+  // what each part of a wet spell is called, and when it is
+  const auto spell = [](std::initializer_list<int> ids, bool closes = true) {
+    std::vector<Hour> v{{3600, 0, 280, 1, {800}}};
+    for (int id : ids) v.push_back({v.back().dt + 3600, .9f, 280, 1, {id}});
+    if (closes) v.push_back({v.back().dt + 3600, 0, 280, 1, {800}});
+    return summarizeHours(v.data(), static_cast<int>(v.size())); };
+  const auto is = [](const Outlook &w, Wet kind, Wet part, int from, int stop) {
+    return w.kind == kind && w.part == part && w.partFirst == from && w.partStop == stop; };
+  assert(is(spell({500, 500, 500}), Wet::Rain, Wet::Rain, 1, 4));
+  assert(is(spell({600, 601}), Wet::Snow, Wet::Snow, 1, 3));
+  assert(is(spell({800, 600, 803}), Wet::Snow, Wet::Snow, 1, 4));
+  assert(is(spell({803, 803}), Wet::Other, Wet::Other, 1, 3));
+  assert(is(spell({500, 500, 500, 600}), Wet::Rain, Wet::Snow, 4, 5));
+  assert(is(spell({600, 500, 500}), Wet::Rain, Wet::Snow, 1, 2));
+  assert(is(spell({500, 616, 600}), Wet::Rain, Wet::Mix, 2, 4));
+  assert(is(spell({500, 600, 500, 600}), Wet::Rain, Wet::Mix, 2, 5));
+  assert(is(spell({600, 500, 600}), Wet::Mix, Wet::Mix, 1, 4));
+  assert(is(spell({500, 201, 500, 500}), Wet::Rain, Wet::Storm, 2, 3));
+  assert(is(spell({201, 202}), Wet::Storm, Wet::Storm, 1, 3));
+  assert(is(spell({500, 201, 500, 600}), Wet::Rain, Wet::Storm, 2, 3));
+  assert(is(spell({201, 600, 600}), Wet::Snow, Wet::Storm, 1, 2));
+  assert(is(spell({500, 600}, false), Wet::Rain, Wet::Snow, 2, 3));
+  assert(spell({500, 600}, false).end == -1 && spell({500, 600}, false).stop == 3);
 
   assert(nextWeatherWake(at(1, 5, 5, 0, 20), 2, 5, 0) == 100);
   assert(nextWeatherWake(at(1, 5, 5, 1, 50), 2, 5, 0) == 130);

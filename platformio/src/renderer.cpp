@@ -4303,32 +4303,64 @@ static String outlookTime(time_t t, bool weekday)
   return result;
 }
 
-static String outlookText(const owm_hourly_t *h)
+static String wetName(Wet kind, bool begins)
+{
+  if (LC_RTL)
+    return kind == Wet::Storm ? "סופות רעמים" : kind == Wet::Mix ? "גשם ושלג" :
+           kind == Wet::Snow ? "שלג" : kind == Wet::Rain ? "גשם" : "משקעים";
+  String name = kind == Wet::Storm ? "Storms" : kind == Wet::Mix ? "Wintry mix" :
+                kind == Wet::Snow ? "Snow" : kind == Wet::Rain ? "Rain" : "Precipitation";
+  if (!begins) name.setCharAt(0, static_cast<char>(tolower(name[0])));
+  return name;
+}
+
+/* "Thu 6pm to Fri 4am": the weekday where it is not `day` (-1: always), and
+ * on the end where it is not the start's. No `to` (0): "from Thu 6pm".
+ */
+static String outlookSpan(time_t from, time_t to, int day)
+{
+  tm a = {}, b = {};
+  localtime_r(&from, &a);
+  const String start = outlookTime(from, a.tm_wday != day);
+  if (!to) return String(LC_RTL ? "" : "from ") + start;
+  localtime_r(&to, &b);
+  return start + (LC_RTL ? " עד " : " to ") + outlookTime(to, a.tm_yday != b.tm_yday);
+}
+
+/* The line under the graph; `peak` is the end of it that can be left out. */
+static String outlookText(const owm_hourly_t *h, String &peak)
 {
   const Outlook o = summarizeHours(h, HOURLY_GRAPH_MAX, OWM_NUM_HOURLY);
   if (o.first >= 0)
   {
-    String what;
-    if (LC_RTL)
-      what = o.storm ? "סופות רעמים" : o.mixed ? "גשם ושלג" : o.snow ? "שלג" :
-             o.rain ? "גשם" : "משקעים";
-    else
-      what = o.storm ? "Storms" : o.mixed ? "Wintry mix" : o.snow ? "Snow" :
-             o.rain ? "Rain" : "Precipitation";
-    const time_t at = h[o.first].dt;
-    String when = outlookTime(at, true);
-    if (o.end >= 0)
-    {
-      const time_t end = h[o.end].dt;
-      tm startDay = {}, endDay = {};
-      localtime_r(&at, &startDay);
-      localtime_r(&end, &endDay);
-      when += String(LC_RTL ? " עד " : " to ") +
-              outlookTime(end, startDay.tm_yday != endDay.tm_yday);
-    }
+    const time_t at = h[o.first].dt, end = o.end >= 0 ? h[o.end].dt : 0;
+    const time_t partAt = h[o.partFirst].dt;
+    // the hour after the part's last, which need not be in the data
+    const time_t partEnd = h[o.partStop - 1].dt + 3600;
+    tm first = {}, partLast = {}, last = {};
+    localtime_r(&at, &first);
+    localtime_r(&partEnd, &partLast);
+    localtime_r(&end, &last);
     const int pct = static_cast<int>(std::lround(h[o.windowPeak].pop * 100));
-    return what + (LC_RTL ? " " : (o.end >= 0 ? " " : " from ")) + when
-           + (LC_RTL ? "  /  שיא " : "  /  peak ") + String(pct) + "%";
+    peak = String(LC_RTL ? "  /  שיא " : "  /  peak ") + String(pct) + "%";
+    const String kind = wetName(o.kind, true) + " ";
+    if (o.part == o.kind)
+      return kind + outlookSpan(at, end, -1);
+    if (o.partFirst == o.first)
+    { // "Storms Wed 5pm to 7pm, then rain to Thu 1pm"
+      String text = wetName(o.part, true) + " " + outlookSpan(at, partEnd, -1) +
+                    (LC_RTL ? ", ואז " : ", then ") + wetName(o.kind, false);
+      if (end)
+        text += String(LC_RTL ? " עד " : " to ") +
+                outlookTime(end, last.tm_yday != partLast.tm_yday);
+      return text;
+    }
+    const String part = String(", ") + wetName(o.part, false) + " ";
+    if (o.partStop == o.stop) // "Rain Thu 6pm, snow Fri 3am to 4am"
+      return kind + outlookTime(at, true) + part + outlookSpan(partAt, end, first.tm_wday);
+    // "Rain Wed 5pm to Thu 1pm, storms Wed 10pm to 11pm"
+    return kind + outlookSpan(at, end, -1) + part +
+           outlookSpan(partAt, partEnd, end && last.tm_yday != first.tm_yday ? -1 : first.tm_wday);
   }
   if (o.gust >= 0)
     return String(LC_RTL ? "משבים חזקים " : "Strong gusts ") + outlookTime(h[o.gust].dt, true);
@@ -4368,9 +4400,17 @@ static void dashboardOutlook(const owm_hourly_t *h)
   drawString(688, 209, LC_RTL ? "משקעים" : "Precip", LEFT);
 #endif
   display.setFont(&FONT_8pt8b);
-  const String summary = outlookText(h);
+  String peak;
+  String summary = outlookText(h, peak);
   if (summary.isEmpty()) return;
-  if (getStringWidth(summary) > 455) display.setFont(&FONT_7pt8b);
+  // the full line, in the smaller face if need be; then without its peak
+  if (getStringWidth(summary + peak) > 455) display.setFont(&FONT_7pt8b);
+  if (getStringWidth(summary + peak) <= 455) summary += peak;
+  else
+  {
+    display.setFont(&FONT_8pt8b);
+    if (getStringWidth(summary) > 455) display.setFont(&FONT_7pt8b);
+  }
 #if defined(GREYS_75)
   if (greys()) display.fillRoundRect(325, 460, 465, 20, 4, G75_LGW4);
 #endif

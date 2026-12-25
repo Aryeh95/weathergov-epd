@@ -2464,18 +2464,47 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
     const time_t t = hourly[o.first].dt;
     tm local;
     localtime_r(&t, &local);
-    msg = o.storm ? "Storms " : o.mixed ? "Wintry mix " : o.snow ? "Snow "
-        : o.rain ? "Rain " : "Precip. ";
-    msg += String(LC_ABDAY[local.tm_wday]) + " " + clockShort(t);
-    if (o.end >= 0)
+    const auto name = [](Wet k) {
+      return String(k == Wet::Storm ? "storms" : k == Wet::Mix ? "wintry mix" :
+                    k == Wet::Snow ? "snow" : k == Wet::Rain ? "rain" : "precip."); };
+    const auto time = [&local](time_t at, int day) {
+      tm l = {};
+      localtime_r(&at, &l);
+      return (l.tm_wday != day ? String(LC_ABDAY[l.tm_wday]) + " " : String()) + clockShort(at); };
+    const time_t partAt = hourly[o.partFirst].dt;
+    const time_t partEnd = hourly[o.partStop - 1].dt + 3600;
+    tm partDay = {};
+    localtime_r(&partAt, &partDay);
+    const String kind = name(o.kind), part = name(o.part), at = time(t, -1);
+    const String partFrom = time(partAt, local.tm_wday);
+    const String partSpan = partFrom + "-" + time(partEnd, partDay.tm_wday);
+    // the fullest wording there is room for
+    std::vector<String> say;
+    if (o.part == o.kind)
     {
-      const time_t end = hourly[o.end].dt;
-      tm last = {};
-      localtime_r(&end, &last);
-      String range = msg + "-";
-      if (last.tm_yday != local.tm_yday) range += String(LC_ABDAY[last.tm_wday]) + " ";
-      range += clockShort(end);
-      if (textWidth(range, F_SANSB_25) <= 310) msg = range;
+      if (o.end >= 0)
+        say.push_back(kind + " " + at + "-" + time(hourly[o.end].dt, local.tm_wday));
+      say.push_back(kind + " " + at);
+    }
+    else if (o.partFirst == o.first)
+    {
+      say.push_back(part + " " + at + "-" + time(partEnd, local.tm_wday) + ", then " + kind);
+      say.push_back(part + " to " + time(partEnd, local.tm_wday) + ", then " + kind);
+      say.push_back(part + ", then " + kind);
+    }
+    else
+    {
+      const bool lasts = o.partStop == o.stop; // until the window closes
+      const String when = lasts ? partFrom : partSpan;
+      say.push_back(kind + " " + at + ", " + part + " " + when);
+      say.push_back(kind + (lasts ? ", then " : ", ") + part + " " + when);
+      say.push_back(kind + ", " + part + " " + partFrom);
+    }
+    for (String &s : say)
+    {
+      s.setCharAt(0, static_cast<char>(toupper(s[0])));
+      msg = s;
+      if (textWidth(msg, F_SANSB_25) <= 310) break;
     }
   }
   else if (o.gust >= 0)
