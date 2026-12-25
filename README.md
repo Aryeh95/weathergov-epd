@@ -149,7 +149,7 @@ Good Display's GDEB0709E01 has four times the dots of the 7.3" panels (1600×120
 
 - **Top sky band:** adapts across 14 day and night weather moods behind the hero conditions, the sun's path through the day with sunrise and sunset (or tomorrow's arc and countdown at night), the moon at its true phase from NASA's LRO lunar map, city/date, and inlaid weather alerts (up to three cards, with overflow summarised when space runs out).
 - **Bottom-left:** the next 24 to 48 hours as an 8-column editorial matrix — native `54 px` weather icons, a dynamically scaled temperature graph with a neutral silver ribbon between temperature and dew point or feels-like (`graph_curve`), cloud-cover ceiling bars, rain probability capsules and precipitation amounts, and wind direction, speed, and gusts (red at `30 mph+`) — above a 4×2 readings grid chosen in the portal (`panel_slots`).
-- **Bottom-right:** the 7-day breakdown with native `78 px` icons, aligned lows and highs, continuous four-ink thermal range bars, precipitation chance/totals, and a right-aligned status footer.
+- **Bottom-right:** the 7-day breakdown with native `78 px` icons, aligned lows and highs, range bars coloured by temperature (navy at 0 °F, blue at freezing, green in the 50s, yellow at 70 °F, red at 90 °F, so a cold week looks cold) with a dot at the temperature now, precipitation chance/totals, and a right-aligned status footer.
 
 The layout keeps colour to flat areas, and its colours were measured from test cards scanned on a flatbed: the panel's black is a true black, its blue a royal blue and its white a cool white that reflects about half as much light as paper. A refresh takes about 30 seconds for a mostly white page and up to 50 for one with a lot of colour. English only so far.
 
