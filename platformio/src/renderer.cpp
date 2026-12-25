@@ -3936,10 +3936,11 @@ static void dashboardAlerts(std::vector<owm_alerts_t> &alerts)
       localtime_r(&end, &last);
       char buf[40] = {};
       const bool same = last.tm_yday == today.tm_yday && last.tm_year == today.tm_year;
-      _strftime(buf, sizeof(buf), same ? TIME_FORMAT : "%a %H:%M", &last);
+      _strftime(buf, sizeof(buf), TIME_FORMAT, &last);
       String clock = buf;
       clock.trim();
       if (clock.endsWith("am") || clock.endsWith("pm")) clock.replace(":00", "");
+      if (!same) clock = String(LC_ABDAY[last.tm_wday]) + " " + clock;
       until = String(LC_RTL ? " עד " : " until ") + clock;
     }
     const int available = 792 - used - (k + 1 < count ? 52 : 0);
