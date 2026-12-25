@@ -2290,17 +2290,20 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
 {
   const int xL = PORTRAIT_709 ? 36 : 924;
   const int xR = PORTRAIT_709 ? 1164 : 1568;
+  // the lows a shade lighter than the highs; solid in dark mode, where the
+  // panel lost the minus sign of a grey -2 (2026-12-25)
+  const int lowGrey = DARK_MODE ? 0 : 3;
   drawText(xL, PORTRAIT_709 ? 906 : 368,
            String(TXT709_THIS_WEEK),
            F_BITTER_34, K, LA);
   if (PORTRAIT_709)
   { // over the ends of the bars, like the numbers below
-    drawText(544, 926, "Low", F_SANS_24, K, RM, 3);
+    drawText(544, 926, "Low", F_SANS_24, K, RM, lowGrey);
     drawText(928, 926, "High", F_SANS_24, K, LM);
   }
   else
   {
-    drawText(1232,386,"Low",F_SANS_24,K,MM,3);
+    drawText(1232,386,"Low",F_SANS_24,K,MM,lowGrey);
     drawText(1440,386,"High",F_SANS_24,K,MM);
     drawText(1564,386,"Rain",F_SANS_24,K,RM);
   }
@@ -2383,7 +2386,7 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     // in greys: the bar has the colour, and a red 19 beside a blue bar argued
     // with it
     const int tempGap = PORTRAIT_709 ? 12 : 10;
-    drawText(trackX0 - tempGap, cy, tempText(daily[i].temp.min), F_BITTER_28, K, RM, 3);
+    drawText(trackX0 - tempGap, cy, tempText(daily[i].temp.min), F_BITTER_28, K, RM, lowGrey);
     drawText(trackX1 + tempGap, cy, tempText(daily[i].temp.max), F_BITTER_28, K, LM);
 
     const float dLo = toUnitsF(daily[i].temp.min);
