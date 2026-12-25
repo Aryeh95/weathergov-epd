@@ -1,5 +1,5 @@
 {
- "_about": "Dot mixes measured on the GDEB0709E01 (flatbed scans of test cards 1 and 9, 2026-10-25, the panel on OSPTEK's EPD0709A02 adapter, which the EE02 matches within dE 1.7; card 9's large patches where both carry a mix), linear sRGB with white paper = 1, on the same white as INK_RGB in sim_main.cpp. ink codes: 0 black, 1 white, 2 yellow, 3 red, 5 blue, 6 green; share = the top ink's share of the dots; cells 1 = 2x2 cells. Eleven more from a scan of 2026-12-25 on an EE02 (shares of green or blue over white, and quarters), set on the same inks: its five bare inks were scaled to INK_RGB, from which they were dE 0-4 away.",
+ "_about": "Dot mixes measured on the GDEB0709E01 (flatbed scans of test cards 1 and 9, 2026-10-25, the panel on OSPTEK's EPD0709A02 adapter, which the EE02 matches within dE 1.7; card 9's large patches where both carry a mix), linear sRGB with white paper = 1, on the same white as INK_RGB in sim_main.cpp. ink codes: 0 black, 1 white, 2 yellow, 3 red, 5 blue, 6 green; share = the top ink's share of the dots; cells 1 = 2x2 cells. Eleven more from a scan of 2026-12-25 on an EE02 (shares of green or blue over white, and quarters), set on the same inks: its five bare inks were scaled to INK_RGB, from which they were dE 0-4 away. Seven more (blue over white 0.8, red over yellow 0.1 and 0.9, black over blue and red over black in eighths) from a second scan that day, of a strip running through all the bars' colours: within dE 2 of what the others gave between them.",
  "mixes": [
   {
    "top": 0,
@@ -93,11 +93,33 @@
    "top": 0,
    "under": 5,
    "cells": 0,
+   "share": 0.125,
+   "lin": [
+    0.01744,
+    0.07397,
+    0.25401
+   ]
+  },
+  {
+   "top": 0,
+   "under": 5,
+   "cells": 0,
    "share": 0.25,
    "lin": [
     0.01852,
     0.05499,
     0.19966
+   ]
+  },
+  {
+   "top": 0,
+   "under": 5,
+   "cells": 0,
+   "share": 0.375,
+   "lin": [
+    0.0256,
+    0.04704,
+    0.13759
    ]
   },
   {
@@ -148,11 +170,44 @@
    "top": 3,
    "under": 0,
    "cells": 0,
+   "share": 0.625,
+   "lin": [
+    0.13148,
+    0.00593,
+    0.01108
+   ]
+  },
+  {
+   "top": 3,
+   "under": 0,
+   "cells": 0,
    "share": 0.75,
    "lin": [
     0.19498,
     0.00451,
     0.00913
+   ]
+  },
+  {
+   "top": 3,
+   "under": 0,
+   "cells": 0,
+   "share": 0.875,
+   "lin": [
+    0.25311,
+    0.00423,
+    0.00858
+   ]
+  },
+  {
+   "top": 3,
+   "under": 2,
+   "cells": 0,
+   "share": 0.1,
+   "lin": [
+    0.71465,
+    0.45437,
+    0.04082
    ]
   },
   {
@@ -197,6 +252,17 @@
     0.38851,
     0.03495,
     0.01489
+   ]
+  },
+  {
+   "top": 3,
+   "under": 2,
+   "cells": 0,
+   "share": 0.9,
+   "lin": [
+    0.34948,
+    0.01076,
+    0.0104
    ]
   },
   {
@@ -263,6 +329,17 @@
     0.08107,
     0.1744,
     0.44864
+   ]
+  },
+  {
+   "top": 5,
+   "under": 1,
+   "cells": 0,
+   "share": 0.8,
+   "lin": [
+    0.03975,
+    0.12585,
+    0.379
    ]
   },
   {
