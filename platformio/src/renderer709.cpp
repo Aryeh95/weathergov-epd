@@ -2251,6 +2251,8 @@ static float unitsToCelsius(float v)
  * dots made a grey like the track's. Of three scales drawn on the panel
  * (2026-12-25), one with paler mixes came close to the page, and one going
  * from blue to green with no white in it left a cold week one dark colour.
+ * The blue lightens quickly just above freezing, so a bar shows which part of
+ * the day is near it: an even fade hid that.
  * On dark mode's black page the two ends take half the black, or they would
  * sink into it.
  */
@@ -2262,8 +2264,10 @@ static Tone temperatureTone(float c, int x, int y)
     return {K_ABS, darkest * std::min(1.0f, -c / 18.0f), B, 1.0f};
   }
   if (c <= 7.0f)
-  {
-    return {B, 1.0f - 0.5f * c / 7.0f, W_ABS, 1.0f};
+  { // most of the way to light blue by 2.2 C (36 F): the step marks freezing
+    const float white = (c < 2.2f) ? 0.4f * c / 2.2f
+                                   : 0.4f + 0.1f * (c - 2.2f) / 4.8f;
+    return {B, 1.0f - white, W_ABS, 1.0f};
   }
   if (c <= 11.0f)
   {
