@@ -2229,6 +2229,55 @@ static String amountText(const owm_daily_t &day)
        + " " + precipUnitText();
 }
 
+// Back from the settings' unit (toUnitsF) to Celsius.
+static float unitsToCelsius(float v)
+{
+  const float zero = toUnitsF(273.15f), hundred = toUnitsF(373.15f);
+  return (v - zero) * 100.0f / (hundred - zero);
+}
+
+/* The colour of a temperature on the week's bars: the same one in January
+ * and in July, so a cold week looks cold. Navy at -18 C (0 F) and below,
+ * blue at freezing, light blue at 7 C (45 F), sea green at 11 C (52 F),
+ * light green at 14 C (57 F), yellow at 20 C (68 F), red at 32 C (90 F),
+ * dark red at 41 C (106 F) and above, blending between. From light blue to
+ * light green a second, offset screen changes the ink on top and then the
+ * one under it: straight from one to the other, the blue and the yellow
+ * dots made a grey like the track's. On dark mode's black page the two ends
+ * take half the black, or they would sink into it.
+ */
+static Tone temperatureTone(float c, int x, int y)
+{
+  const float darkest = DARK_MODE ? 0.25f : 0.5f;
+  if (c <= 0.0f)
+  {
+    return {K_ABS, darkest * std::min(1.0f, -c / 18.0f), B, 1.0f};
+  }
+  if (c <= 7.0f)
+  {
+    return {B, 1.0f - 0.55f * c / 7.0f, W_ABS, 1.0f};
+  }
+  if (c <= 11.0f)
+  {
+    const float to = (c - 7.0f) / 4.0f;
+    return {screen(x + 29, y + 37, to) ? G : B, 0.45f + 0.15f * to, W_ABS, 1.0f};
+  }
+  if (c <= 14.0f)
+  {
+    const float to = (c - 11.0f) / 3.0f;
+    return {G, 0.6f - 0.1f * to, screen(x + 29, y + 37, to) ? Y : W_ABS, 1.0f};
+  }
+  if (c <= 20.0f)
+  {
+    return {G, 0.5f * (20.0f - c) / 6.0f, Y, 1.0f};
+  }
+  if (c <= 32.0f)
+  {
+    return {R, (c - 20.0f) / 12.0f, Y, 1.0f};
+  }
+  return {K_ABS, darkest * std::min(1.0f, (c - 32.0f) / 9.0f), R, 1.0f};
+}
+
 void drawForecast(const owm_daily_t *daily, tm timeInfo)
 {
   const int xL = PORTRAIT_709 ? 36 : 924;
@@ -2236,7 +2285,12 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
   drawText(xL, PORTRAIT_709 ? 906 : 368,
            String(TXT709_THIS_WEEK),
            F_BITTER_34, K, LA);
-  if (!PORTRAIT_709)
+  if (PORTRAIT_709)
+  { // over the ends of the bars, like the numbers below
+    drawText(544, 926, "Low", F_SANS_24, dewInk(), RM);
+    drawText(928, 926, "High", F_SANS_24, tempInk(), LM);
+  }
+  else
   {
     drawText(1232,386,"Low",F_SANS_24,dewInk(),MM);
     drawText(1440,386,"High",F_SANS_24,tempInk(),MM);
@@ -2342,26 +2396,15 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     {
       const float u = std::max(0.0f, std::min(1.0f,
                         (x - trackX0) / static_cast<float>(trackX1 - trackX0)));
-      Tone pt;
-      if (u <= 0.28f)
-      {
-        pt = {G, u / 0.28f, B, 1.0f};
-      }
-      else if (u <= 0.54f)
-      {
-        pt = {Y, (u - 0.28f) / 0.26f, G, 1.0f};
-      }
-      else
-      {
-        pt = {R, (u - 0.54f) / 0.46f, Y, 1.0f};
-      }
-#if defined(EPD709_HOST)
-      g_hostTone = hostKey(pt, false);
-#endif
+      const float celsius = unitsToCelsius(weekLo + u * (weekHi - weekLo));
       for (int y = py0; y <= py1; ++y)
       {
         if (inRound(x, y, px0, py0, px1, py1, pr))
         {
+          const Tone pt = temperatureTone(celsius, x, y);
+#if defined(EPD709_HOST)
+          g_hostTone = hostKey(pt, false);
+#endif
           px(x, y, toneAt(pt, x, y));
         }
       }
