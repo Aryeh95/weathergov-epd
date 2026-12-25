@@ -27,6 +27,31 @@ int main() {
     printf("daily precipitation phase or amount FAIL\n");
     ++fails;
   }
+  // QPF and snow have different units of interpretation despite both
+  // arriving in mm. Never turn melted snow into hourly rain or snow depth.
+  {
+    int64_t start[] = {0, 3600, 7200, 10800, 14400, 18000};
+    float pop[] = {.8f,.8f,.8f,.8f,.8f,.8f}, mm[6];
+    PrecipPhase phase[] = {P::Rain,P::Rain,P::Mix,P::Snow,P::Snow,P::Snow};
+    std::vector<qpf_bucket_t> qpf = {{0, 21600, 12}}, snow = {{0, 21600, 40}};
+    spreadQpf(qpf, start, pop, 6, mm, phase);
+    for (float m : mm) if (!std::isnan(m)) ++fails;
+    spreadSnow(snow, start, pop, phase, 6, mm);
+    for (int i = 0; i < 6; ++i)
+      if (i < 3 ? !std::isnan(mm[i]) : !(fabsf(mm[i] - 10) < .001f)) ++fails;
+    spreadSnow({}, start, pop, phase, 6, mm);
+    if (!std::isnan(mm[3])) ++fails;
+    spreadSnow(snow, start + 3, pop + 3, phase + 3, 3, mm);
+    if (!(fabsf(mm[0] - 40.f / 6) < .001f)) ++fails;
+    for (auto &p : phase) p = P::Rain;
+    spreadQpf(qpf, start, pop, 6, mm, phase, &snow);
+    if (!std::isnan(mm[0])) ++fails;
+    spreadQpf(qpf, start, pop, 6, mm, phase);
+    if (!(fabsf(mm[0] - 2) < .001f)) ++fails;
+    phase[4] = P::Ice;
+    spreadQpf(qpf, start, pop, 6, mm, phase);
+    if (!std::isnan(mm[0]) || !std::isnan(mm[4])) ++fails;
+  }
   // duration parser
   struct { const char *s; int32_t v; } D[] = {{"PT6H",21600},{"PT4H",14400},{"P1D",86400},{"P1DT6H",108000},{"PT30M",1800},{"P1M",0},{"garbage",0},{"",0}};
   for (auto &d : D) { int32_t got = parseIsoDurationSeconds(d.s); if (got != d.v) { printf("DUR FAIL %s -> %d (want %d)\n", d.s, got, d.v); fails++; } }

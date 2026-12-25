@@ -138,6 +138,11 @@ float bucketAt(const std::vector<qpf_bucket_t> &b, int64_t t);
  * the mean chance of those inside. An hour no bucket covers comes out NaN.
  */
 void spreadQpf(const std::vector<qpf_bucket_t> &qpf, const int64_t *hourStart,
-               const float *pop, int n, float *mm);
+               const float *pop, int n, float *mm,
+               const PrecipPhase *phase = nullptr,
+               const std::vector<qpf_bucket_t> *snow = nullptr);
+
+void spreadSnow(const std::vector<qpf_bucket_t> &snow, const int64_t *start,
+                const float *pop, const PrecipPhase *phase, int n, float *mm);
 
 #endif

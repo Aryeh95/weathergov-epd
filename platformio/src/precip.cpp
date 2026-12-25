@@ -141,7 +141,8 @@ float bucketAt(const std::vector<qpf_bucket_t> &b, int64_t t)
 }
 
 void spreadQpf(const std::vector<qpf_bucket_t> &qpf, const int64_t *hourStart,
-               const float *pop, int n, float *mm)
+               const float *pop, int n, float *mm,
+               const PrecipPhase *phase, const std::vector<qpf_bucket_t> *snow)
 {
   // a little weight even at 0 %, so that a bucket whose hours all say 0 %
   // still spreads evenly rather than divides by nothing
@@ -157,6 +158,16 @@ void spreadQpf(const std::vector<qpf_bucket_t> &qpf, const int64_t *hourStart,
       continue;
     }
     const int64_t bEnd = b.start + b.seconds;
+    // A water-equivalent total cannot be split into rain and snow.
+    // Reject the entire rain estimate even if the change is between
+    // displayed columns, or snowfall starts outside the retained hours.
+    bool ambiguous = false;
+    if (snow)
+    {
+      for (const auto &s : *snow)
+        if (s.mm > 0 && s.start < bEnd && s.start + s.seconds > b.start)
+          ambiguous = true;
+    }
     double inside = 0, popSum = 0;
     for (int i = 0; i < n; ++i)
     {
@@ -164,11 +175,13 @@ void spreadQpf(const std::vector<qpf_bucket_t> &qpf, const int64_t *hourStart,
       const int64_t e = std::min(bEnd, hourStart[i] + 3600);
       if (e > s)
       {
+        if (phase && phase[i] != PrecipPhase::Unknown && phase[i] != PrecipPhase::Rain)
+          ambiguous = true;
         inside += static_cast<double>(e - s);
         popSum += static_cast<double>(e - s) * pop[i];
       }
     }
-    if (inside <= 0)
+    if (ambiguous || inside <= 0)
     {
       continue;
     }
@@ -185,6 +198,39 @@ void spreadQpf(const std::vector<qpf_bucket_t> &qpf, const int64_t *hourStart,
         mm[i] = (std::isnan(mm[i]) ? 0.f : mm[i])
               + static_cast<float>(b.mm * w / total);
       }
+    }
+  }
+}
+
+// Allocate new snowfall only to snow hours. Keep a proportional share
+// for missing hours and for possible snow during mixed periods, without
+// displaying a quantity for the mix itself.
+void spreadSnow(const std::vector<qpf_bucket_t> &snow, const int64_t *start,
+                const float *pop, const PrecipPhase *phase, int n, float *mm)
+{
+  for (int i = 0; i < n; ++i) mm[i] = NAN;
+  for (const auto &b : snow)
+  {
+    if (!(b.mm > 0) || b.seconds <= 0) continue;
+    auto overlap = [&](int i) {
+      return std::max<int64_t>(0, std::min<int64_t>(start[i] + 3600, b.start + b.seconds)
+                                 - std::max(start[i], b.start));
+    };
+    int64_t covered = 0;
+    double weight = 0;
+    for (int i = 0; i < n; ++i)
+    {
+      const int64_t duration = overlap(i);
+      covered += duration;
+      if (phase[i] == PrecipPhase::Snow || phase[i] == PrecipPhase::Mix)
+        weight += duration * (pop[i] + 0.05);
+    }
+    if (!(weight > 0)) continue;
+    const double share = b.mm * std::min<int64_t>(covered, b.seconds) / b.seconds / weight;
+    for (int i = 0; i < n; ++i)
+    {
+      if (phase[i] != PrecipPhase::Snow || !overlap(i)) continue;
+      mm[i] = (std::isnan(mm[i]) ? 0.f : mm[i]) + share * overlap(i) * (pop[i] + 0.05);
     }
   }
 }

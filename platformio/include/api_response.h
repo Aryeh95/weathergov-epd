@@ -107,11 +107,34 @@ typedef struct owm_hourly
   float   wind_gust;        // Wind gust. Units – default: metre/sec, metric: metre/sec, imperial: miles/hour.
   int     wind_deg;         // Wind direction, degrees (meteorological)
   float   pop;             // Probability of precipitation. The values of the parameter vary between 0 and 1, where 0 is equal to 0%, 1 is equal to 100%
+  float   newSnowMm;        // Estimated new snowfall, never liquid equivalent
   float   precip;           // Liquid-equivalent precipitation in the hour, mm; NAN when the source has no amount for it (weather.gov: its gridpoint buckets, spread over the hours)
   float   heat_stress;      // IMS discomfort index for the hour (IMS source only, else 0)
   int     heat_stress_level;// IMS level 0-5 (IMS source only, else 0)
   owm_weather_t         weather;
 } owm_hourly_t;
+
+// Shared by the device and simulator. Inspect every hour, including
+// the ones between the chart's three- or six-hour samples.
+inline void hourlyAmounts(owm_hourly_t *hours, const std::vector<qpf_bucket_t> &qpf,
+                          const std::vector<qpf_bucket_t> &snow)
+{
+  int64_t start[OWM_NUM_HOURLY];
+  float pop[OWM_NUM_HOURLY], mm[OWM_NUM_HOURLY];
+  PrecipPhase phase[OWM_NUM_HOURLY];
+  int n = 0;
+  while (n < OWM_NUM_HOURLY && hours[n].dt > 0)
+  {
+    start[n] = hours[n].dt;
+    pop[n] = hours[n].pop;
+    phase[n] = wetType(hours[n].weather.id);
+    ++n;
+  }
+  spreadQpf(qpf, start, pop, n, mm, phase, &snow);
+  for (int i = 0; i < n; ++i) hours[i].precip = mm[i];
+  spreadSnow(snow, start, pop, phase, n, mm);
+  for (int i = 0; i < n; ++i) hours[i].newSnowMm = mm[i];
+}
 
 /*
  * Daily forecast weather data, merged from weather.gov's day/night 12-hour

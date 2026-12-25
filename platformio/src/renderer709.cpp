@@ -2227,6 +2227,12 @@ static String amountText(const owm_daily_t &day)
   {
     return "";
   }
+  const PrecipPhase phase = dailyPhase(day);
+  if (precipDecimals() == 0 && (phase == PrecipPhase::Snow || changesType(phase)))
+  { // new snow is measured in cm where rain is in mm, as in the hourly row
+    const float cm = roundf(mm) / 10.0f;
+    return (cm < 0.1f ? String("<0.1") : String(cm, 1)) + " " + TXT_UNITS_PRECIP_CENTIMETERS;
+  }
   const bool tenths = precipDecimals() > 0;
   const float v = tenths ? roundf(precipInUnit(mm) * 10) / 10.0f : roundf(mm);
   return ((v <= 0) ? String(tenths ? "<0.1" : "<1")
@@ -2530,6 +2536,19 @@ static String formatHourlyAmount(float v)
   return hourlyInches() ? s + "\"" : s + " " + precipUnitText();
 }
 
+// Draw the marker with native ink so it works without a Unicode glyph.
+static void snowMarker(int x, int y, uint16_t ink)
+{
+  for (int i = 0; i < 6; ++i)
+  {
+    const float a = i * 1.04719755f;
+    const float u = sinf(a), v = cosf(a);
+    stroke(x, y, x + 8*u, y + 8*v, 2, ink);
+    for (int side : {-1, 1})
+      stroke(x + 4*u, y + 4*v, x + 6*u + side*2*v, y + 6*v - side*2*u, 2, ink);
+  }
+}
+
 struct MatrixFrame
 {
   int x0, x1, y0, y1, n;
@@ -2606,6 +2625,21 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
     const String partSpan = partFrom + "-" + time(partEnd, partDay.tm_wday);
     // the fullest wording there is room for
     std::vector<String> say;
+    // A rain / mix / snow event is otherwise summarized as just rain
+    // and mix. Only name the switch if all three phases are in order.
+    int mixAt = o.first;
+    while (mixAt < o.stop && wetType(hourly[mixAt].weather.id) == PrecipPhase::Rain) ++mixAt;
+    int snowAt = mixAt;
+    while (snowAt < o.stop && wetType(hourly[snowAt].weather.id) == PrecipPhase::Mix) ++snowAt;
+    int last = snowAt;
+    while (last < o.stop && wetType(hourly[last].weather.id) == PrecipPhase::Snow) ++last;
+    if (mixAt > o.first && snowAt > mixAt && snowAt < o.stop && last == o.stop)
+    {
+      const String snowTime = time(hourly[snowAt].dt, local.tm_wday);
+      say.push_back(String("Rain, mix ") + time(hourly[mixAt].dt, local.tm_wday) + ", snow " + snowTime);
+      say.push_back(String("Mix ") + time(hourly[mixAt].dt, local.tm_wday) + ", snow " + snowTime);
+      say.push_back(String("Rain to snow ") + snowTime);
+    }
     if (o.part == o.kind)
     {
       if (o.end >= 0)
@@ -2754,6 +2788,18 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
 
     drawIcon(conditionIcon(hourly[idx].weather.id, day, 54), 54,
              cx - 27, iconY);
+    if (wetType(hourly[idx].weather.id) == PrecipPhase::Mix)
+    {
+      // Mark mixed precipitation with a drop next to the large flake.
+      const uint16_t ink = DARK_MODE ? W_ABS : B;
+      for (int r = 0; r < 9; ++r)
+      {
+        const int half = std::min(4, (r + 1) / 2);
+        for (int dx = -half; dx <= half; ++dx)
+          px(cx + 10 + dx, iconY + 33 + r, ink);
+      }
+      disc(cx + 10, iconY + 41, 4, ink);
+    }
   }
 
   const int curveTop = PORTRAIT_709 ? 540 : 526;
@@ -2764,7 +2810,8 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
   dashH(xStart, gRight, yDiv1, 1, 2, 6, K);
   dashH(xStart, gRight, yDiv2, 1, 2, 6, K);
 
-  const int ftTop = curveTop + (PORTRAIT_709 ? 24 : 28);
+  // Keep the highest temperature label clear of the lowest raindrop.
+  const int ftTop = curveTop + (PORTRAIT_709 ? 37 : 28);
   const int ftBot = curveBot - 10;
   int axisLo = 0, axisHi = 0;
   const int axisStep = niceTempAxis(tLo, tHi, static_cast<float>(ftBot - ftTop), axisLo, axisHi);
@@ -2883,8 +2930,20 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
     }
 
     const int pct = static_cast<int>(lroundf(hourly[idx].pop * 100.0f / 5.0f)) * 5;
-    const float amt = std::isnan(hourly[idx].precip) ? 0.0f : precipInUnit(hourly[idx].precip);
-    const String amtStr = (amt > amountMin()) ? formatHourlyAmount(amt) : String();
+    const auto &hour = hourly[idx];
+    const PrecipPhase phase = wetType(hour.weather.id);
+    String amtStr;
+    if (phase == PrecipPhase::Snow && std::isfinite(hour.newSnowMm) && hour.newSnowMm > 0)
+    {
+      const float depth = hour.newSnowMm / (hourlyInches() ? 25.4f : 10.f);
+      amtStr = (depth < 0.1f ? String("<0.1") : String(depth, 1))
+             + (hourlyInches() ? "\"" : " cm");
+    }
+    else if (phase == PrecipPhase::Rain)
+    {
+      const float amt = precipInUnit(hour.precip);
+      if (std::isfinite(amt) && amt > amountMin()) amtStr = formatHourlyAmount(amt);
+    }
 
     const int ph = 30, rad = 9;
     if (pct >= 50)
@@ -2903,7 +2962,13 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
     }
     if (amtStr.length())
     {
-      drawText(cx, yAmt, amtStr, F_SANS_22, dewInk(), MA);
+      const bool snow = phase == PrecipPhase::Snow;
+      if (snow) snowMarker(cx - textWidth(amtStr.c_str(), F_SANS_22) / 2 - 4, yAmt + 10, dewInk());
+      drawText(cx + (snow ? 11 : 0), yAmt, amtStr, F_SANS_22, dewInk(), MA);
+    }
+    else
+    {
+      drawText(cx, yAmt, "\x7F", F_SANS_22, K, MA, true);
     }
 
     const int sp = static_cast<int>(lroundf(speedInUnit(hourly[idx].wind_speed)));

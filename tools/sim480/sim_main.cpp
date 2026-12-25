@@ -492,20 +492,10 @@ static int mainUS(const std::string &outDir)
       if (parse("nws_gridpoint.json", [&](WiFiClient &c) {
             return deserializeNWSGridpointQPF(c, q, &series); }))
       {
-        int64_t start[OWM_NUM_HOURLY];
-        float pop[OWM_NUM_HOURLY], mm[OWM_NUM_HOURLY];
-        int n = 0;
-        while (n < OWM_NUM_HOURLY && w.hourly[n].dt > 0)
-        {
-          start[n] = w.hourly[n].dt;
-          pop[n] = w.hourly[n].pop;
-          ++n;
-        }
-        spreadQpf(q, start, pop, n, mm);
-        for (int i = 0; i < n; ++i)
+        hourlyAmounts(w.hourly, q, snowfall);
+        for (int i = 0; i < OWM_NUM_HOURLY && w.hourly[i].dt > 0; ++i)
         {
           const int64_t mid = w.hourly[i].dt + 1800;
-          w.hourly[i].precip = mm[i];
           const float gust = bucketAt(series.gust, mid);
           if (!std::isnan(gust))
             w.hourly[i].wind_gust = std::max(w.hourly[i].wind_speed, gust / 3.6f);

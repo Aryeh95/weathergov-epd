@@ -1358,20 +1358,10 @@ int getNWSWeather(WiFiClient &client, owm_current_t &current,
     // the hours' amounts, shared out of the 6-hour buckets by the hours'
     // chance of rain; gusts, sky cover and feels-like where the gridpoint
     // has them
-    int64_t start[OWM_NUM_HOURLY];
-    float pop[OWM_NUM_HOURLY], mm[OWM_NUM_HOURLY];
-    int n = 0;
-    while (n < OWM_NUM_HOURLY && hourly[n].dt > 0)
-    {
-      start[n] = hourly[n].dt;
-      pop[n] = hourly[n].pop;
-      ++n;
-    }
-    spreadQpf(qpf, start, pop, n, mm);
-    for (int i = 0; i < n; ++i)
+    hourlyAmounts(hourly, qpf, snowfall);
+    for (int i = 0; i < OWM_NUM_HOURLY && hourly[i].dt > 0; ++i)
     {
       const int64_t mid = hourly[i].dt + 1800;
-      hourly[i].precip = mm[i];
       const float gust = bucketAt(series.gust, mid);
       if (!std::isnan(gust))
       {
