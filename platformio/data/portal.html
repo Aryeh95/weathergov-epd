@@ -117,6 +117,13 @@ main {
   padding: 3px 9px;
   border-radius: 6px;
 }
+#updateready {
+  margin-inline-start: auto;
+  padding: 7px 14px;
+  font-size: 14px;
+  background: var(--accent);
+  color: var(--panel);
+}
 #board {
   width: auto;
   max-width: 48%;
@@ -3019,13 +3026,23 @@ function setupPortal() {
     'afterbegin',
     '<header><div class="bar"><div class="brand"><svg viewBox="0 0 44 40" width="40" height="40"><circle cx="27" cy="14" r="11" fill="#ffb431"/><path d="M11 35a9 9 0 010-18 12 12 0 0123 4 7 7 0 010 14z" fill="#12685e" stroke="#fff" stroke-width="2"/></svg><b>' +
       tr('Weather Display', 'תצוגת מזג האוויר') +
-      '</b></div><bdi id="board"></bdi></div></header><main><aside><nav id="nav"></nav><select id="pagenav" aria-label="Settings section"></select></aside><article><h2 id="pageTitle"></h2></article><div id="context"></div></main><footer><div class="bar"><div id="session"><span id="change"></span><small id="countdown" role="timer"></small></div><button type="button" id="exit">' +
+      '</b></div><button id="updateready" type="button" hidden>' +
+      tr('Update available', 'עדכון זמין') +
+      '</button><bdi id="board"></bdi></div></header><main><aside><nav id="nav"></nav><select id="pagenav" aria-label="Settings section"></select></aside><article><h2 id="pageTitle"></h2></article><div id="context"></div></main><footer><div class="bar"><div id="session"><span id="change"></span><small id="countdown" role="timer"></small></div><button type="button" id="exit">' +
       tr('Exit &amp; restart', 'יציאה והפעלה מחדש') +
       '</button><button id="discard">' +
       tr('Discard', 'ביטול') +
       '</button></div></footer><div hidden role="status" id="notice"></div>',
   );
   el('board').textContent = info.board || info.target || 'ESP32';
+  // a newer release the display found: straight to where it is installed
+  el('updateready').hidden = !info.update;
+  el('updateready').title = info.update || '';
+  el('updateready').onclick = () => {
+    openSection('system');
+    el('onlineBox').scrollIntoView({ block: 'center' });
+    el('checkUpdates').focus({ preventScroll: true });
+  };
   const article = q('article');
   article.append(el('status'), form, fw, diag, backup, el('advtoggle'), el('advbox'));
   const saveBtn = el('save');

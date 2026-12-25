@@ -481,6 +481,7 @@ print(json.dumps(result))
     await page.goto('http://weather.local/');
     await page.click('#nav button[value=system]');
     assert.equal(online.length, 0);
+    assert(await page.isHidden('#updateready'));
     await page.click('#checkUpdates');
     await page.waitForSelector('#installRelease');
     assert.equal(await page.locator('#releaseList option').count(), 1);
@@ -517,6 +518,18 @@ print(json.dumps(result))
     await page.goto('http://weather.local/');
     await page.click('#nav button[value=system]');
     assert.match(await page.textContent('#releaseStatus'), /^v3.3.0-beta.1 is available/);
+    // the header says so on every page, and leads there
+    for (const width of [1350, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.locator('#nav button[value=widgets]').click();
+      assert(await page.isHidden('#onlineBox'));
+      await page.click('#updateready');
+      assert(await page.evaluate(() => {
+        const r = el('checkUpdates').getBoundingClientRect();
+        return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
+      }), 'update button ' + width);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
     assert.equal(await page.inputValue('#releaseChannel'), 'beta');
     delete fixtures.ee04.update;
     fixtures.ee04.ota_low_battery = true;

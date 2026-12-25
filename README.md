@@ -356,7 +356,7 @@ The page loads the device's saved settings. The browser draws an approximate pre
 - **Backup & Restore:** download the settings as a JSON file, or restore a saved one.
 - **A raw JSON editor** for the rest (battery thresholds, NTP servers, portal options). Saves are checked on the device and keep a backup (`config.bak`).
 - **Diagnostics:** what the display did on its last wake and on the last one that failed: the result, how long WiFi, the weather requests and the screen took, the battery voltage and the WiFi signal. It also counts the screen's refreshes and the ones that failed (the panel never started, or never finished), with a button to start again from zero, after changing a panel for example. Sleep, a flat battery and updates keep the count; erasing the board clears it. The panel cannot report a picture that came out wrong, so that is not counted as a failure.
-- **Firmware update** ([above](#updates-over-wifi)). The progress bar tracks the transfer. At 100%, wait for the device to confirm the update before closing the portal.
+- **Firmware update** ([above](#updates-over-wifi)). When the display has found a newer release, an **Update available** button at the top of every page leads here. The progress bar tracks the transfer. At 100%, wait for the device to confirm the update before closing the portal.
 
 <table>
   <tr>
