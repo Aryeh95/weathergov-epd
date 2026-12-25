@@ -2831,6 +2831,9 @@ void fillDisplayBackground()
   }
 }
 
+// a setup or error screen was drawn, at CLOCK_QUICK (see powerOffDisplay)
+[[maybe_unused]] static bool s_quickPage = false;
+
 void initDisplay()
 {
   if (PIN_EPD_PWR != PIN_UNUSED)
@@ -2861,7 +2864,7 @@ void initDisplay()
 #endif
     if (scrub)
     {
-      Serial.println("[epd709] fast LUT scrub (10th wake), using stock OTP");
+      Serial.println("[epd709] fast LUT scrub (10th wake, or after a setup or error screen), using stock OTP");
       display.setClock(Epd709::CLOCK_NORMAL);
     }
     else if (stockMs == 0)
@@ -2925,7 +2928,17 @@ void powerOffDisplay()
     && (!defined(EPD709_TEST_CARD) || EPD709_TEST_CARD_PAGE == 10)
   if (FAST_REFRESH)
   {
-    if (display.lastRefreshUsedLut())
+    if (s_quickPage)
+    { // the setup and error screens' quick refresh leaves the panel less
+      // settled, and a fast one after it lets their black show through (a
+      // WiFi symbol in a checker, scanned 2026-12-25): stock comes next
+      Preferences store;
+      store.begin(NVS_NAMESPACE, false);
+      store.putUChar("lut709n", 9);
+      store.end();
+      s_quickPage = false;
+    }
+    else if (display.lastRefreshUsedLut())
     {
       Preferences store;
       store.begin(NVS_NAMESPACE, false);
@@ -2968,6 +2981,7 @@ void drawConfigPortalScreen(const String &line1, const String &line2,
 {
   display.clearCustomLut();
   display.setClock(Epd709::CLOCK_QUICK); // text to read once: 13 s, not 30
+  s_quickPage = true;
   const int yOff = PORTRAIT_709 ? 160 : 0;
   drawBitmap2x(pageW() / 2 - 196, 110 + yOff, wifi_196x196, 196, 196, R);
   centred(560 + yOff, TXT709_SETUP_MODE, {&F_BITTERSB_72});
@@ -2988,6 +3002,7 @@ void drawError(const uint8_t *bitmap_196x196, const String &errMsgLn1,
 {
   display.clearCustomLut();
   display.setClock(Epd709::CLOCK_QUICK); // text to read once: 13 s, not 30
+  s_quickPage = true;
   const int yOff = PORTRAIT_709 ? 160 : 0;
   // mono: the icon in black too, one pigment
   drawBitmap2x(pageW() / 2 - 196, 230 + yOff, bitmap_196x196, 196, 196,
