@@ -92,7 +92,7 @@ public:
 
   /* Half tone for whatever is drawn next: with the stipple at 1 only every
    * other pixel (a checker) is set, at 2 three of every four (one corner
-   * of each 2x2 cell left out), at 0 all. This is how grey text is made
+   * of each 2x2 cell left out), at 3 seven of every eight, at 0 all. This is how grey text is made
    * on a panel whose darkest and lightest inks have nothing in between.
    */
   void setStipple(uint8_t density) { _stipple = density; }

@@ -499,7 +499,7 @@ static int drawText(int x, int y, const char *s, const Font709 &f,
   case LD: case MD: case RD: base = y - f.descent;                  break;
   default: break;
   }
-  // grey: half the dots on paper (2: three in four); in dark mode always
+  // grey: half the dots on paper (2: three in four, 3: seven in eight); in dark mode always
   // three in four, as white
   // dots alone on the black develop weakly and the checker's words all but
   // vanished on the panel (2026-10-28)
@@ -2263,12 +2263,12 @@ static Tone temperatureTone(float c, int x, int y)
   }
   if (c <= 7.0f)
   {
-    return {B, 1.0f - 0.38f * c / 7.0f, W_ABS, 1.0f};
+    return {B, 1.0f - 0.5f * c / 7.0f, W_ABS, 1.0f};
   }
   if (c <= 11.0f)
   {
     const float to = (c - 7.0f) / 4.0f;
-    return {screen(x + 29, y + 37, to) ? G : B, 0.62f + 0.16f * to, W_ABS, 1.0f};
+    return {screen(x + 29, y + 37, to) ? G : B, 0.5f + 0.28f * to, W_ABS, 1.0f};
   }
   if (c <= 14.0f)
   {
@@ -2295,12 +2295,12 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
            F_BITTER_34, K, LA);
   if (PORTRAIT_709)
   { // over the ends of the bars, like the numbers below
-    drawText(544, 926, "Low", F_SANS_24, K, RM, 2);
+    drawText(544, 926, "Low", F_SANS_24, K, RM, 3);
     drawText(928, 926, "High", F_SANS_24, K, LM);
   }
   else
   {
-    drawText(1232,386,"Low",F_SANS_24,K,MM,2);
+    drawText(1232,386,"Low",F_SANS_24,K,MM,3);
     drawText(1440,386,"High",F_SANS_24,K,MM);
     drawText(1564,386,"Rain",F_SANS_24,K,RM);
   }
@@ -2338,7 +2338,8 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     const int cy = ry + (PORTRAIT_709 ? 30 : 50);
     if (i == 0)
     {
-      fillTone(xL, ry + 2, xR, ry + rowH - (PORTRAIT_709 ? 3 : 5), 8, {K, 0.045f, W, 1.0f});
+      fillTone(xL, ry + 2, xR, ry + rowH - (PORTRAIT_709 ? 3 : 5), 8,
+               {K, DARK_MODE ? 0.03f : 0.036f, W, 1.0f});
     }
     else
     {
@@ -2382,7 +2383,7 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     // in greys: the bar has the colour, and a red 19 beside a blue bar argued
     // with it
     const int tempGap = PORTRAIT_709 ? 12 : 10;
-    drawText(trackX0 - tempGap, cy, tempText(daily[i].temp.min), F_BITTER_28, K, RM, 2);
+    drawText(trackX0 - tempGap, cy, tempText(daily[i].temp.min), F_BITTER_28, K, RM, 3);
     drawText(trackX1 + tempGap, cy, tempText(daily[i].temp.max), F_BITTER_28, K, LM);
 
     const float dLo = toUnitsF(daily[i].temp.min);
