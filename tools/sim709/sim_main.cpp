@@ -442,6 +442,8 @@ static void gaps()
   }
 }
 
+static bool g_noSensor = false;   // draw as a board without an indoor sensor
+
 static void weather(const char *path, bool night, int alertCount, const char *status = "",
                     bool withGaps = false, bool stale = false)
 {
@@ -471,6 +473,10 @@ static void weather(const char *path, bool night, int alertCount, const char *st
     if (g_fromFile)
     {
       drawCurrentConditions(current, daily[0], air, pollen, g_file.inTemp, g_file.inHumidity);
+    }
+    else if (g_noSensor)
+    {
+      drawCurrentConditions(current, daily[0], air, pollen, NAN, NAN);
     }
     else
     {
@@ -643,6 +649,10 @@ int main(int argc, char **argv)
                                 "visibility", "uvi", "indoor"};
     for (int i = 0; i < 8; ++i) PANEL_SLOTS[i] = alt[i];
     weather((out + "/sim_cells.ppm").c_str(), false, 0);
+    // no sensor, and visibility already has a cell: indoor says so
+    g_noSensor = true;
+    weather((out + "/sim_nosensor.ppm").c_str(), false, 0);
+    g_noSensor = false;
     for (int i = 0; i < 8; ++i) PANEL_SLOTS[i] = keep[i];
   }
   DARK_MODE = true;

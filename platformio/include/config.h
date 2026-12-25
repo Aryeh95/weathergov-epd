@@ -118,7 +118,8 @@
 //  selected automatically when building with -e seeed_reterminal_e1002.)
 // (The EE02 has no sensor of its own. An SHT4x soldered to the pads of the
 //  font chip the board was never given is found by itself; without one the
-//  Indoor cell shows visibility. See the README for the four wires.)
+//  Indoor cell shows visibility, or "No sensor" if that has its own cell.
+//  See the README for the four wires.)
 // SENSOR_OPTIONAL: a sensor that does not answer is taken to be absent
 // rather than broken, and is not reported in the status bar.
 #if defined(BOARD_XIAO_EE02)

@@ -73,6 +73,7 @@ static const char *const TXT709_KIND[13] = {
 #define TXT709_DAYS_LEFT     "d left"
 #define TXT709_WIFI          "WiFi"
 #define TXT709_INDOOR        "Indoor"
+#define TXT709_NO_SENSOR     "No sensor"
 #define TXT709_TAG_EPA       "(EPA)"
 #define TXT709_TAG_MODEL     "(model)"
 #define TXT709_SETUP_MODE    "Setup Mode"

@@ -536,7 +536,7 @@ No assembly: the panel, battery, buttons, SHT4x sensor and case are built in. Fl
 ### Seeed XIAO EE02 with the 7.09" panel
 
 - **Panel:** the GDEB0709E01's 60-pin cable plugs straight into the EE02.
-- **Indoor sensor (optional, four wires):** the EE02 has no sensor and no free pins. Without one, the Indoor cell shows visibility. An SHT40, SHT41 or SHT45 breakout (3.3 V, with its own pull-ups) can be soldered to the pads of **U6**, an empty eight-pad footprint between the buttons and the flash chip. The firmware looks for it on every wake.
+- **Indoor sensor (optional, four wires):** the EE02 has no sensor and no free pins. Without one, the Indoor cell shows visibility, or "No sensor" if visibility already has a cell of its own. An SHT40, SHT41 or SHT45 breakout (3.3 V, with its own pull-ups) can be soldered to the pads of **U6**, an empty eight-pad footprint between the buttons and the flash chip. The firmware looks for it on every wake.
 
   | Sensor | U6 pad | Signal |
   |---|---|---|

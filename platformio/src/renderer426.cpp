@@ -1251,8 +1251,9 @@ static void drawHomeTile(int slot, const String &key,
     level = aqLevel426(air);
 #endif
   }
-  else if (key == "indoor" && std::isnan(inTemp))
-  { // no sensor: the humidity outside
+  else if (key == "indoor" && std::isnan(inTemp) && HOME_TILES[0] != "humidity"
+           && HOME_TILES[1] != "humidity" && HOME_TILES[2] != "humidity")
+  { // no sensor: the humidity outside, unless it has a tile of its own
     title = TXT_HUMIDITY;
     value = String(current.humidity) + "%";
     sub1 = String(TXT_DEWPOINT) + " " + deg(current.dew_point);
@@ -1260,8 +1261,11 @@ static void drawHomeTile(int slot, const String &key,
   else if (key == "indoor")
   {
     title = TXT_INDOOR;
-    value = deg(celsius_to_kelvin(inTemp));
-    trend = INDOOR_TREND_426;
+    if (!std::isnan(inTemp))
+    {
+      value = deg(celsius_to_kelvin(inTemp));
+      trend = INDOOR_TREND_426;
+    }
     if (!std::isnan(inHumidity))
     {
       sub1 = pct(inHumidity) + " " + TXT_HUMIDITY;

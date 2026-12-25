@@ -1688,10 +1688,10 @@ static void drawSky(const owm_current_t &current)
   const int cx = PORTRAIT_709 ? 952 : 800;
   const int xL = PORTRAIT_709 ? 740 : 612;
   const int xR = PORTRAIT_709 ? 1164 : 988;
-  const int hy = PORTRAIT_709 ? 276 : 204;
+  const int hy = PORTRAIT_709 ? 266 : 204;
   const int rx = PORTRAIT_709 ? 180 : 164;
   const int ry = PORTRAIT_709 ? 96 : 116;
-  const int moonY = PORTRAIT_709 ? 348 : 294;
+  const int moonY = PORTRAIT_709 ? 350 : 294;
   const int nightSubY = PORTRAIT_709 ? 344 : 286;
   const time_t now = nowUtc();
   const uint16_t fgInk = s_skyDark ? W_ABS : K_ABS;
@@ -2055,8 +2055,22 @@ void drawCurrentConditions(const owm_current_t &current,
   }
 
   if (std::isnan(inTemp) && std::isnan(inHumidity))
-  { // no sensor, or it did not answer: the indoor cell shows visibility
-    cells[CK_INDOOR] = cells[CK_VISIBILITY];
+  { // no sensor, or it did not answer: the indoor cell shows visibility,
+    // or says so when visibility has a cell of its own
+    bool shown = false;
+    for (int i = 0; i < 8; ++i)
+    {
+      shown = shown || PANEL_SLOTS[i] == KEY[CK_VISIBILITY];
+    }
+    if (shown)
+    {
+      cells[CK_INDOOR].label = TXT709_INDOOR;
+      cells[CK_INDOOR].value = TXT709_NO_SENSOR;
+    }
+    else
+    {
+      cells[CK_INDOOR] = cells[CK_VISIBILITY];
+    }
   }
   else
   {

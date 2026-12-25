@@ -40,6 +40,7 @@ is one. Otherwise point the `ZIG` environment variable at a Zig executable:
 | `sim_status.png` | A failed request reported in the status line |
 | `sim_stale.png` | The last weather drawn again during an outage, its time in red |
 | `sim_gaps.png` | Readings that were not fetched, and a forecast two days short |
+| `sim_nosensor.png` | No indoor sensor, with visibility in a cell of its own |
 | `sim_error.png`, `sim_portal.png` | The error and setup screens |
 | `sim_testcard.png`, `sim_testcard9.png` | The test cards of the `_testcard` and `_testcard9` builds |
 
