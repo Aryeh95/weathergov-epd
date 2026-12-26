@@ -99,6 +99,9 @@ void setSunTimes(int64_t sunrise, int64_t sunset);
 bool isCloudy(int clouds);
 bool isWindy(float wind_speed, float wind_gust);
 bool isDaytimeAt(int64_t t, bool fallback);
+// A stretch of night on an hourly graph, in hours from its left edge.
+struct night_span_t { float from, to; };
+std::vector<night_span_t> nightSpans(const owm_hourly_t *hourly, int hours);
 // The moment the page being drawn belongs to: now, unless the page is the
 // last weather drawn again during an outage, which keeps its own time --
 // its moon and its day or night icons included. 0 goes back to the clock.

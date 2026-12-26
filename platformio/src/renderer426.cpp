@@ -1623,6 +1623,19 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
     dew[c] = std::isnan(d) ? INT16_MIN : Y(d);
   }
 
+#if !defined(COLOR_426)
+  // the nights, sunset to sunrise, behind everything (in colour a grey is a
+  // screen of black dots, too busy behind a graph)
+  if (s_grey)
+  {
+    for (const night_span_t &night : nightSpans(hourly, hours))
+    {
+      const int x0 = GX0 + static_cast<int>(std::lround(night.from * perHour));
+      const int x1 = GX0 + static_cast<int>(std::lround(night.to * perHour));
+      g->fillRect(x0, gy0(), x1 - x0, GY1 - gy0(), T_LGW);
+    }
+  }
+#endif
   // under the temperature, if the palette fills it
   if (s_grey && pal().tempFill != W)
   {
@@ -1706,11 +1719,10 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
     const bool below = k && (y + 32 < GY1 - 10);
     const int ly = below ? y + 30 : y - 12;
     const String label = deg(hourly[i].temp);
-#if defined(COLOR_426)
-    // on paper of its own, so that the other line cannot run through it
+    // on paper of its own, so that neither the other line nor a rain bar
+    // runs through it
     const int lw = getStringWidth(label);
     g->fillRect(lx - lw / 2 - 3, ly - 17, lw + 6, 21, W);
-#endif
     drawString(lx, ly, label, CENTER, ink);
   }
   // the hours: a tick each, a time every three (or six on wider spans)

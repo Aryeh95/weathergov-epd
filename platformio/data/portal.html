@@ -3753,6 +3753,13 @@ function setupPortal() {
           hi = Math.ceil((Math.max(...allT) + 3) / 3) * 3;
         const X = (i) => x + ((i + 0.5) * w) / n,
           Y = (t) => y + b - (b * (t - lo)) / (hi - lo);
+        // Nights, sunset to sunrise, as the four-grey layouts shade them.
+        if (grey && !editorial && now.sunrise != null && now.sunset > now.sunrise)
+          for (let day = 0; day < n / 24 + 1; day++) {
+            const at = (m) => Math.max(0, Math.min(n, (day * 1440 + m) / 60 - a[0][5]));
+            for (const [from, to] of [[at(0), at(now.sunrise)], [at(now.sunset), at(1440)]])
+              if (to > from) rect(x + (from * w) / n, y, ((to - from) * w) / n, b, '#8882');
+          }
         const ticks = editorial ? 3 : tile ? 3 : 5;
         for (let j = 0; j <= ticks; j++) {
           const yy = y + (j * b) / ticks;
@@ -3832,22 +3839,18 @@ function setupPortal() {
             c.arc(xx, yy, 2.3, 0, Math.PI * 2);
             c.fillStyle = accent;
             c.fill();
-            text(
-              Math.round(t) + '°',
-              Math.max(x + 10, Math.min(x + w - 17, xx)),
-              Math.min(
+            const label = Math.round(t) + '°',
+              lx = Math.max(x + 10, Math.min(x + w - 17, xx)),
+              ly = Math.min(
                 y + b - 6,
                 yy +
                   (editorial
                     ? -9
                     : Math.max(12, ...ts.slice(Math.max(0, i - 2), i + 3).map((u) => Y(u) - yy + 10))),
-              ),
-              editorial ? 9 : 12,
-              28,
-              'center',
-              ink,
-              small,
-            );
+              );
+            // On paper of its own, clear of a rain bar.
+            if (!editorial) rect(lx - 11, ly - 7, 22, 13);
+            text(label, lx, ly, editorial ? 9 : 12, 28, 'center', ink, small);
           }
           if (editorial) {
             text(clock(i * step), xx, y - 39, 9, 32, 'center');

@@ -649,6 +649,45 @@ bool isDaytimeAt(int64_t t, bool fallback)
   return sinceSunrise < (sunsetTime - sunriseTime);
 }
 
+/* The nights within `hours` hourly entries, to the minute of the stored sun
+ * times (folded like isDaytimeAt). Without sun times each hour is day or
+ * night as a whole, by the weather service's own flag.
+ */
+std::vector<night_span_t> nightSpans(const owm_hourly_t *hourly, int hours)
+{
+  std::vector<night_span_t> spans;
+  const int64_t day = 86400;
+  const int64_t light = sunsetTime - sunriseTime;
+  const bool known = sunriseTime > 0 && light > 0;
+  for (int i = 0; i < hours; ++i)
+  {
+    float from = 0.0f, to = 1.0f;   // the dark part of this hour
+    if (known)
+    {
+      const int64_t s = ((hourly[i].dt - sunriseTime) % day + day) % day;
+      from = std::max<int64_t>(0, light - s) / 3600.0f;
+      to = std::min<int64_t>(3600, day - s) / 3600.0f;
+    }
+    else if (!hourly[i].weather.icon.endsWith("n"))
+    {
+      continue;
+    }
+    if (from >= to)
+    {
+      continue;
+    }
+    if (!spans.empty() && spans.back().to >= i + from - 0.001f)
+    {
+      spans.back().to = i + to;
+    }
+    else
+    {
+      spans.push_back({i + from, i + to});
+    }
+  }
+  return spans;
+}
+
 bool isDay(String icon)
 {
   // OpenWeatherMap indicates sun is up with d otherwise n for night

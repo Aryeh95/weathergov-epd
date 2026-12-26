@@ -4421,6 +4421,26 @@ static void dashboardOutlook(const owm_hourly_t *h)
   drawString(558, 475, fitted75(summary, 455), CENTER, DM_TEXT(COLOR_PRECIP));
 }
 
+#if defined(GREYS_75)
+// The tint behind a night on the outlook graph: rounded upper corners and a
+// flat base on the x axis. Only in greys: a screen of black dots reads as
+// rain on the black-and-white and colour panels.
+static void shadeNight(int x0, int y0, int w, int h)
+{
+  if (w <= 0 || h <= 0) return;
+  const int r = std::min(10, std::min(w / 2, h / 2));
+  if (r >= 2)
+  {
+    display.fillRoundRect(x0, y0, w, h, r, G75_LGW4);
+    display.fillRect(x0, y0 + h - r, w, r, G75_LGW4);
+  }
+  else
+  {
+    display.fillRect(x0, y0, w, h, G75_LGW4);
+  }
+}
+#endif
+
 void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
                       tm timeInfo)
 {
@@ -4580,39 +4600,12 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
 
 #if defined(GREYS_75)
   if (greys())
-  { // softly tint contiguous nighttime spans behind gridlines and plots
-    // with rounded upper corners and a flat base flush on the x-axis
-    int i = 0;
-    while (i < HOURLY_GRAPH_MAX)
+  { // softly tint the nights, sunset to sunrise, behind gridlines and plots
+    for (const night_span_t &night : nightSpans(hourly, HOURLY_GRAPH_MAX))
     {
-      if (isDaytimeAt(hourly[i].dt, hourly[i].weather.icon.endsWith("d")))
-      {
-        ++i;
-        continue;
-      }
-      const int runStart = i;
-      while (i < HOURLY_GRAPH_MAX
-             && !isDaytimeAt(hourly[i].dt, hourly[i].weather.icon.endsWith("d")))
-      {
-        ++i;
-      }
-      const int nx0 = static_cast<int>(std::round(xPos0 + 1 + (runStart * xInterval)));
-      const int nx1 = static_cast<int>(std::round(xPos0 + 1 + (i * xInterval)));
-      const int nw = nx1 - nx0;
-      const int nh = yPos1 - 1 - yPos0;
-      if (nw > 0 && nh > 0)
-      {
-        const int r = std::min(10, std::min(nw / 2, nh / 2));
-        if (r >= 2)
-        {
-          display.fillRoundRect(nx0, yPos0, nw, nh, r, G75_LGW4);
-          display.fillRect(nx0, yPos0 + nh - r, nw, r, G75_LGW4);
-        }
-        else
-        {
-          display.fillRect(nx0, yPos0, nw, nh, G75_LGW4);
-        }
-      }
+      const int nx0 = static_cast<int>(std::round(xPos0 + 1 + (night.from * xInterval)));
+      const int nx1 = static_cast<int>(std::round(xPos0 + 1 + (night.to * xInterval)));
+      shadeNight(nx0, yPos0, nx1 - nx0, yPos1 - 1 - yPos0);
     }
   }
 #endif
@@ -5038,8 +5031,6 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
     drawString(xTick, yPos1 + 1 + 12 + 4 + 3, timeBuffer, CENTER, G75_SUB_INK);
   }
 
-#if defined(GREYS_75)
-  if (greys())
   { // min/max peak callouts directly on the temperature curve
     int iMin = -1, iMax = -1;
     float minVal = INFINITY, maxVal = -INFINITY;
@@ -5055,8 +5046,8 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
       display.setFont(&FONT_7pt8b);
       auto drawPeak = [&](int idx, float val, bool preferAbove) {
         const int px = x_t[idx], py = y_t[idx];
-        display.fillCircle(px, py, 4, GxEPD_WHITE);
-        display.fillCircle(px, py, 2, GxEPD_BLACK);
+        display.fillCircle(px, py, 4, DM_BG);
+        display.fillCircle(px, py, 2, DM_GFX(ACCENT_COLOR));
         String lbl = String(static_cast<int>(std::lround(val)));
         lbl += tempDegree();
         const int lx = std::max(xPos0 + 16, std::min(xPos1 - 16, px));
@@ -5082,14 +5073,13 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
         if (ly > yPos1 - 4) ly = py - 8;
         if (ly < yPos0 + 14) ly = py + 19;
         const int half = getStringWidth(lbl) / 2 + 3;
-        display.fillRoundRect(lx - half, ly - 12, 2 * half + 1, 15, 3, GxEPD_WHITE);
-        drawString(lx, ly, lbl, CENTER, GxEPD_BLACK);
+        display.fillRoundRect(lx - half, ly - 12, 2 * half + 1, 15, 3, DM_BG);
+        drawString(lx, ly, lbl, CENTER, DM_FG);
       };
       drawPeak(iMax, maxVal, true);
       drawPeak(iMin, minVal, false);
     }
   }
-#endif
 
   return;
 } // end drawOutlookGraph
