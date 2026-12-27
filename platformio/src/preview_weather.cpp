@@ -24,6 +24,7 @@
 #include <aqi.h>
 
 #include "preview_weather.h"
+#include "alert_times.h"
 #include "_locale.h"
 #include "config.h"
 #include "conversions.h"
@@ -331,13 +332,13 @@ void previewWeatherToJson(JsonDocument &doc)
 #endif
   }
 
-  // [name, minutes it ends at (null: open), weekday if not today, level]
+  // [name, minutes it ends at (null: open), its weekday where needed, level],
+  // and for one still to come the minutes it starts at and that weekday
   JsonArray alerts = doc["alerts"].to<JsonArray>();
 #if DISPLAY_ALERTS
   if (meta.alertsUnavailable) doc["no_alert_data"] = true;
   int ignored[OWM_NUM_ALERTS] = {};
   filterAlerts(w->alerts, ignored, OWM_NUM_ALERTS);
-  const tm today = localAt(meta.when);
   for (int level = 3; level >= 1; --level)
   {
     for (size_t i = 0; i < w->alerts.size() && i < OWM_NUM_ALERTS; ++i)
@@ -348,12 +349,15 @@ void previewWeatherToJson(JsonDocument &doc)
       String name = x.event;
       toTitleCase(name);
       a.add(utf8(name));
+      const AlertTimes when = alertTimes(x.start, x.end, meta.when);
+      const auto add = [&](time_t t, bool day) {
+        const tm at = localAt(t);
+        a.add(at.tm_hour * 60 + at.tm_min);
+        a.add(day ? utf8(LC_ABDAY[at.tm_wday]) : String());
+      };
       if (x.end > 0)
       {
-        const tm end = localAt(x.end);
-        a.add(end.tm_hour * 60 + end.tm_min);
-        a.add(end.tm_yday == today.tm_yday && end.tm_year == today.tm_year
-              ? String() : utf8(LC_ABDAY[end.tm_wday]));
+        add(x.end, when.endDay);
       }
       else
       {
@@ -361,6 +365,7 @@ void previewWeatherToJson(JsonDocument &doc)
         a.add("");
       }
       a.add(level);
+      if (when.ahead) add(x.start, when.startDay);
     }
   }
 #endif

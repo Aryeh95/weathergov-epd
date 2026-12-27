@@ -100,7 +100,7 @@ The DIY build takes an optional BME280, BME680 or SHT40/41/45 indoor sensor. The
   </tr>
 </table>
 
-The four-grey builds (`seeed_xiao_ee04_grey` and `seeed_reterminal_e1001_grey`) share the English and Hebrew dashboard with the 7.3" E1002 and 7.5" black/white/red panel. The header groups estimated days remaining with battery percentage. An alert strip shows active warnings and expiry times. A failed alert check is labelled separately, and cached pages keep the original update time.
+The four-grey builds (`seeed_xiao_ee04_grey` and `seeed_reterminal_e1001_grey`) share the English and Hebrew dashboard with the 7.3" E1002 and 7.5" black/white/red panel. The header groups estimated days remaining with battery percentage. An alert strip shows the warnings with when each ends, or both ends of one still to come ("Thu 10am-Fri 1am"). A failed alert check is labelled separately, and cached pages keep the original update time.
 
 The portal still controls the two widget columns (five or six rows), forecast length (five to seven days) and graph length (24 to 48 hours). The New York previews use six rows, seven days and 24 hours with dew point enabled. The summary under the graph shows the first stretch of hours with at least a 50% precipitation chance and its peak probability. If the forecast ends during that stretch, the display omits the end time. Otherwise, when no stretch qualifies, look for strong gusts, a temperature change or the peak precipitation chance.
 

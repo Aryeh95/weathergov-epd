@@ -291,7 +291,7 @@ print(json.dumps(result))
       assert(contrast(label.color, badge.color) >= 4.5, board + ' alert badge contrast');
       if (dark) {
         const white = texts.find((t) => t.s === 'Wed').color;
-        for (const s of ['High wind warning until 10pm    |    Coastal flood warning until 6pm    |    Wind advisory until 6pm', '60°'])
+        for (const s of ['High wind warning Thu 10am-Fri 1am    |    Coastal flood warning Thu 7am-Fri 6am', '60°'])
           assert.equal(texts.find((t) => t.s === s).color, white, s + ' in the dark');
       }
     }

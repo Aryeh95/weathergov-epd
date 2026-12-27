@@ -37,6 +37,7 @@
 #include "sun.h"
 #include "smooth.h"
 #include "outlook.h"
+#include "alert_times.h"
 #include "update_check.h"
 #if defined(GREYS_75) || defined(DISP_3C_B)
 #include "current_icon.h"
@@ -3925,27 +3926,33 @@ static void dashboardAlerts(std::vector<owm_alerts_t> &alerts)
                        String(count) + (count == 1 ? " alert" : " alerts");
   drawString(origin + tab / 2, 52, title, CENTER, DM_BG);
   int used = tab + 10;
-  tm today = {};
-  localtime_r(&now, &today);
+  const auto at = [](time_t t, bool day) {
+    tm local = {};
+    localtime_r(&t, &local);
+    char buf[40] = {};
+    _strftime(buf, sizeof(buf), TIME_FORMAT, &local);
+    String clock = buf;
+    clock.trim();
+    if (clock.endsWith("am") || clock.endsWith("pm")) clock.replace(":00", "");
+    return day ? String(LC_ABDAY[local.tm_wday]) + " " + clock : clock;
+  };
   for (int k = 0; k < count; ++k)
   {
     auto &a = alerts[order[k]];
     String name = a.event;
     toTitleCase(name);
     String until;
-    if (a.end > 0)
+    const AlertTimes when = alertTimes(a.start, a.end, now);
+    if (when.ahead)
+    { // still to come: "High Wind Warning Thu 10am-Fri 1am"
+      const String from = at(a.start, when.startDay);
+      if (a.end <= 0) until = String(LC_RTL ? " מ-" : " from ") + from;
+      else until = LC_RTL ? " מ-" + from + " עד " + at(a.end, when.endDay)
+                          : " " + from + "-" + at(a.end, when.endDay);
+    }
+    else if (a.end > 0)
     {
-      time_t end = a.end;
-      tm last = {};
-      localtime_r(&end, &last);
-      char buf[40] = {};
-      const bool same = last.tm_yday == today.tm_yday && last.tm_year == today.tm_year;
-      _strftime(buf, sizeof(buf), TIME_FORMAT, &last);
-      String clock = buf;
-      clock.trim();
-      if (clock.endsWith("am") || clock.endsWith("pm")) clock.replace(":00", "");
-      if (!same) clock = String(LC_ABDAY[last.tm_wday]) + " " + clock;
-      until = String(LC_RTL ? " עד " : " until ") + clock;
+      until = String(LC_RTL ? " עד " : " until ") + at(a.end, when.endDay);
     }
     const int available = 792 - used - (k + 1 < count ? 52 : 0);
     if (k && getStringWidth(name + until) > available)

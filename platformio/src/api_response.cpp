@@ -1391,6 +1391,7 @@ DeserializationError deserializeNWSAlerts(WiFiClient &json,
   JsonObject props = filter["features"][0]["properties"].to<JsonObject>();
   props["event"]     = true;
   props["effective"] = true;
+  props["onset"]     = true;
   props["expires"]   = true;
   props["ends"]      = true;
 
@@ -1415,9 +1416,14 @@ DeserializationError deserializeNWSAlerts(WiFiClient &json,
     JsonObject props = feature["properties"];
     owm_alerts_t new_alert = {};
     new_alert.event = props["event"].as<const char *>();
-    new_alert.start = parseISO8601(props["effective"].as<const char *>());
-    // "ends" is when the weather is over; "expires" is only when this message
-    // is due to be replaced, often days before. Some alerts have no "ends".
+    // "onset" to "ends" is the weather itself. "effective" to "expires" is
+    // only how long this message stands, often over days before; it fills in
+    // for an alert without the others.
+    new_alert.start = parseISO8601(props["onset"].as<const char *>());
+    if (new_alert.start <= 0)
+    {
+      new_alert.start = parseISO8601(props["effective"].as<const char *>());
+    }
     new_alert.end   = parseISO8601(props["ends"].as<const char *>());
     if (new_alert.end <= 0)
     {

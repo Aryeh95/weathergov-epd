@@ -7,6 +7,7 @@
 #endif
 #include "wake_schedule.h"
 #include "outlook.h"
+#include "alert_times.h"
 #include "refresh_count.h"
 #define GREYS_75
 #include "current_icon.h"
@@ -138,6 +139,18 @@ int main()
   assert(is(spell({201, 600, 600}), Wet::Snow, Wet::Storm, 1, 2));
   assert(is(spell({500, 600}, false), Wet::Rain, Wet::Snow, 2, 3));
   assert(spell({500, 600}, false).end == -1 && spell({500, 600}, false).stop == 3);
+
+  const auto told = [](time_t start, time_t end, bool ahead, bool startDay, bool endDay) {
+    const AlertTimes t = alertTimes(start, end, at(12, 26, 19, 47));
+    return t.ahead == ahead && t.startDay == startDay && t.endDay == endDay; };
+  assert(told(at(12, 26, 18), at(12, 26, 21), false, false, false)); // until 9pm
+  assert(told(at(12, 26, 18), at(12, 28, 19), false, false, true));  // until Mon 7pm
+  assert(told(at(12, 28, 1), at(12, 28, 19), true, true, false));    // Mon 1am-7pm
+  assert(told(at(12, 26, 22), at(12, 27, 6), true, false, true));    // 10pm-Sun 6am
+  assert(told(at(12, 27, 19), at(12, 29, 6), true, true, true));     // Sun 7pm-Tue 6am
+  assert(told(at(12, 28, 1), 0, true, true, false));                 // from Mon 1am
+  assert(told(0, 0, false, false, false));
+  assert(told(at(12, 28, 1), at(12, 26, 21), false, false, false));  // muddled: until
 
   assert(nextWeatherWake(at(1, 5, 5, 0, 20), 2, 5, 0) == 100);
   assert(nextWeatherWake(at(1, 5, 5, 1, 50), 2, 5, 0) == 130);

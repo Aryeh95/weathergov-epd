@@ -808,6 +808,8 @@ int main(int argc, char **argv)
   owm_alerts_t b = a;
   b.event = "גלי חום";
   b.tags = "חום";
+  b.start = local(2026, 10, 6, 10, 0);   // still to come
+  b.end = local(2026, 10, 6, 19, 0);
   alerts.push_back(b);
   drawPage((outDir + "/sim_netanya_alerts2.ppm").c_str(), "", false);
   alerts.clear();

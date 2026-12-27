@@ -55,6 +55,7 @@
 #include "units.h"
 #include "smooth.h"
 #include "outlook.h"
+#include "alert_times.h"
 #include "sun.h"
 #include "text709.h"
 
@@ -973,8 +974,6 @@ void layout709Begin(std::vector<owm_alerts_t> &alerts,
   int ignore[OWM_NUM_ALERTS] = {0};
   filterAlerts(alerts, ignore, OWM_NUM_ALERTS);
   const time_t now = nowUtc();
-  tm today;
-  localtime_r(&now, &today);
   for (size_t i = 0; i < alerts.size() && i < OWM_NUM_ALERTS; ++i)
   {
     if (ignore[i])
@@ -999,13 +998,25 @@ void layout709Begin(std::vector<owm_alerts_t> &alerts,
                                                : 2;
     }
     if (alerts[i].end > 0 && alerts[i].end <= now) continue;
-    if (alerts[i].end > 0)
+    const time_t start = static_cast<time_t>(alerts[i].start);
+    const time_t end = static_cast<time_t>(alerts[i].end);
+    const AlertTimes when = alertTimes(start, end, now);
+    if (when.ahead)
+    { // "Mon 1am-7pm", "10pm-Mon 6am"
+      const auto at = [](time_t t, bool day) {
+        tm local;
+        localtime_r(&t, &local);
+        return (day ? String(LC_ABDAY[local.tm_wday]) + " " : String()) + clockShort(t);
+      };
+      a.until = end > 0 ? at(start, when.startDay) + "-" + at(end, when.endDay)
+                        : String(TXT709_FROM " ") + at(start, when.startDay);
+    }
+    else if (end > 0)
     {
-      const time_t end = static_cast<time_t>(alerts[i].end);
       tm last;
       localtime_r(&end, &last);
       a.until = String(TXT709_UNTIL " ") + clockShort(end);
-      if (last.tm_yday != today.tm_yday || last.tm_year != today.tm_year)
+      if (when.endDay)
       {
         a.until += String(" ") + LC_DAY[last.tm_wday];
       }

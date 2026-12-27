@@ -3620,8 +3620,8 @@ function setupPortal() {
               ['Tue', 52, 41, 0, '', 'clear', 'Sunny'],
             ],
             alerts: [
-              ['High wind warning', 1320, '', 3],
-              ['Coastal flood warning', 1080, '', 3],
+              ['High wind warning', 60, 'Fri', 3, 600, 'Thu'],
+              ['Coastal flood warning', 360, 'Fri', 3, 420, 'Thu'],
               ['Wind advisory', 1080, '', 1],
             ],
             values: {
@@ -4211,8 +4211,12 @@ function setupPortal() {
       const updated =
         tr('Updated ', 'עודכן ') + time + (battery && '   ▰  ' + battery + (left && ' · ' + left));
       const heading = wx.date;
-      const until = ([, end, day]) =>
-        end == null ? '' : tr(' until ', ' עד ') + (day ? day + ' ' : '') + clockText(end, clock24 || !!day, true);
+      const until = ([, end, day, , start, startDay]) => {
+        const at = (m, d) => (d ? d + ' ' : '') + clockText(m, clock24, true);
+        if (start == null) return end == null ? '' : tr(' until ', ' עד ') + at(end, day);
+        if (end == null) return tr(' from ', ' מ-') + at(start, startDay);
+        return tr(' ', ' מ-') + at(start, startDay) + tr('-', ' עד ') + at(end, day);
+      };
       function conditions(x, y) {
         // the sun's rays below the alerts
         const rays = !color && alerts.length && now.icon === 'partly';
