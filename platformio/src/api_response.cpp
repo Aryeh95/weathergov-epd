@@ -1392,6 +1392,7 @@ DeserializationError deserializeNWSAlerts(WiFiClient &json,
   props["event"]     = true;
   props["effective"] = true;
   props["expires"]   = true;
+  props["ends"]      = true;
 
   JsonDocument doc;
   DeserializationError error = deserializeJson(doc, json,
@@ -1415,7 +1416,13 @@ DeserializationError deserializeNWSAlerts(WiFiClient &json,
     owm_alerts_t new_alert = {};
     new_alert.event = props["event"].as<const char *>();
     new_alert.start = parseISO8601(props["effective"].as<const char *>());
-    new_alert.end   = parseISO8601(props["expires"]  .as<const char *>());
+    // "ends" is when the weather is over; "expires" is only when this message
+    // is due to be replaced, often days before. Some alerts have no "ends".
+    new_alert.end   = parseISO8601(props["ends"].as<const char *>());
+    if (new_alert.end <= 0)
+    {
+      new_alert.end = parseISO8601(props["expires"].as<const char *>());
+    }
     // weather.gov does not provide a short category tag like OpenWeatherMap
     // did; reuse the event text so exact-duplicate alerts (ex. issued for
     // multiple overlapping zones) can still be deduplicated.
