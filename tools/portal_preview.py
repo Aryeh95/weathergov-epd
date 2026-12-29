@@ -74,7 +74,11 @@ def info(board, locale="en_US"):
          "default_timezone": ("IST-2IDT,M3.4.4/26,M10.5.0" if locale.startswith("he")
                               else "EST5EDT,M3.2.0,M11.1.0"),
          "default_forecast_source": "ims" if locale.startswith("he") else "nws",
-         "fonts": ["Bitter", "FreeSans", "Lato", "Montserrat", "Ubuntu"],
+         "fonts": (["Heebo"] if locale.startswith("he") else
+                   ["LodestarPlus"] if board == "red" else
+                   ["Bitter", "LodestarPlus"] if board in ("709", "426") else
+                   ["Bitter", "FreeSans", "LodestarPlus"] if board == "ee04" else
+                   ["FreeSans", "Bitter", "LodestarPlus"]),
          "last_wake": wake,
          "refreshes": {"count": 253, "failed": 1, "problem": 1, "last_ms": 17800,
                        "since": now - 5 * 86400, "last_failed": now - 2 * 86400}}

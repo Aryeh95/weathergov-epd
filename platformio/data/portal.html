@@ -1639,6 +1639,7 @@ const FONT_CSS = {
   FreeSans: 'Helvetica, Arial, "Liberation Sans", FreeSans, sans-serif',
   FreeSerif: '"Times New Roman", Times, "Liberation Serif", FreeSerif, serif',
   FreeMono: '"Courier New", Courier, "Liberation Mono", FreeMono, monospace',
+  LodestarPlus: '"NV Lodestar", "Barlow Semi Condensed", "Arial Narrow", sans-serif',
   Bitter: 'Bitter, "Roboto Slab", serif',
   Lato_Regular: 'Lato, sans-serif',
   Montserrat_Regular: 'Montserrat, sans-serif',
@@ -1661,6 +1662,7 @@ const GOOGLE_FONTS = {
 };
 let fontList = null; // families in this firmware, from /info
 function fontLabel(name) {
+  if (name === 'LodestarPlus') return 'Lodestar B+';
   return name.replace(/_(Regular|R)$/, '').replace(/([a-z])([A-Z])/g, '$1 $2');
 }
 function addOption(sel, value, text) {
@@ -1698,6 +1700,11 @@ function selectFontIn(id, name) {
   sel.value = name;
 }
 function selectFont(name, small) {
+  // Older 4 MB configurations can still name the previous Latin family.
+  if (fontList && fontList.length === 1 && fontList[0] === 'LodestarPlus') {
+    if (name === 'FreeSans' || name === 'Bitter') name = 'LodestarPlus';
+    if (small === 'FreeSans' || small === 'Bitter') small = 'LodestarPlus';
+  }
   const first = el('s_font').options[0];
   selectFontIn('s_font', name || (first ? first.value : 'FreeSans'));
   selectFontIn('s_font_small', small || '');
@@ -3128,14 +3135,19 @@ function setupPortal() {
     el('s_dew').parentElement.hidden = true;
     chart.append(el('graphbox'));
   }
-  if (homeTiles || (!fastE6 && !fast75 && !graphChoice && fixedLayout)) look.dataset.omit = 'true';
+  const fixedFonts = fixedLayout && fontList && fontList.includes('LodestarPlus') && fontList.length > 1;
+  if (fixedFonts) {
+    for (const id of ['s_font', 's_font_small']) el(id).parentElement.style.display = '';
+    el('fontprev').style.display = '';
+  }
+  if (!fixedFonts && (homeTiles || (!fastE6 && !fast75 && !graphChoice && fixedLayout))) look.dataset.omit = 'true';
   widgets.querySelector('legend').textContent = tr(
     homeTiles ? 'Left to right' : graphChoice ? 'Reading order' : 'Widget positions',
     'מיקום היישומונים',
   );
   if (graphChoice) {
     chart.append(el('s_dark').parentElement);
-    look.dataset.omit = 'true';
+    if (!fixedFonts) look.dataset.omit = 'true';
     el('graphbox')
       .querySelectorAll('.hint')
       .forEach((e) => (e.hidden = true));
@@ -3144,7 +3156,7 @@ function setupPortal() {
       '<div class="hint">Faster refresh takes about 15–20 seconds. Every tenth update uses the normal waveform to clear the panel.</div>',
     );
   }
-  if (!fixedLayout) {
+  if (!fixedLayout || fixedFonts) {
     el('s_font_small').previousElementSibling.textContent = tr('Small text font', 'גופן לטקסט קטן');
     el('s_font').previousElementSibling.textContent = tr('Main font', 'גופן ראשי');
   }
@@ -3711,7 +3723,7 @@ function setupPortal() {
       const c = canvas.getContext('2d');
       c.scale(scale, scale);
       c.imageSmoothingQuality = 'high';
-      const main = fixedLayout ? 'Georgia,serif' : FONT_CSS[v('s_font')] || 'Arial',
+      const main = FONT_CSS[v('s_font')] || (fixedLayout ? 'Georgia,serif' : 'Arial'),
         small = FONT_CSS[v('s_font_small')] || main;
       let ink = dark ? '#ece9e7' : color ? '#201d26' : '#202224';
       const accent = dark ? '#ffd05a' : color || info.red ? '#971826' : ink,

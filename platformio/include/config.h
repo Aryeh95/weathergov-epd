@@ -476,6 +476,7 @@
 // the reTerminal E1002 (8 MB) can carry several.
 //
 //   FONT           FONT_INCLUDE_ NAME       FAMILY          LICENSE
+//   Lodestar B+    LodestarPlus             NV Lodestar     SIL OFL v1.1
 //   Bitter         Bitter                   Bitter          SIL OFL v1.1
 //   FreeMono       FreeMono                 GNU FreeFont    GNU GPL v3.0
 //   FreeSans       FreeSans                 GNU FreeFont    GNU GPL v3.0
@@ -506,21 +507,23 @@
 //   FreeSans font, but this project supports the ability to modularly swap
 //   fonts. Using a font other than FreeSans may result in undesired spacing or
 //   other artifacts. An unknown or missing "font" setting falls back to the
-//   first family switched on here.
+//   default for the selected layout and language.
 // A family can also be switched on from the command line, which leaves
 // this file alone: PLATFORMIO_BUILD_FLAGS="-D FONT_INCLUDE_Bitter=1" pio run
-// (on the FireBeetle's 4 MB that takes the firmware from 89% to 94% of its
-// slot).
-#define FONT_INCLUDE_FreeSans 1
-// A right-to-left locale (he_IL) needs a family whose high slots carry the
-// Hebrew alphabet; settings.cpp switches to the first such family when the
-// configured one has none. The he_IL locale's defaults file switches Heebo
-// on; for another build:
-// #define FONT_INCLUDE_Heebo 1
-#if (defined(BOARD_RETERMINAL_E1002) || defined(BOARD_XIAO_EE05) \
-     || defined(BOARD_XIAO_EE04)) \
-    && !defined(FONT_INCLUDE_Bitter)
-  #define FONT_INCLUDE_Bitter 1
+// Fixed-size layouts have their own Bitter and Lodestar faces. The
+// general-purpose boards retain FreeSans, and the 4 MB FireBeetle has
+// room for one Latin family. Hebrew and Polish keep their native faces.
+#if defined(BOARD_RETERMINAL_E1002) || defined(BOARD_XIAO_EE05) \
+    || defined(BOARD_XIAO_EE04) || defined(BOARD_XIAO_EE02)
+  #if !defined(DISP_4G_426) && !defined(DISP_7C_709)
+    #define FONT_INCLUDE_FreeSans 1
+  #endif
+  #ifndef FONT_INCLUDE_Bitter
+    #define FONT_INCLUDE_Bitter 1
+  #endif
+#endif
+#if (LANGUAGES_ALL || LOCALE_FONT_ENCODING == 0) && !defined(FONT_INCLUDE_LodestarPlus)
+  #define FONT_INCLUDE_LodestarPlus 1
 #endif
 
 // FORECAST TEMPERATURE ORDER

@@ -17,27 +17,27 @@
 
 #define FONT_SMALL_BELOW_PT 11
 
-#if ((!defined(DISP_7C_709) && !defined(DISP_4G_426))) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && (defined(GREYS_75)))
+#if ((!defined(DISP_7C_709) && !defined(DISP_4G_426)))
   #define FONT_TABLE_HAS_5pt8b 1
 #else
   #define FONT_TABLE_HAS_5pt8b 0
 #endif
-#if ((!defined(DISP_7C_709) && !defined(DISP_4G_426))) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && (DISPLAY_DAILY_PRECIP))
+#if ((!defined(DISP_7C_709) && !defined(DISP_4G_426))) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && (DISPLAY_DAILY_PRECIP)) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && (defined(DISP_7C_E6))) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && (defined(GREYS_75) && FONT_INCLUDE_LodestarPlus))
   #define FONT_TABLE_HAS_6pt8b 1
 #else
   #define FONT_TABLE_HAS_6pt8b 0
 #endif
-#if ((!defined(DISP_7C_709) && !defined(DISP_4G_426))) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && (defined(DISP_7C_E6))) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && (defined(GREYS_75)))
+#if ((!defined(DISP_7C_709) && !defined(DISP_4G_426))) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && (defined(DISP_7C_E6))) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && (defined(GREYS_75) && FONT_INCLUDE_LodestarPlus)) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && (defined(GREYS_75)))
   #define FONT_TABLE_HAS_7pt8b 1
 #else
   #define FONT_TABLE_HAS_7pt8b 0
 #endif
-#if ((!defined(DISP_7C_709) && !defined(DISP_4G_426))) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && !(defined(WIND_INDICATOR_ARROW))) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && (defined(GREYS_75))) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && defined(WIND_INDICATOR_ARROW))
+#if ((!defined(DISP_7C_709) && !defined(DISP_4G_426))) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && !(defined(WIND_INDICATOR_ARROW))) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && (defined(DISP_7C_E6))) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && (defined(GREYS_75))) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && defined(WIND_INDICATOR_ARROW))
   #define FONT_TABLE_HAS_8pt8b 1
 #else
   #define FONT_TABLE_HAS_8pt8b 0
 #endif
-#if ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && !(!defined(DISP_BW_V1))) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && (defined(GREYS_75)))
+#if ((!defined(DISP_7C_709) && !defined(DISP_4G_426))) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && !(!defined(DISP_BW_V1))) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && (defined(GREYS_75)))
   #define FONT_TABLE_HAS_9pt8b 1
 #else
   #define FONT_TABLE_HAS_9pt8b 0
@@ -72,7 +72,7 @@
 #else
   #define FONT_TABLE_HAS_26pt8b 0
 #endif
-#if ((!defined(DISP_7C_709) && !defined(DISP_4G_426)))
+#if ((!defined(DISP_7C_709) && !defined(DISP_4G_426))) || ((!defined(DISP_7C_709) && !defined(DISP_4G_426)) && (FONT_INCLUDE_LodestarPlus))
   #define FONT_TABLE_HAS_48pt8b_temperature 1
 #else
   #define FONT_TABLE_HAS_48pt8b_temperature 0
@@ -348,6 +348,45 @@
 #endif
 #if FONT_TABLE_HAS_48pt8b_temperature
   #include "Lato_Regular/Lato_Regular_48pt8b_temperature.h"
+#endif
+#endif
+
+#if defined(FONT_INCLUDE_LodestarPlus) && FONT_INCLUDE_LodestarPlus
+#if FONT_TABLE_HAS_5pt8b
+  #include "LodestarPlus/LodestarPlus_5pt8b.h"
+#endif
+#if FONT_TABLE_HAS_6pt8b
+  #include "LodestarPlus/LodestarPlus_6pt8b.h"
+#endif
+#if FONT_TABLE_HAS_7pt8b
+  #include "LodestarPlus/LodestarPlus_7pt8b.h"
+#endif
+#if FONT_TABLE_HAS_8pt8b
+  #include "LodestarPlus/LodestarPlus_8pt8b.h"
+#endif
+#if FONT_TABLE_HAS_9pt8b
+  #include "LodestarPlus/LodestarPlus_9pt8b.h"
+#endif
+#if FONT_TABLE_HAS_11pt8b
+  #include "LodestarPlus/LodestarPlus_11pt8b.h"
+#endif
+#if FONT_TABLE_HAS_12pt8b
+  #include "LodestarPlus/LodestarPlus_12pt8b.h"
+#endif
+#if FONT_TABLE_HAS_14pt8b
+  #include "LodestarPlus/LodestarPlus_14pt8b.h"
+#endif
+#if FONT_TABLE_HAS_16pt8b
+  #include "LodestarPlus/LodestarPlus_16pt8b.h"
+#endif
+#if FONT_TABLE_HAS_22pt8b
+  #include "LodestarPlus/LodestarPlus_22pt8b.h"
+#endif
+#if FONT_TABLE_HAS_26pt8b
+  #include "LodestarPlus/LodestarPlus_26pt8b.h"
+#endif
+#if FONT_TABLE_HAS_48pt8b_temperature
+  #include "LodestarPlus/LodestarPlus_48pt8b_temperature.h"
 #endif
 #endif
 
@@ -838,6 +877,9 @@ static const font_family_t FONT_FAMILIES[] = {
 #endif
 #if defined(FONT_INCLUDE_Lato_Regular) && FONT_INCLUDE_Lato_Regular
   {"Lato_Regular", FONT_ENC_LATIN1, {FONT_FACE_5pt8b(Lato_Regular), FONT_FACE_6pt8b(Lato_Regular), FONT_FACE_7pt8b(Lato_Regular), FONT_FACE_8pt8b(Lato_Regular), FONT_FACE_9pt8b(Lato_Regular), FONT_FACE_11pt8b(Lato_Regular), FONT_FACE_12pt8b(Lato_Regular), FONT_FACE_14pt8b(Lato_Regular), FONT_FACE_16pt8b(Lato_Regular), FONT_FACE_22pt8b(Lato_Regular), FONT_FACE_26pt8b(Lato_Regular), FONT_FACE_48pt8b_temperature(Lato_Regular)}},
+#endif
+#if defined(FONT_INCLUDE_LodestarPlus) && FONT_INCLUDE_LodestarPlus
+  {"LodestarPlus", FONT_ENC_LATIN1, {FONT_FACE_5pt8b(LodestarPlus), FONT_FACE_6pt8b(LodestarPlus), FONT_FACE_7pt8b(LodestarPlus), FONT_FACE_8pt8b(LodestarPlus), FONT_FACE_9pt8b(LodestarPlus), FONT_FACE_11pt8b(LodestarPlus), FONT_FACE_12pt8b(LodestarPlus), FONT_FACE_14pt8b(LodestarPlus), FONT_FACE_16pt8b(LodestarPlus), FONT_FACE_22pt8b(LodestarPlus), FONT_FACE_26pt8b(LodestarPlus), FONT_FACE_48pt8b_temperature(LodestarPlus)}},
 #endif
 #if defined(FONT_INCLUDE_Montserrat_Regular) && FONT_INCLUDE_Montserrat_Regular
   {"Montserrat_Regular", FONT_ENC_LATIN1, {FONT_FACE_5pt8b(Montserrat_Regular), FONT_FACE_6pt8b(Montserrat_Regular), FONT_FACE_7pt8b(Montserrat_Regular), FONT_FACE_8pt8b(Montserrat_Regular), FONT_FACE_9pt8b(Montserrat_Regular), FONT_FACE_11pt8b(Montserrat_Regular), FONT_FACE_12pt8b(Montserrat_Regular), FONT_FACE_14pt8b(Montserrat_Regular), FONT_FACE_16pt8b(Montserrat_Regular), FONT_FACE_22pt8b(Montserrat_Regular), FONT_FACE_26pt8b(Montserrat_Regular), FONT_FACE_48pt8b_temperature(Montserrat_Regular)}},

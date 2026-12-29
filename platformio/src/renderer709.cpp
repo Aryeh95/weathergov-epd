@@ -60,8 +60,14 @@
 #include "text709.h"
 
 #include "assets709/fonts709.h"
+#if FONT_INCLUDE_LodestarPlus
+#include "font_choice.h"
+#include "assets709/lodestar709.h"
+#else
+static const Font709 &selected709(const Font709 &face) { return face; }
+#endif
 
-// All text in Bitter (chosen on the panel, 2026-10-16): the small sizes
+// Default text in Bitter (chosen on the panel, 2026-10-16): the small sizes
 // once set in FreeSans are drawn in Bitter at the same pixel size, the
 // chips' bold words in Bitter semibold. At 282 ppi Bitter's serifs hold at
 // 22 px (on the 800x480 panels' ~125 ppi they do not, hence FreeSans
@@ -462,8 +468,9 @@ static const char *nextChar(const char *s, int &code)
   return s + 1;
 }
 
-static int textWidth(const char *s, const Font709 &f)
+static int textWidth(const char *s, const Font709 &requested)
 {
+  const Font709 &f = selected709(requested);
   int w = 0;
   while (*s)
   {
@@ -482,9 +489,10 @@ static int textWidth(const String &s, const Font709 &f)
 }
 
 // Returns the x the next character would start at.
-static int drawText(int x, int y, const char *s, const Font709 &f,
+static int drawText(int x, int y, const char *s, const Font709 &requested,
                     uint16_t ink = K, Anchor a = LA, int grey = 0)
 {
+  const Font709 &f = selected709(requested);
   const int w = textWidth(s, f);
   switch (a)
   {

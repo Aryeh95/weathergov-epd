@@ -31,6 +31,9 @@ static const char *const FONT_FAMILY_NAMES[] = {
 #if defined(FONT_INCLUDE_Lato_Regular) && FONT_INCLUDE_Lato_Regular
   "Lato_Regular",
 #endif
+#if defined(FONT_INCLUDE_LodestarPlus) && FONT_INCLUDE_LodestarPlus
+  "LodestarPlus",
+#endif
 #if defined(FONT_INCLUDE_Montserrat_Regular) && FONT_INCLUDE_Montserrat_Regular
   "Montserrat_Regular",
 #endif
@@ -88,6 +91,9 @@ static const uint8_t FONT_FAMILY_ENCODING[] = {
   FONT_ENC_ISO8859_2,
 #endif
 #if defined(FONT_INCLUDE_Lato_Regular) && FONT_INCLUDE_Lato_Regular
+  FONT_ENC_LATIN1,
+#endif
+#if defined(FONT_INCLUDE_LodestarPlus) && FONT_INCLUDE_LodestarPlus
   FONT_ENC_LATIN1,
 #endif
 #if defined(FONT_INCLUDE_Montserrat_Regular) && FONT_INCLUDE_Montserrat_Regular

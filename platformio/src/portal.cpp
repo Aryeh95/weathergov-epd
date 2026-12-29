@@ -339,9 +339,7 @@ static void handleGetInfo()
   doc["board"] = "FireBeetle ESP32";
 #endif
 #if defined(DISP_7C_709) || defined(DISP_4G_426)
-  // The 1600x1200 and 4.26in layouts are fixed: no widget slots, one
-  // pairing of fonts, no dark version. The page hides the settings that do
-  // not apply.
+  // The 1600x1200 and 4.26in layouts use dedicated tile settings.
   doc["layout"] = "fixed";
 #endif
 #if defined(DISP_4G_426)
@@ -403,7 +401,7 @@ static void handleGetInfo()
   {
     for (int i = 0; i < FONT_FAMILY_NAME_COUNT; ++i)
     {
-#if defined(GREYS_75)
+#if defined(GREYS_75) || defined(DISP_4G_426) || defined(DISP_7C_709)
       const bool first = strcmp(FONT_FAMILY_NAMES[i], "Bitter") == 0;
 #else
       const bool first = true;

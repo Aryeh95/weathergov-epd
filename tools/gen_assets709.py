@@ -105,12 +105,13 @@ def render_face(path, px, only, autohint):
         face.glyph.render(freetype.FT_RENDER_MODE_MONO)
         g = face.glyph
         bm = g.bitmap
+        pixels = bm.buffer
         off = len(bitmaps)
         acc, mask = 0, 0x80
         for y in range(bm.rows):
             row = y * bm.pitch
             for x in range(bm.width):
-                if bm.buffer[row + (x >> 3)] & (0x80 >> (x & 7)):
+                if pixels[row + (x >> 3)] & (0x80 >> (x & 7)):
                     acc |= mask
                 mask >>= 1
                 if mask == 0:
@@ -125,7 +126,44 @@ def render_face(path, px, only, autohint):
     return bytes(bitmaps), glyphs, ascent, descent, m.height >> 6
 
 
+def emit_face(f, name, bitmaps, glyphs, asc, desc, yadv):
+    f.write("static const uint8_t F709_%s_BITS[] PROGMEM = {\n" % name)
+    for i in range(0, len(bitmaps), 16):
+        f.write("  " + ",".join("0x%02X" % b for b in bitmaps[i:i + 16]) + ",\n")
+    f.write("};\nstatic const Glyph709 F709_%s_GLYPHS[] PROGMEM = {\n" % name)
+    for g in glyphs:
+        f.write("  {%d,%d,%d,%d,%d,%d},\n" % g)
+    f.write("};\nstatic const Font709 F_%s PROGMEM = {F709_%s_BITS, F709_%s_GLYPHS, "
+            "0x%02X, 0x%02X, %d, %d, %d};\n\n" % (name, name, name, FIRST, LAST, asc, desc, yadv))
+
+
+def write_lodestar():
+    """Use the same layout anchors as Bitter, including the digit-only faces."""
+    path = os.path.join(TTF, "NV_Lodestar-Regular.ttf")
+    with open(os.path.join(OUT, "lodestar709.h"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(NOTE + "// NV Lodestar, SIL OFL 1.1 (fonts/ttf/Lodestar-OFL.txt)\n#pragma once\n")
+        faces = {}
+        for name, key, px, only, _ in FACES:
+            if not key.startswith("bitter"):
+                continue
+            tag = "LD_" + str(px) + ("D" if only else "")
+            if tag not in faces.values():
+                data, glyphs, asc, desc, height = render_face(path, round(px * .95), only, True)
+                if not only:
+                    off, w, h, adv, x, y = glyphs[0]
+                    glyphs[0] = (off, w, h, adv + (2 if px < 30 else 4), x, y)
+                emit_face(f, tag, data, glyphs, asc, desc, height)
+            faces[name] = tag
+        f.write("\nstatic const Font709 &selected709(const Font709 &face)\n{\n")
+        for name, tag in faces.items():
+            small = int(tag[3:].rstrip("D")) < 30
+            index = "FONT_SMALL_FAMILY_INDEX" if small else "FONT_FAMILY_INDEX"
+            f.write(f"  if (&face == &F_{name}) return usesLodestar({index}) ? F_{tag} : face;\n")
+        f.write("  return face;\n}\n")
+
+
 def write_fonts():
+    write_lodestar()
     files = face_files()
     total = 0
     with open(os.path.join(OUT, "fonts709.h"), "w", encoding="utf-8", newline="\n") as f:
@@ -139,14 +177,7 @@ def write_fonts():
                 "  uint8_t first, last;\n  int16_t ascent, descent, yAdvance;\n};\n\n")
         for name, key, px, only, hint in FACES:
             bitmaps, glyphs, asc, desc, yadv = render_face(files[key], px, only, hint)
-            f.write("static const uint8_t F709_%s_BITS[] PROGMEM = {\n" % name)
-            for i in range(0, len(bitmaps), 16):
-                f.write("  " + ",".join("0x%02X" % b for b in bitmaps[i:i + 16]) + ",\n")
-            f.write("};\nstatic const Glyph709 F709_%s_GLYPHS[] PROGMEM = {\n" % name)
-            for g in glyphs:
-                f.write("  {%d,%d,%d,%d,%d,%d},\n" % g)
-            f.write("};\nstatic const Font709 F_%s PROGMEM = {F709_%s_BITS, F709_%s_GLYPHS, "
-                    "0x%02X, 0x%02X, %d, %d, %d};\n\n" % (name, name, name, FIRST, LAST, asc, desc, yadv))
+            emit_face(f, name, bitmaps, glyphs, asc, desc, yadv)
             size = len(bitmaps) + len(glyphs) * 14
             total += size
             print("  %-14s %3d px  ascent %3d  descent %3d  %7d bytes" % (name, px, asc, desc, size))
