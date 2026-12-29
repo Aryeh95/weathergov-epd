@@ -55,6 +55,12 @@ constexpr uint8_t kCleanEveryN      = 10;    // 9 flashless updates, then 1 clea
 // errors) auto-promote to a clean scrub so grey areas never accumulate seams.
 constexpr size_t  kCleanDiffThreshold = 10000; // ~2.6% of 800x480 screen
 
+// The waveforms take about 2300, 800 and 200 ms. A pass over much sooner than
+// that never ran: BUSY did not move, so the panel did not start.
+constexpr unsigned long kCleanMinMs = 1200;
+constexpr unsigned long kPass1MinMs = 400;
+constexpr unsigned long kPass2MinMs = 80;
+
 static const char *kPrevPath = "/g75_prev.rle";
 static const char *kTmpPath  = "/g75_prev.tmp";
 static const char *kNvsKey   = "g75fn";
@@ -190,6 +196,18 @@ static bool loadPrevFrame(uint8_t *dst)
   }
   f.close();
   return (pos == k2bBytes);
+}
+
+// The stored frame has to go before the panel is driven. If the board then
+// resets, or the new frame cannot be stored, the next wake finds none and
+// draws the whole page, instead of comparing with one no longer shown.
+static void dropPrevFrame()
+{
+  if (LittleFS.begin(false) && LittleFS.exists(kPrevPath)
+      && !LittleFS.remove(kPrevPath))
+  {
+    Serial.println("[g75fast] could not remove the stored frame");
+  }
 }
 
 static bool savePrevFrame(const uint8_t *src, size_t *outBytes = nullptr)
@@ -594,11 +612,11 @@ void epd75FastInvalidate()
   store.end();
 }
 
-bool epd75FastRefresh(bool forceClean)
+uint8_t epd75FastRefresh(bool forceClean)
 {
   if (!ensureBuffers())
   {
-    return false;
+    return REFRESH_NOSTART;
   }
   const unsigned long tAll = millis();
 
@@ -638,7 +656,7 @@ bool epd75FastRefresh(bool forceClean)
       if (diffPx == 0)
       {
         Serial.println("[g75fast] 0 changed pixels, refresh skipped");
-        return true;
+        return REFRESH_SKIPPED;
       }
       if (diffPx > kCleanDiffThreshold)
       {
@@ -651,17 +669,21 @@ bool epd75FastRefresh(bool forceClean)
   }
   s_hadCleanBoot = true;
 
+  dropPrevFrame();
+
   const uint32_t savedMhz = getCpuFrequencyMhz();
   if (savedMhz > 80) setCpuFrequencyMhz(80);
   SPI.beginTransaction(SPISettings(10000000, MSBFIRST, SPI_MODE0));
 
   bool ok = true;
+  bool started = true;
   size_t changedPx = 0;
   unsigned long dt1 = 0, dt2 = 0;
 
   if (needClean)
   {
     ok = ucClean4G(s_curr2b, &dt1);
+    started = dt1 >= kCleanMinMs;
     changedPx = kW * kH;
   }
   else
@@ -717,14 +739,6 @@ bool epd75FastRefresh(bool forceClean)
       s_planeNew[i] = nb;
     }
 
-    if (changedPx == 0)
-    {
-      SPI.endTransaction();
-      if (getCpuFrequencyMhz() != savedMhz) setCpuFrequencyMhz(savedMhz);
-      Serial.println("[g75fast] 0 changed pixels, refresh skipped");
-      return true;
-    }
-
     ucInit(true);
     ucCmd(0x04); // PON
     ok = ucWaitBusy("PON", 1000, false) && ok;
@@ -739,9 +753,10 @@ bool epd75FastRefresh(bool forceClean)
     ucCmd(0x12);
     ok = ucWaitBusy("PASS1", 4000, true) && ok;
     dt1 = millis() - t1;
+    started = dt1 >= kPass1MinMs;
 
     // Pass 2: strict-0V VDL greyscale overlay from Black on changed DG/LG pixels
-    if (ok && anyGray)
+    if (ok && started && anyGray)
     {
       for (size_t i = 0; i < k1bBytes; ++i)
       {
@@ -782,6 +797,7 @@ bool epd75FastRefresh(bool forceClean)
       ucCmd(0x12);
       ok = ucWaitBusy("PASS2", 2000, false) && ok;
       dt2 = millis() - t2;
+      started = dt2 >= kPass2MinMs;
     }
 
     ucCmd(0x02); // POF
@@ -793,11 +809,12 @@ bool epd75FastRefresh(bool forceClean)
   SPI.endTransaction();
   if (getCpuFrequencyMhz() != savedMhz) setCpuFrequencyMhz(savedMhz);
 
-  if (!ok)
+  if (!ok || !started)
   {
-    Serial.println("[g75fast] refresh error; invalidating tracked frame");
-    epd75FastInvalidate();
-    return false;
+    // the stored frame is gone already, so the next wake draws the whole page
+    Serial.printf("[g75fast] refresh failed (%s, P1=%lu ms, P2=%lu ms)\n",
+                  ok ? "the panel did not start" : "BUSY timeout", dt1, dt2);
+    return ok ? REFRESH_NOSTART : REFRESH_STUCK;
   }
 
   size_t rleBytes = 0;
@@ -813,7 +830,7 @@ bool epd75FastRefresh(bool forceClean)
                 needClean ? "CLEAN+4G" : "FLASHLESS",
                 static_cast<unsigned>(changedPx), dt1, dt2, dtSave,
                 static_cast<unsigned>(rleBytes), saved, millis() - tAll);
-  return true;
+  return REFRESH_OK;
 }
 
 #endif // DISP_BW_V2 && GREYS_75 && ESP32 && !PANEL_GDEQ0426T82

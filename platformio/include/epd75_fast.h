@@ -24,6 +24,7 @@
     && !defined(PANEL_GDEQ0426T82)
 
 #include <stdint.h>
+#include "refresh_count.h"
 
 // True when FAST_REFRESH is enabled and the PSRAM/heap frame buffers are ready.
 bool epd75FastEnabled();
@@ -38,8 +39,10 @@ void epd75FastWriteBand(const uint8_t *buf2b, int16_t x, int16_t y,
 
 // Push the staged 2-bit frame to the GDEY075T7 via the 2-pass strict-0V LUT
 // (or a clean OTP White wipe + 2-pass draw when forceClean or every 10th wake).
-// Leaves the UC8179 powered off and in deep sleep (0x07 0xA5).
-bool epd75FastRefresh(bool forceClean = false);
+// Returns REFRESH_* (refresh_count.h) and leaves the UC8179 powered off and in
+// deep sleep (0x07 0xA5) -- except on REFRESH_SKIPPED, when nothing was sent
+// to the panel and the caller still has to put it to sleep.
+uint8_t epd75FastRefresh(bool forceClean = false);
 
 // Invalidate the persisted previous frame (e.g. after a stock GxEPD2 refresh).
 void epd75FastInvalidate();

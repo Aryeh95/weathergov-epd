@@ -95,6 +95,7 @@ template <class Panel> using CountedPanel = Panel; // the PC previews
     private:
       bool _canLightSleep = false;
       bool _fastFramePending = false;
+      void refreshFast();
       static void busySleepCb(const void *param);
     };
     #define GxEPD2_BW_V2_PANEL CountedPanel<GxEPD2_750_GDEY075T7_Patient>

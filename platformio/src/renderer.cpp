@@ -120,14 +120,22 @@ static bool dashboard800()
                                         mirror_y, pgm);
   }
 
+  void GxEPD2_750_GDEY075T7_Patient::refreshFast()
+  {
+    _fastFramePending = false;
+    const uint8_t result = epd75FastRefresh(false);
+    refreshReport(result);
+    _power_is_on = false;
+    // A skipped refresh leaves the panel awake from init()'s reset, for
+    // hibernate() to put to sleep: the E1001's supply is never switched off.
+    _hibernating = (result != REFRESH_SKIPPED);
+  }
+
   void GxEPD2_750_GDEY075T7_Patient::refresh(bool partial_update_mode)
   {
     if (_fastFramePending)
     {
-      _fastFramePending = false;
-      epd75FastRefresh(false);
-      _power_is_on = false;
-      _hibernating = true;
+      refreshFast();
       return;
     }
     epd75FastInvalidate();
@@ -146,10 +154,7 @@ static bool dashboard800()
   {
     if (_fastFramePending)
     {
-      _fastFramePending = false;
-      epd75FastRefresh(false);
-      _power_is_on = false;
-      _hibernating = true;
+      refreshFast();
       return;
     }
     epd75FastInvalidate();
