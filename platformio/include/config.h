@@ -765,12 +765,14 @@ extern bool FAST_REFRESH;
 #endif
 extern bool PORTRAIT_709;
 #endif
-#if defined(DISP_7C_E6)
-// The weather page in about 18 s instead of 28 (37 instead of 46 below
-// about 19 C), a faster version of the panel's own waveform built on the
-// device, every 10th wake stock
-// (config.json "fast_refresh"). FAST_REFRESH_DEFAULT (a build flag) is the
-// value when config.json has no "fast_refresh".
+#if defined(DISP_7C_E6) || (defined(DISP_BW_V2) && defined(GREYS_75))
+// Faster / flashless weather refresh (config.json "fast_refresh"):
+//   - DISP_7C_E6 : ~18 s instead of 28 s (37 vs 46 below ~19 C), every 10th stock
+//   - GREYS_75   : ~1 s flashless 2-pass strict-0V 4-grey LUT on GDEY075T7 for
+//                  small updates (<=10k changed px); larger updates and every
+//                  10th update run a clean full 4-grey refresh.
+// FAST_REFRESH_DEFAULT (a build flag) is the value when config.json has no
+// "fast_refresh".
 #ifndef FAST_REFRESH_DEFAULT
 #define FAST_REFRESH_DEFAULT false
 #endif

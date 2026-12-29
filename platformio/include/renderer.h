@@ -85,11 +85,16 @@ template <class Panel> using CountedPanel = Panel; // the PC previews
     {
     public:
       using GxEPD2_750_GDEY075T7::GxEPD2_750_GDEY075T7;
+      void writeImage_4G(const uint8_t bitmap[], uint8_t bpp, int16_t x,
+                         int16_t y, int16_t w, int16_t h, bool invert = false,
+                         bool mirror_y = false, bool pgm = false) override;
       void refresh(bool partial_update_mode = false) override;
       void refresh(int16_t x, int16_t y, int16_t w, int16_t h) override;
+      void hibernate() override;
 
     private:
       bool _canLightSleep = false;
+      bool _fastFramePending = false;
       static void busySleepCb(const void *param);
     };
     #define GxEPD2_BW_V2_PANEL CountedPanel<GxEPD2_750_GDEY075T7_Patient>

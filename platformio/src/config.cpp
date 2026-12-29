@@ -486,11 +486,12 @@ bool FAST_REFRESH = false;
 // Default false keeps the 1600x1200 landscape layout untouched.
 bool PORTRAIT_709 = PORTRAIT_709_DEFAULT;
 #endif
-#if defined(DISP_7C_E6)
-// The weather page's refresh: false, the panel's stock waveform (about 28 s
-// at room temperature, 46 s below about 19 C); true, a faster version of it
-// built on the device from the stock set (config.json "fast_refresh"): the
-// two shaking stages left out, about 18 s (37 s), every 10th wake stock.
+#if defined(DISP_7C_E6) || (defined(DISP_BW_V2) && defined(GREYS_75))
+// Faster / flashless weather refresh (config.json "fast_refresh"):
+//   - DISP_7C_E6 : ~18 s (37 s cold) instead of 28 s (46 s), every 10th stock
+//   - GREYS_75   : ~1 s flashless 2-pass strict-0V 4-grey LUT on GDEY075T7 for
+//                  small updates (<=10k changed px); larger updates and every
+//                  10th update run a clean full 4-grey refresh.
 bool FAST_REFRESH = FAST_REFRESH_DEFAULT;
 #endif
 #if defined(DISP_4G_426) && !defined(DISP_426_ON_E6)

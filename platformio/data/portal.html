@@ -1620,6 +1620,7 @@ const HOME_DEFAULT = ['wind','air_quality','indoor'];
 let graphChoice = false; // 7.09in graph options
 let fastE6 = false; // E1002 fast refresh
 let fast426 = false; // the 4.26in's, without flashing
+let fast75 = false; // and the 7.5in greys'
 let homeTiles = 0; // 3 on the 4.26in layout: its tiles replace the eight cells
 const slotCount = () => homeTiles || 8;
 const slotWidgets = () => homeTiles ? HOME_WIDGETS : PANEL_WIDGETS;
@@ -2098,7 +2099,7 @@ function collect() {
   cfg.dark_mode = el('s_dark').value === '1';
   cfg.graph_dewpoint = el('s_dew').value === '1';
   cfg.update_check = el('s_updates').value === '1';
-  if (fastE6 || fast426) cfg.fast_refresh = el('s_fast').value === '1';
+  if (fastE6 || fast426 || fast75) cfg.fast_refresh = el('s_fast').value === '1';
   cfg.font = el('s_font').value;
   cfg.font_small = el('s_font_small').value;
   cfg.api.nws_user_agent = el('a_ua').value.trim();
@@ -2901,14 +2902,18 @@ function showConnInfo(i) {
     el('s_fastbox').style.display = '';
     el('fasthint').style.display = 'block';
   }
-  if (i.fast_426) {
-    fast426 = true;
+  if (i.fast_426 || i.fast_75) {
+    fast426 = !!i.fast_426;
+    fast75 = !!i.fast_75;
     el('s_fastbox').style.display = '';
     el('fasthint').style.display = 'block';
     el('s_fast').options[0].textContent = t('Normal (flashes)');
     el('s_fast').options[1].textContent = t('Fast (no flashing)');
-    el('fasthint').textContent = t('Fast changes the screen in about 1.5 seconds without ' +
-      'flashing. Every 11th update still flashes, to clean the panel. Experimental.');
+    el('fasthint').textContent = fast75
+      ? t('Fast updates the weather in about 2 seconds without flashing. Another page and ' +
+          'every 10th update still flash, to clean the panel. Experimental.')
+      : t('Fast changes the screen in about 1.5 seconds without ' +
+          'flashing. Every 11th update still flashes, to clean the panel. Experimental.');
   }
   if (i.target) { el('fwtarget').textContent = i.target; }
   showDiagnostics(i);
@@ -3133,7 +3138,7 @@ function setupPortal() {
     el('s_dew').parentElement.hidden = true;
     chart.append(el('graphbox'));
   }
-  if (!fast426 && (homeTiles || (!fastE6 && !graphChoice && fixedLayout))) look.dataset.omit = 'true';
+  if (!fast426 && !fast75 && (homeTiles || (!fastE6 && !graphChoice && fixedLayout))) look.dataset.omit = 'true';
   widgets.querySelector('legend').textContent = tr(
     homeTiles ? 'Left to right' : graphChoice ? 'Reading order' : 'Widget positions',
     'מיקום היישומונים',
@@ -3157,6 +3162,11 @@ function setupPortal() {
     el('fasthint').textContent = tr(
       'Faster refresh takes about 18 seconds at room temperature. Every tenth refresh runs at normal speed.',
       'רענון מהיר נמשך כ־18 שניות בטמפרטורת החדר. כל רענון עשירי מתבצע במהירות רגילה.',
+    );
+  else if (fast75)
+    el('fasthint').textContent = tr(
+      'Flashless updates only changed pixels (~1 s, no flash) for small updates. Larger changes (hourly graph scrolls, page flips) and every tenth update run a clean 4-grey refresh.',
+      'רענון ללא הבהוב מעדכן רק פיקסלים שהשתנו (כשנייה, ללא הבהוב) בעדכונים קטנים. שינויים גדולים וכל רענון עשירי מבצעים רענון מלא.',
     );
   if (!graphChoice) {
     const curve = el('s_dew').parentElement;
