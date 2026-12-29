@@ -4341,11 +4341,11 @@ inline int modulo(int a, int b)
  * (G_LG / G_DG / BLACK) and a clean haloed light-grey ramp for dew point so it
  * reads smoothly across precipitation bars.
  */
+char g75GraphOption = 0;
 static inline void aaInk75(int x, int y, float cov, bool isDew)
 {
   if (isDew)
   {
-    if (dashboard800() && x % 12 >= 7) return;
     if (cov >= 0.65f) display.drawPixel(x, y, dashboard800() ? G_DG : G_LG);
     else if (cov >= 0.25f) display.drawPixel(x, y, G75_LGW);
     else if (cov >= -0.6f) display.drawPixel(x, y, DM_BG);
@@ -4354,6 +4354,7 @@ static inline void aaInk75(int x, int y, float cov, bool isDew)
   if (cov >= 0.80f) display.drawPixel(x, y, GxEPD_BLACK);
   else if (cov >= 0.50f) display.drawPixel(x, y, G_DG);
   else if (cov >= 0.20f) display.drawPixel(x, y, G_LG);
+  else if (g75GraphOption && cov >= -0.6f) display.drawPixel(x, y, GxEPD_WHITE);
 }
 
 static void drawRunAA75(const float *px, const float *py, int m, float halfW,
@@ -4398,8 +4399,19 @@ static void drawCurveAA75(const std::vector<int> &x_t,
 static void drawRunAA75(const float *px, const float *py, int m, float halfW,
                         bool isDew)
 {
-  const float reach = isDew ? (halfW + 1.2f) : (halfW + 1.0f);
+  const float reach = (isDew || g75GraphOption) ? (halfW + 1.2f) : (halfW + 1.0f);
   const int yTop = display.bandTop(), yBot = display.bandBottom();
+  // Keep dash phase continuous across drawing bands and steep segments.
+  std::vector<float> arc;
+  if (isDew && dashboard800())
+  {
+    arc.resize(m);
+    for (int j = 1; j < m; ++j)
+    {
+      const float dx = px[j] - px[j-1], dy = py[j] - py[j-1];
+      arc[j] = arc[j-1] + std::sqrt(dx*dx + dy*dy);
+    }
+  }
   int j0 = 0;
   for (int x = static_cast<int>(px[0] - reach);
        x <= static_cast<int>(px[m - 1] + reach) + 1; ++x)
@@ -4417,7 +4429,7 @@ static void drawRunAA75(const float *px, const float *py, int m, float halfW,
     const int ye = std::min<int>(yBot - 1, static_cast<int>(std::ceil(yhi + reach)));
     for (int y = ys; y <= ye; ++y)
     {
-      float d2 = 1e9f;
+      float d2 = 1e9f, along = 0;
       for (int j = j0; j < j1; ++j)
       { // distance to the piece j .. j + 1
         const float ax = px[j], ay = py[j];
@@ -4426,8 +4438,14 @@ static void drawRunAA75(const float *px, const float *py, int m, float halfW,
         float t = l2 > 0 ? ((x - ax) * bx + (y - ay) * by) / l2 : 0;
         t = std::max(0.0f, std::min(1.0f, t));
         const float ex = x - (ax + t * bx), ey = y - (ay + t * by);
-        d2 = std::min(d2, ex * ex + ey * ey);
+        const float dist = ex * ex + ey * ey;
+        if (dist < d2)
+        {
+          d2 = dist;
+          if (!arc.empty()) along = arc[j] + t * (arc[j+1] - arc[j]);
+        }
       }
+      if (!arc.empty() && static_cast<int>(along) % 12 >= 7) continue;
       aaInk75(x, y, halfW + 0.5f - std::sqrt(d2), isDew);
     }
   }
@@ -4552,7 +4570,8 @@ static void dashboardOutlook(const owm_hourly_t *h)
     drawString(594, 209, TXT_DEWPOINT, LEFT);
   }
 #if defined(GREYS_75)
-  display.fillRect(670, 200, 11, 9, greys() ? G_LG : DM_FG);
+  if (g75GraphOption == 'B') display.drawRect(670, 200, 11, 9, G_DG);
+  else display.fillRect(670, 200, 11, 9, g75GraphOption ? G_DG : (greys() ? G_LG : DM_FG));
 #else
   for (int y = 200; y <= 208; y += 2)
     for (int x = 670; x <= 680; x += 2) display.drawPixel(x, y, DM_GFX(COLOR_PRECIP));
@@ -4590,12 +4609,12 @@ static void shadeNight(int x0, int y0, int w, int h)
   const int r = std::min(10, std::min(w / 2, h / 2));
   if (r >= 2)
   {
-    display.fillRoundRect(x0, y0, w, h, r, G75_LGW4);
-    display.fillRect(x0, y0 + h - r, w, r, G75_LGW4);
+    display.fillRoundRect(x0, y0, w, h, r, g75GraphOption ? G_LG : G75_LGW4);
+    display.fillRect(x0, y0 + h - r, w, r, g75GraphOption ? G_LG : G75_LGW4);
   }
   else
   {
-    display.fillRect(x0, y0, w, h, G75_LGW4);
+    display.fillRect(x0, y0, w, h, g75GraphOption ? G_LG : G75_LGW4);
   }
 }
 #endif
@@ -4931,6 +4950,10 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
   }
   // pieces per hour: short enough that the curve shows no corners
   const int SMOOTH_STEPS = 6;
+#if defined(GREYS_75)
+  struct PlotBox { int left, top, right, bottom; };
+  std::vector<PlotBox> occupied;
+#endif
 
 #if DISPLAY_HOURLY_ICONS
   int day_idx = 0;
@@ -4991,10 +5014,25 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
 #endif
         const uint16_t barFill = highConf ? G_LG : G75_LGW;
         const uint16_t barCap  = highConf ? G_DG : G_LG;
-        const int16_t barW = static_cast<int16_t>(x1_t - x0_t - 1);
+        int gap = g75GraphOption && x1_t - x0_t >= 4 ? 2 : 1;
+#if defined(G75_GRAPH_TRIAL) && defined(BOARD_XIAO_EE04)
+        if (x1_t - x0_t >= 4) gap = 2;
+#endif
+        const int16_t barW = static_cast<int16_t>(x1_t - x0_t - gap);
         const int16_t barH = static_cast<int16_t>(y1_t - 1 - (y0_t + 1));
-        display.fillRect(x0_t, y0_t + 1, barW, barH, barFill);
-        display.drawFastHLine(x0_t, y0_t + 1, barW, barCap);
+        if (gap == 2) display.fillRect(x1_t - gap, y0_t + 1, gap, barH, GxEPD_WHITE);
+        if (g75GraphOption == 'B')
+        {
+          display.fillRect(x0_t, y0_t + 1, barW, barH, GxEPD_WHITE);
+          display.drawRect(x0_t, y0_t + 1, barW, barH, G_DG);
+        }
+        else if (g75GraphOption == 'A')
+          display.fillRect(x0_t, y0_t + 1, barW, barH, G_DG);
+        else
+        {
+          display.fillRect(x0_t, y0_t + 1, barW, barH, barFill);
+          display.drawFastHLine(x0_t, y0_t + 1, barW, barCap);
+        }
       }
     }
     else
@@ -5126,6 +5164,9 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
         for (int j = std::max(0, i - span); j <= std::min(i + span, HOURLY_GRAPH_MAX - 1); ++j)
           if (y_t[j] != INT_MIN) y_b = std::min(y_b, y_t[j]);
         y_b = std::max(yPos0 + 32, y_b - 2);
+#if defined(GREYS_75)
+        occupied.push_back({xTick - 16, y_b - 32, xTick + 15, y_b - 1});
+#endif
 #ifdef MULTICOLOR_DISPLAY
         const uint8_t *colorIcon = getColorIcon32(hourly[i]);
         if (colorIcon)
@@ -5211,7 +5252,7 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
         display.fillCircle(px, py, 2, DM_GFX(ACCENT_COLOR));
         String lbl = String(static_cast<int>(std::lround(val)));
         lbl += tempDegree();
-        const int lx = std::max(xPos0 + 16, std::min(xPos1 - 16, px));
+        int lx = std::max(xPos0 + 16, std::min(xPos1 - 16, px));
 #if DISPLAY_HOURLY_ICONS
         if (preferAbove && (py + 15) < yPos1)
         { // flip below the dot when an adjacent 32x32 hourly icon sits nearby
@@ -5234,6 +5275,54 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
         if (ly > yPos1 - 4) ly = py - 8;
         if (ly < yPos0 + 14) ly = py + 19;
         const int half = getStringWidth(lbl) / 2 + 3;
+#if defined(GREYS_75)
+        if (greys() && dashboard800())
+        {
+          // Check the label background against the curves, including dash gaps.
+          auto clearAt = [&](int cx, int baseline) {
+            const int l = cx-half-2, r = cx+half+2;
+            const int t = baseline-14, b = baseline+4;
+            if (l < xPos0 || r >= xPos1 || t < yPos0 || b >= yPos1) return false;
+            for (const auto &box : occupied)
+              if (l <= box.right && r >= box.left && t <= box.bottom && b >= box.top)
+                return false;
+            for (int k = 0; k < HOURLY_GRAPH_MAX - 1; ++k)
+            {
+              if (x_t[k+1] < l || x_t[k] > r) continue;
+              const int dx = x_t[k+1] - x_t[k];
+              for (int x = std::max(l, x_t[k]); x <= std::min(r, x_t[k+1]); ++x)
+              {
+                const float u = k + (x - x_t[k]) / static_cast<float>(dx);
+                const float temp = smoothGapsAt(yf_t.data(), HOURLY_GRAPH_MAX, u);
+                if (temp >= t && temp <= b) return false;
+                if (GRAPH_DEWPOINT)
+                {
+                  const float dew = smoothGapsAt(yf_d.data(), HOURLY_GRAPH_MAX, u);
+                  if (dew >= t && dew <= b) return false;
+                }
+              }
+            }
+            return true;
+          };
+          const int other = ly > py ? py - 7 : py + 19;
+          bool placed = false;
+          for (int shift : {0, -4, 4, -8, 8, -12, 12})
+          {
+            const int cx = std::max(xPos0 + half + 2,
+                                    std::min(xPos1 - half - 3, lx + shift));
+            for (int base : {ly, other, py - 12, py + 24, py - 17, py + 29})
+            {
+              if (!clearAt(cx, base)) continue;
+              lx = cx;
+              ly = base;
+              placed = true;
+              break;
+            }
+            if (placed) break;
+          }
+          occupied.push_back({lx-half, ly-12, lx+half, ly+2});
+        }
+#endif
         display.fillRoundRect(lx - half, ly - 12, 2 * half + 1, 15, 3, DM_BG);
         drawString(lx, ly, lbl, CENTER, DM_FG);
       };
@@ -5394,10 +5483,12 @@ static void forecastPage75()
       display.drawFastHLine(x0, y0 - 9, colW, pageInk75(G_LG));
       display.drawFastHLine(x0, y0 - 8, colW, pageInk75(G_LG));
     }
+#if defined(GREYS_75)
     if (!p.day && greys())
     { // subtly distinguish overnight forecast periods at a glance
-      display.fillRoundRect(x0 - 6, y0 - 8, colW + 12, slotH - 6, 10, G75_LGW4);
+      display.fillRoundRect(x0 - 6, y0 - 8, colW + 12, slotH - 6, 10, g75GraphOption ? G_LG : G75_LGW4);
     }
+#endif
     drawConditionIcon(x0, y0 - 6, getPeriodBitmap48(p), 48, K, p.weather.id);
     const String tempVal = deg75(p.temp);
     display.setFont(&FONT_12pt8b);

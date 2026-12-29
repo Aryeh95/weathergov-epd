@@ -535,6 +535,11 @@ bool loadSettings()
   FONT_FAMILY_INDEX       = fontIndex(doc["font"] | "", defaultFont);
   FONT_SMALL_FAMILY_INDEX = fontIndex(doc["font_small"] | "",
                                       FONT_FAMILY_INDEX);
+#if defined(G75_GRAPH_TRIAL) && defined(GREYS_75)
+  // Preview only. Keep the stored preferences intact and respect code pages below.
+  FONT_FAMILY_INDEX = fontIndex("LodestarPlus", FONT_FAMILY_INDEX);
+  FONT_SMALL_FAMILY_INDEX = FONT_FAMILY_INDEX;
+#endif
   // The language's text is transcoded to its code page (rtl.cpp,
   // shapeText), so both families must carry that page in their high slots:
   // a Latin-1 family would draw accented Western letters for every Hebrew

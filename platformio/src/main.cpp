@@ -33,6 +33,11 @@
 #include "icons/icons_196x196.h"
 #include "portal.h"
 #include "renderer.h"
+#if defined(G75_GRAPH_TRIAL) && defined(BOARD_XIAO_EE04) && defined(GREYS_75)
+#include "epd75_fast.h"
+#define G75_PAGE_REPLAY
+extern char g75GraphOption;
+#endif
 #include "build_rev.h"
 #include "history.h"
 #include "settings.h"
@@ -418,6 +423,10 @@ static void drawWeatherPage(const tm &timeInfo, const String &dateStr,
                           inTemp, inHumidity);
     drawOutlookGraph(hourly, daily, timeInfo);
     drawForecast(daily, timeInfo);
+#ifdef G75_PAGE_REPLAY
+    if (g75GraphOption) drawLocationDate(String(g75GraphOption) + "   " + CITY_STRING, dateStr);
+    else
+#endif
     drawLocationDate(CITY_STRING, dateStr);
 #if DISPLAY_ALERTS
     drawAlerts(alerts, CITY_STRING, dateStr);
@@ -1658,8 +1667,81 @@ void setup()
   prefs.begin(NVS_NAMESPACE, false);
   const bool recorded = prefs.putLong64("screenTime", screenTime) != 0;
   prefs.end();
+#ifdef G75_PAGE_REPLAY
+  // Once per trial build. Mark it before any drives so a reset cannot loop.
+  bool replay = false;
+  if (prefs.begin(NVS_NAMESPACE, false))
+  {
+    const String stamp = "SOLID " __DATE__ " " __TIME__;
+    replay = prefs.getString("g75Replay", "") != stamp &&
+             prefs.putString("g75Replay", stamp) > 0;
+    prefs.end();
+  }
+  const bool savedFast = FAST_REFRESH;
+  if (replay)
+  {
+    FAST_REFRESH = true;
+    epd75FastInvalidate();
+    g75GraphOption = 'A';
+    Serial.println("[trial] A clean home baseline");
+  }
+#endif
   drawWeatherPage(timeInfo, dateStr, refreshTimeStr, statusStr, wifiRSSI,
                   batteryVoltage, pollen, inTemp, inHumidity, false, alertsUnavailable);
+#ifdef G75_PAGE_REPLAY
+  if (replay)
+  {
+    const uint32_t beforeReplay = getCpuFrequencyMhz();
+    setCpuFrequencyMhz(240);
+    auto forecast = [&]() {
+      initDisplay();
+      do
+      {
+        drawPage426(1, current, hourly, daily, air_quality, pollen, inTemp,
+                    inHumidity, CITY_STRING, dateStr, refreshTimeStr,
+                    batteryVoltage, false, statusStr);
+      } while (display.nextPage());
+      powerOffDisplay();
+    };
+    auto home = [&]() {
+      drawWeatherPage(timeInfo, dateStr, refreshTimeStr, statusStr, wifiRSSI,
+                      batteryVoltage, pollen, inTemp, inHumidity, false, alertsUnavailable);
+    };
+    for (char variant : {'A', 'B'})
+    {
+      if (variant == 'B')
+      {
+        g75GraphOption = 'B';
+        Serial.println("[trial] B clean home baseline");
+        epd75FastInvalidate();
+        home();
+      }
+      delay(variant == 'A' ? 30000 : 5000);
+      Serial.println("[trial] home to forecast");
+      epd75TrialNextFlip();
+      forecast();
+      delay(5000);
+      Serial.println("[trial] clean forecast reference");
+      epd75FastInvalidate();
+      forecast();
+      delay(5000);
+      Serial.println("[trial] forecast to home");
+      epd75TrialNextFlip();
+      home();
+      delay(5000);
+      Serial.println("[trial] clean home reference");
+      epd75FastInvalidate();
+      home();
+      delay(5000);
+    }
+    g75GraphOption = 0;
+    epd75FastInvalidate();
+    home();
+    setCpuFrequencyMhz(beforeReplay);
+    FAST_REFRESH = savedFast;
+    Serial.println("[trial] live restored");
+  }
+#endif
   wakeDiag.drawMs = millis() - phaseStart;
 
   // Kept for the day the network is not there: see markStale().

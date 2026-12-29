@@ -18,6 +18,11 @@
 #include <cstring>
 
 #include "display_utils.h"
+#if defined(G75_GRAPH_TRIAL)
+#include "epd75_graph.h"
+static bool s_trialNextFlip = false;
+void epd75TrialNextFlip() { s_trialNextFlip = true; }
+#endif
 
 namespace {
 
@@ -596,6 +601,12 @@ void epd75FastInvalidate()
 
 bool epd75FastRefresh(bool forceClean)
 {
+#if defined(G75_GRAPH_TRIAL)
+  const bool pageTrial = s_trialNextFlip;
+  s_trialNextFlip = false;
+#else
+  constexpr bool pageTrial = false;
+#endif
   if (!ensureBuffers())
   {
     return false;
@@ -607,6 +618,7 @@ bool epd75FastRefresh(bool forceClean)
   uint8_t fastCount = store.getUChar(kNvsKey, 0);
   store.end();
 
+  bool graph = false;
   const esp_reset_reason_t rst = esp_reset_reason();
   const bool coldBoot = !s_hadCleanBoot
       && (rst == ESP_RST_POWERON || rst == ESP_RST_EXT
@@ -640,12 +652,20 @@ bool epd75FastRefresh(bool forceClean)
         Serial.println("[g75fast] 0 changed pixels, refresh skipped");
         return true;
       }
-      if (diffPx > kCleanDiffThreshold)
+      if (diffPx > kCleanDiffThreshold || pageTrial)
       {
-        Serial.printf("[g75fast] large diff (%u > %u px); promoting to clean refresh\n",
-                      static_cast<unsigned>(diffPx),
-                      static_cast<unsigned>(kCleanDiffThreshold));
-        needClean = true;
+#if defined(G75_GRAPH_TRIAL)
+        graph = g75::prepareGraph(s_prev2b, s_curr2b, diffPx, pageTrial);
+        // Don't trust the previous frame after an interrupted graph drive.
+        if (graph && !LittleFS.remove(kPrevPath)) graph = false;
+#endif
+        if (!graph)
+        {
+          Serial.printf("[g75fast] large diff (%u > %u px); promoting to clean refresh\n",
+                        static_cast<unsigned>(diffPx),
+                        static_cast<unsigned>(kCleanDiffThreshold));
+          needClean = true;
+        }
       }
     }
   }
@@ -726,19 +746,31 @@ bool epd75FastRefresh(bool forceClean)
     }
 
     ucInit(true);
-    ucCmd(0x04); // PON
-    ok = ucWaitBusy("PON", 1000, false) && ok;
-
-    // Pass 1: strict-0V B&W saturation on changed pixels only
-    ucLoadPass1Lut();
-    ucCmd(0x10);
-    ucDataBuf(s_planeOld, k1bBytes);
-    ucCmd(0x13);
-    ucDataBuf(s_planeNew, k1bBytes);
-    const unsigned long t1 = millis();
-    ucCmd(0x12);
-    ok = ucWaitBusy("PASS1", 4000, true) && ok;
-    dt1 = millis() - t1;
+    ucCmd(0x04);
+    ok = ucWaitBusy("PON", 1000, false);
+    if (ok)
+    {
+      // Pass 1: strict-0V B&W saturation on changed pixels only
+#if defined(G75_GRAPH_TRIAL)
+      if (graph)
+      {
+        for (unsigned row = 0; row < 6; ++row)
+          ucWriteLut42(0x20 + row, g75::graphLut[row], 6);
+      }
+      else
+#endif
+      {
+        ucLoadPass1Lut();
+      }
+      ucCmd(0x10);
+      ucDataBuf(s_planeOld, k1bBytes);
+      ucCmd(0x13);
+      ucDataBuf(s_planeNew, k1bBytes);
+      const unsigned long t1 = millis();
+      ucCmd(0x12);
+      ok = ucWaitBusy("PASS1", 4000, true) && ok;
+      dt1 = millis() - t1;
+    }
 
     // Pass 2: strict-0V VDL greyscale overlay from Black on changed DG/LG pixels
     if (ok && anyGray)
@@ -810,7 +842,7 @@ bool epd75FastRefresh(bool forceClean)
   store.end();
 
   Serial.printf("[g75fast] %s | changed=%u px | P1=%lu ms | P2=%lu ms | save=%lu ms (%u B, ok=%d) | total=%lu ms\n",
-                needClean ? "CLEAN+4G" : "FLASHLESS",
+                needClean ? "CLEAN+4G" : (pageTrial ? "PAGE_TRIAL" : (graph ? "GRAPH_TRIAL" : "FLASHLESS")),
                 static_cast<unsigned>(changedPx), dt1, dt2, dtSave,
                 static_cast<unsigned>(rleBytes), saved, millis() - tAll);
   return true;

@@ -27,6 +27,9 @@
 
 // True when FAST_REFRESH is enabled and the PSRAM/heap frame buffers are ready.
 bool epd75FastEnabled();
+#if defined(G75_GRAPH_TRIAL)
+void epd75TrialNextFlip();  // consumed by a single refresh
+#endif
 
 // Clear the staging 2-bit frame buffer to pure White before paged drawing.
 void epd75FastBeginFrame();
