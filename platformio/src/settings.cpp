@@ -527,7 +527,7 @@ bool loadSettings()
     }
     return fallback;
   };
-#if defined(GREYS_75)
+#if defined(GREYS_75) || defined(DISP_4G_426) || defined(DISP_7C_709)
   const int defaultFont   = fontIndex("Bitter", 0);
 #else
   const int defaultFont   = 0;

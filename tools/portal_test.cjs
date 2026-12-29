@@ -230,11 +230,22 @@ print(json.dumps(result))
       if (key === '426') await page.selectOption('#s_fast', '1');
       assert(await page.isHidden('#exit'));
       assert(await page.isVisible('#save'));
+      const font = key === 'he' ? 'Heebo' : 'LodestarPlus';
+      for (const id of ['s_font', 's_font_small']) {
+        const sel = page.locator('#' + id);
+        assert(await sel.isVisible(), key + ' ' + id);
+        const option = sel.locator('option[value="' + font + '"]');
+        assert.equal(await option.textContent(), key === 'he' ? 'Heebo' : 'Lodestar B+');
+        if (key === 'he') assert.equal(await sel.locator('[value=LodestarPlus]').count(), 0);
+        await sel.selectOption(font);
+      }
       assert.equal(posts.length, 0);
       await page.click('#save');
       await page.waitForSelector('#status.ok');
       assert.equal(posts.length, 1);
       assert.equal(posts[0].sleep.hourly_graph_max, 32);
+      assert.equal(posts[0].font, font);
+      assert.equal(posts[0].font_small, font);
       assert.equal(posts[0].custom, 'retained');
       if (key === '709') assert.equal(posts[0].panel_slots[6], 'pollen');
       if (key === '426') assert.equal(posts[0].fast_refresh, true);

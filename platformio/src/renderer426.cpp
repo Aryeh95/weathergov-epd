@@ -69,7 +69,21 @@
 #include "smooth.h"
 #include "update_check.h"
 
-// Bitter, or in its place at every size the family whose high slots carry
+#if FONT_INCLUDE_LodestarPlus
+#include "font_choice.h"
+#include "fonts/LodestarPlus.h"
+constexpr bool smallFace(const char *size)
+{
+  return size[1] == 'p' || (size[0] == '1' && size[1] == '0');
+}
+#define LATIN_FACE(size) (usesLodestar(smallFace(#size) \
+                            ? FONT_SMALL_FAMILY_INDEX : FONT_FAMILY_INDEX) \
+                            ? &LodestarPlus_##size : &Bitter_##size)
+#else
+#define LATIN_FACE(size) (&Bitter_##size)
+#endif
+
+// Latin face, or in its place at every size the family whose high slots carry
 // the language's letters: Heebo the Hebrew ones, Lato CE the Central
 // European ones. FACE(10pt8b) is the 10 pt face of the one in use.
 #if LANGUAGES_ALL || LOCALE_FONT_ENCODING == 0
@@ -117,13 +131,13 @@ static const GFXfont *face(const GFXfont *latin1, const GFXfont *hebrew,
 {
   return LC_FONT_ENCODING == 1 ? hebrew : LC_FONT_ENCODING == 2 ? latin2 : latin1;
 }
-#define FACE(size) face(&Bitter_##size, &Heebo_##size, &Lato_CE_##size)
+#define FACE(size) face(LATIN_FACE(size), &Heebo_##size, &Lato_CE_##size)
 #elif LOCALE_FONT_ENCODING == 1
 #define FACE(size) (&Heebo_##size)
 #elif LOCALE_FONT_ENCODING == 2
 #define FACE(size) (&Lato_CE_##size)
 #else
-#define FACE(size) (&Bitter_##size)
+#define FACE(size) LATIN_FACE(size)
 #endif
 
 #include "icons/icons_24x24.h"

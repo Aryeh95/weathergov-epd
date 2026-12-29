@@ -241,7 +241,7 @@ What is **compiled in**, and so needs a rebuild to change, is in [`platformio/in
 | Pressure: `UNITS_PRES_MILLIBARS`, `_HECTOPASCALS`, `_INCHESOFMERCURY`, `_MILLIMETERSOFMERCURY`, `_PASCALS`, `_ATMOSPHERES`, … | mbar | |
 | Visibility: `UNITS_DIST_MILES`, `_KILOMETERS` | miles | |
 | Daily precipitation: `UNITS_DAILY_PRECIP_INCHES`, `_MILLIMETERS`, `_CENTIMETERS`, `_POP` | inches | Amounts come from weather.gov's gridpoint forecast for about 3 days, then Open-Meteo. On snow days it is weather.gov's new snowfall, not melted water; where there is none, or the day mixes rain and snow, the chance is shown. `_POP` shows the chance instead (and saves one large request per update). |
-| Fonts: `FONT_INCLUDE_<Family> 1` | FreeSans (+ Bitter on the reTerminals, EE04 and EE05) | Each family costs 150–250 KB of flash; the families compiled in are offered in the portal. Add a TTF with `tools/fontconvert.py` and `tools/gen_font_table.py`. |
+| Fonts: `FONT_INCLUDE_<Family> 1` | Lodestar B+ on FireBeetle, optional on Seeed boards | The portal lists compiled families that support your language. Add a TTF with `tools/fontconvert.py` and `tools/gen_font_table.py`. |
 | `ACCENT_COLOR` | `GxEPD_RED` | The three-colour panel's accent. |
 | `COLOR_SUN`, `COLOR_PRECIP`, `COLOR_TEMP_HI`, … | yellow, blue, red, … | The full-colour panels' palette, by meaning. |
 | `WIND_INDICATOR_*`, `WIND_ICONS_*` | arrow, 16 directions | Arrow, degrees or compass points; the arrow's precision. |
@@ -416,7 +416,10 @@ All runtime settings live in [`platformio/data/config.json`](platformio/data/con
 - `forecast_days`: 5 to 7 days in the forecast row.
 - `sleep.hourly_graph_max`: hours on the graph, 8 to 48.
 - `graph_dewpoint`: adds the dew point as a second curve on the graph.
-- `font`, `font_small`: the typeface for the text, and a separate one for the small text (labels, axis, tags). Only families compiled in are available. On the 7.5" four-grey build, 2-bit Bitter is the default for both; on 1-bit and colour ~125 ppi panels, Bitter with FreeSans below is the intended pairing.
+- `font` and `font_small` select the main and small text families under **Display → Appearance**. Leave the small setting empty to follow the main one. Select **Lodestar B+** (`"LodestarPlus"` in JSON) for wider word spacing and a distinct numeral 1. The 7.5″ four-gray layout smooths the edges and uses hand-drawn degree signs at small sizes. The browser approximates the font with locally available faces.
+  - Seeed boards retain their existing defaults. The 7.09″ and 4.26″ layouts offer Bitter and Lodestar B+. The standard 800×480 layouts also offer FreeSans.
+  - FireBeetle builds use Lodestar B+ as their only Latin-1 family. Saved FreeSans and Bitter choices fall back to it. The 5 pt monochrome bitmap uses the original FreeSans face for legibility.
+  - Hebrew stays on Heebo and Polish on Lato CE.
 - `dark_mode`: white on black, on the colour panels.
 - `panel_slots` (7.09" layout): its eight readings.
 - `graph_curve` (7.09" layout): `"dew"` (default, temperature and dew point), `"feels"` (temperature and feels like), or `"none"` (temperature only). weather.gov gives rain amounts only as 6-hour totals; each hour gets a share of its total by its chance of rain. Snow hours show new snow instead, marked with a flake, and mixed hours a dash.
@@ -669,6 +672,7 @@ weathergov-epd is a fork of [esp32-weather-epd](https://github.com/lmarzen/esp32
 | [Open X4 community-sdk](https://github.com/open-x4-epaper/community-sdk) | MIT | Two of the three waveforms behind `fast_refresh` on the EE05's 4.26" panel (epd426_waves.h, with its notice). |
 | [NASA LRO lunar map](https://svs.gsfc.nasa.gov/4720) | Public domain | The moon on the 7.5" four-grey, 7.09" and 4.26" layouts (tools/moon). |
 | [Bitter](https://fonts.google.com/specimen/Bitter), [Lato](https://fonts.google.com/specimen/Lato), [Montserrat](https://fonts.google.com/specimen/Montserrat), [Open Sans](https://fonts.google.com/specimen/Open+Sans), [Poppins](https://fonts.google.com/specimen/Poppins), [Quicksand](https://fonts.google.com/specimen/Quicksand), [Raleway](https://fonts.google.com/specimen/Raleway), [Heebo](https://fonts.google.com/specimen/Heebo) | [SIL OFL v1.1](http://scripts.sil.org/OFL) | Font families |
+| [NV Lodestar](https://github.com/nicoverbruggen/ebook-fonts/tree/f875aca) | [SIL OFL v1.1](fonts/ttf/Lodestar-OFL.txt) | Lodestar B+ display fonts |
 | [GNU FreeFont](https://www.gnu.org/software/freefont/) | [GNU GPL v3.0](https://www.gnu.org/software/freefont/license.html) | Font family |
 | [Roboto](https://fonts.google.com/specimen/Roboto), [Roboto Mono](https://fonts.google.com/specimen/Roboto+Mono), [Roboto Slab](https://fonts.google.com/specimen/Roboto+Slab) | [Apache License v2.0](https://www.apache.org/licenses/LICENSE-2.0) | Font families |
 | [Ubuntu font](https://design.ubuntu.com/font) | [Ubuntu Font Licence v1.0](https://ubuntu.com/legal/font-licence) | Font family |

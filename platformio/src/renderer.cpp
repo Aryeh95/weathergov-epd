@@ -624,6 +624,15 @@ static inline bool alertRibbon75() {return greys() && ALERT_75;}
 static inline bool alertRibbon75() {return false;}
 #endif
 
+static bool lodestarSmall()
+{
+#if defined(GREYS_75) && FONT_INCLUDE_LodestarPlus
+  return greys() && &FONT_7pt8b == &LodestarPlus_7pt8b;
+#else
+  return false;
+#endif
+}
+
 #if defined(GREYS_75)
 /* 2-bit text (tools/fontconvert2.py): each 1-bit face that has a twin in 2
  * bits is known by its signature (line height and the metrics of H a g 0),
@@ -631,6 +640,9 @@ static inline bool alertRibbon75() {return false;}
  * the 1-bit face's advances: text measures (getTextBounds) and lines up as
  * before; only the ink differs.
  */
+#if FONT_INCLUDE_LodestarPlus
+#include "fonts/LodestarPlus_2bit.h"
+#endif
 #if defined(FONT_INCLUDE_Bitter) && FONT_INCLUDE_Bitter
 #include "fonts/Bitter_2bit.h"
 
@@ -663,6 +675,10 @@ static const GFXfont *font2For(const GFXfont *f)
   if (f == lastMono) return lastGrey;
   lastMono = f;
   lastGrey = nullptr;
+#if FONT_INCLUDE_LodestarPlus
+  lastGrey = lodestarTwin(f);
+  if (lastGrey) return lastGrey;
+#endif
   for (const Font2Face &t : FONT2)
   {
     if (t.sig && font2Matches(f, t.sig))
@@ -673,6 +689,8 @@ static const GFXfont *font2For(const GFXfont *f)
   }
   return lastGrey;
 }
+#elif FONT_INCLUDE_LodestarPlus
+static inline const GFXfont *font2For(const GFXfont *f) {return lodestarTwin(f);}
 #else
 static inline const GFXfont *font2For(const GFXfont *) {return nullptr;}
 #endif
@@ -1620,11 +1638,13 @@ static bool wrapTwoLines(const String &text, int max_w,
 static void drawFittedRiskChip(int16_t x, int16_t y, const String &full,
                                const char *shortForm, int level, int max_w)
 {
-  const GFXfont *const fonts[2] = {&FONT_7pt8b, &FONT_5pt8b};
+  const GFXfont *const fonts[] = {&FONT_7pt8b, lodestarSmall() ? &FONT_6pt8b : nullptr,
+                                  &FONT_5pt8b};
   String lineA, lineB;
-  for (int f = 0; f < 2; ++f)
+  for (const GFXfont *font : fonts)
   {
-    display.setFont(fonts[f]);
+    if (!font) continue;
+    display.setFont(font);
     if (getStringWidth(full) <= max_w)
     {
       drawRiskChip(x, y, full, level);
@@ -1641,9 +1661,10 @@ static void drawFittedRiskChip(int16_t x, int16_t y, const String &full,
   }
   if (shortForm && full != shortForm)
   {
-    for (int f = 0; f < 2; ++f)
+    for (const GFXfont *font : fonts)
     {
-      display.setFont(fonts[f]);
+      if (!font) continue;
+      display.setFont(font);
       if (getStringWidth(shortForm) <= max_w)
       {
         drawRiskChip(x, y, shortForm, level);
@@ -1983,6 +2004,11 @@ static void drawWidgetLabelWithTag(int PosX, int PosY, const char *label,
   drawString(x, y, label, LEFT, WGT_LABEL_INK);
   display.setFont(&FONT_5pt8b);
   const int16_t tagX = display.getCursorX() + 3;
+  if (lodestarSmall())
+  {
+    display.setFont(&FONT_6pt8b);
+    if (tagX + getStringWidth(tag) > rightLimit) display.setFont(&FONT_5pt8b);
+  }
   if (tagX + getStringWidth(tag) <= rightLimit)
   {
     drawString(tagX, y, tag, LEFT, G75_SUB_INK);
@@ -2247,8 +2273,21 @@ void drawCurrentMoonPhase()
   dataStr = String(getMoonPhaseDesc(phase));
   // no badge here, but the same fitting ladder: 7pt, 5pt, then two lines
   const int16_t textX = display.getCursorX() + sp;
-  drawFittedRiskChip(textX, wgtValueY(PosY), dataStr, nullptr, RISK_PLAIN,
-                     (162 + (PosX * 162) - sp) - textX);
+  const int maxWidth = 162 * (PosX + 1) - sp - textX;
+  if (lodestarSmall() && !LC_RTL)
+  {
+    String first, second;
+    display.setFont(&FONT_6pt8b);
+    if (wrapTwoLines(dataStr, maxWidth, first, second) && second.length())
+    {
+      drawString(textX, wgtValueY(PosY) - 10, first, LEFT);
+      drawString(textX, wgtValueY(PosY) + 3, second, LEFT);
+      display.setFont(&FONT_7pt8b);
+      return;
+    }
+    display.setFont(&FONT_7pt8b);
+  }
+  drawFittedRiskChip(textX, wgtValueY(PosY), dataStr, nullptr, RISK_PLAIN, maxWidth);
   return;
 }
 // end drawCurrentMoonPhase
@@ -2848,6 +2887,15 @@ static bool dashboardRibbon()
   return DISPLAY_ALERTS && (ALERT_FAILURE || dashboardCount > 0);
 }
 
+static bool lodestarMain()
+{
+#if FONT_INCLUDE_LodestarPlus
+  return &FONT_48pt8b_temperature == &LodestarPlus_48pt8b_temperature;
+#else
+  return false;
+#endif
+}
+
 #if defined(GREYS_75) || defined(DISP_3C_B)
 static void dashboardIcon(const owm_current_t &current, const owm_daily_t &)
 {
@@ -2871,7 +2919,10 @@ static void dashboardIcon(const owm_current_t &current, const owm_daily_t &)
 #endif
   const int h = compact ? 99 : height;
   const int w = (width * h + height / 2) / height;
-  const int left = 97 - w / 2, top = 164 - h;
+  // Separate the rightmost ray from the minus on a wide reading.
+  const int reading = static_cast<int>(std::round(tempInUnit(current.temp)));
+  const bool wide = reading <= -10 || reading >= 100;
+  const int left = 97 - w / 2 - (lodestarMain() && wide ? 9 : 0), top = 164 - h;
   for (int y = 0; y < h; ++y)
   {
     const int sy = (2 * y + 1) * height / (2 * h);
@@ -3074,6 +3125,8 @@ void drawCurrentConditions(const owm_current_t &current,
   const bool expanded = dashboard800() && !dashboardRibbon();
   const int16_t tempDy = dashboard800() ? (expanded ? -10 : 3) : (alertRibbon75() ? 10 : 0);
 
+  // The alert ribbon needs clearance above the digits and unit only.
+  const int numberDy = tempDy + (dashboard800() && lodestarMain() && dashboardRibbon() ? 3 : 0);
   // current temp
   dataStr = String(static_cast<int>(std::round(tempInUnit(current.temp))));
   unitStr = tempUnitText();
@@ -3082,12 +3135,12 @@ void drawCurrentConditions(const owm_current_t &current,
   display.setFont(&FONT_48pt8b_temperature);
 #ifndef DISP_BW_V1
     if (!expanded || !drawExpandedTemperature(dataStr))
-      drawString(196 + 164 / 2 - 20, 196 / 2 + 69 / 2 + tempDy, dataStr, CENTER);
+      drawString(196 + 164 / 2 - 20, 196 / 2 + 69 / 2 + numberDy, dataStr, CENTER);
 #elif defined(DISP_BW_V1)
-    drawString(156 + 164 / 2 - 20, 196 / 2 + 69 / 2 + tempDy, dataStr, CENTER);
+    drawString(156 + 164 / 2 - 20, 196 / 2 + 69 / 2 + numberDy, dataStr, CENTER);
 #endif
   display.setFont(&FONT_14pt8b);
-  drawString(display.getCursorX(), 196 / 2 - 69 / 2 + 20 + tempDy, unitStr, LEFT,
+  drawString(display.getCursorX(), 196 / 2 - 69 / 2 + 20 + numberDy, unitStr, LEFT,
              G75_SUB_INK);
 
   // current feels like
@@ -3161,6 +3214,46 @@ void drawCurrentConditions(const owm_current_t &current,
 
   return;
 } // end drawCurrentConditions
+
+#if defined(GREYS_75) && FONT_INCLUDE_LodestarPlus
+// Centre the ink as a pair. Widen the gap for a minus only if the pair fits.
+static void drawLodestarRange(int cx, int base, int colW, const String &hiStr, const String &loStr)
+{
+#ifdef TEMP_ORDER_HL
+  const String &lhs = hiStr, &rhs = loStr;
+  constexpr bool lowFirst = false;
+#else
+  const String &lhs = loStr, &rhs = hiStr;
+  constexpr bool lowFirst = true;
+#endif
+  const int limit = static_cast<int>(colW) - 4;
+  const int gap = 5; // two clear pixels on each side of a 1 px line
+  if (getStringWidth(lhs) + getStringWidth(rhs) + gap > limit)
+    display.setFont(&FONT_6pt8b);
+  const int lw = getStringWidth(lhs), rw = getStringWidth(rhs);
+  const bool negative = lhs[0] == '-' || rhs[0] == '-';
+  const int pad = negative && lw + rw + gap + 2 <= limit ? 3 : 2;
+  const int sep = cx + (lw - rw) / 2;
+  drawString(sep - pad, base, lhs, RIGHT, lowFirst ? LO_INK : DM_TEXT(COLOR_TEMP_HI));
+  display.drawFastVLine(sep, base - 10, 12, G_DG);
+  int16_t bx, by;
+  uint16_t bw, bh;
+  display.getTextBounds(shapeText(rhs), 0, 0, &bx, &by, &bw, &bh);
+  const int start = sep + 1 + pad;
+  drawString(start - bx, base, rhs, LEFT, lowFirst ? DM_TEXT(COLOR_TEMP_HI) : LO_INK);
+  // Reinforce the small low ring in the digit ink. Keep its centre open.
+  display.getTextBounds(shapeText(tempDegree()), 0, 0, &bx, &by, &bw, &bh);
+  const int left = (lowFirst ? sep - pad : start + rw) - bw;
+  if (bw == bh && (bw == 4 || bw == 5))
+  {
+    const int inset = bw == 5 ? 1 : 0;
+    for (int dx : {inset, 3})
+      for (int dy : {inset, 3})
+        display.drawPixel(left + dx, base + by + dy, LO_INK);
+  }
+}
+#endif
+
 
 /* This function is responsible for drawing the five day forecast.
  */
@@ -3302,36 +3395,43 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     timeInfo.tm_wday = (timeInfo.tm_wday + 1) % 7; // increment to next day
 
     // high | low
-    display.setFont(tempFont);
-#if defined(GREYS_75)
-    drawString(cx, 98 + 69 / 2 + 38 - 6 + 12 + fcDy, "|", CENTER,
-               greys() ? G_LG : DM_FG);
-#elif defined(MULTICOLOR_DISPLAY)
-    drawString(cx, 98 + 69 / 2 + 38 - 6 + 12 + fcDy, "|", CENTER,
-               (e6ExtraColors() && !DARK_MODE) ? E6_SLATE : DM_FG);
-#else
-    drawString(cx, 98 + 69 / 2 + 38 - 6 + 12 + fcDy, "|", CENTER);
-#endif
     hiStr = String(static_cast<int>(std::round(tempInUnit(daily[i].temp.max))))
             + tempDegree();
     loStr = String(static_cast<int>(std::round(tempInUnit(daily[i].temp.min))))
             + tempDegree();
-    // In dark mode the hi/lo inks (brick red, navy) are dim on black, so
-    // the digits are overstruck 1px right for a fake-bold weight.
-    for (int pass = 0; pass <= (DARK_MODE ? 1 : 0); ++pass)
+    display.setFont(tempFont);
+#if defined(GREYS_75) && FONT_INCLUDE_LodestarPlus
+    if (lodestarSmall() && !LC_RTL)
+      drawLodestarRange(cx, 176 + fcDy, static_cast<int>(colW), hiStr, loStr);
+    else
+#endif
     {
+#if defined(GREYS_75)
+      drawString(cx, 98 + 69 / 2 + 38 - 6 + 12 + fcDy, "|", CENTER,
+                 greys() ? G_LG : DM_FG);
+#elif defined(MULTICOLOR_DISPLAY)
+      drawString(cx, 98 + 69 / 2 + 38 - 6 + 12 + fcDy, "|", CENTER,
+                 (e6ExtraColors() && !DARK_MODE) ? E6_SLATE : DM_FG);
+#else
+      drawString(cx, 98 + 69 / 2 + 38 - 6 + 12 + fcDy, "|", CENTER);
+#endif
+      // In dark mode the hi/lo inks (brick red, navy) are dim on black, so
+      // the digits are overstruck 1px right for a fake-bold weight.
+      for (int pass = 0; pass <= (DARK_MODE ? 1 : 0); ++pass)
+      {
 #ifdef TEMP_ORDER_HL
-      drawString(cx - 4 + pass, 98 + 69 / 2 + 38 - 6 + 12 + fcDy, hiStr, RIGHT,
-                 DM_TEXT(COLOR_TEMP_HI));
-      drawString(cx + 5 + pass, 98 + 69 / 2 + 38 - 6 + 12 + fcDy, loStr, LEFT,
-                 LO_INK);
+        drawString(cx - 4 + pass, 98 + 69 / 2 + 38 - 6 + 12 + fcDy, hiStr, RIGHT,
+                   DM_TEXT(COLOR_TEMP_HI));
+        drawString(cx + 5 + pass, 98 + 69 / 2 + 38 - 6 + 12 + fcDy, loStr, LEFT,
+                   LO_INK);
 #endif
 #ifdef TEMP_ORDER_LH
-      drawString(cx - 4 + pass, 98 + 69 / 2 + 38 - 6 + 12 + fcDy, loStr, RIGHT,
-                 LO_INK);
-      drawString(cx + 5 + pass, 98 + 69 / 2 + 38 - 6 + 12 + fcDy, hiStr, LEFT,
-                 DM_TEXT(COLOR_TEMP_HI));
+        drawString(cx - 4 + pass, 98 + 69 / 2 + 38 - 6 + 12 + fcDy, loStr, RIGHT,
+                   LO_INK);
+        drawString(cx + 5 + pass, 98 + 69 / 2 + 38 - 6 + 12 + fcDy, hiStr, LEFT,
+                   DM_TEXT(COLOR_TEMP_HI));
 #endif
+      }
     }
 
 // daily forecast precipitation
@@ -4724,7 +4824,9 @@ void drawOutlookGraph(const owm_hourly_t *hourly, const owm_daily_t *daily,
       const uint16_t precipInk = DM_TEXT(COLOR_PRECIP);
 #endif
       drawString(xPos1 + 8, yTick + 4, dataStr, LEFT, precipInk);
-      display.setFont(&FONT_5pt8b);
+      display.setFont(&FONT_6pt8b);
+      if (!lodestarSmall() || display.getCursorX() + getStringWidth(precipUnit) > DISP_WIDTH - 3)
+        display.setFont(&FONT_5pt8b);
       drawString(display.getCursorX(), yTick + 4, precipUnit, LEFT,
                  precipInk);
     } // end draw labels if precip is >0

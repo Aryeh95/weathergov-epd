@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "config.h"
+#include "font_choice.h"
 #include "_locale.h"
 #include "_strftime.h"
 #include "api_response.h"
@@ -501,6 +502,9 @@ int main(int argc, char **argv)
   tzset();
 #endif
   const std::string out = (argc > 1) ? argv[1] : ".";
+  if (getenv("SIM709_LODESTAR"))
+    for (int i = 0; i < FONT_FAMILY_NAME_COUNT; ++i)
+      if (usesLodestar(i)) FONT_FAMILY_INDEX = FONT_SMALL_FAMILY_INDEX = i;
   CITY_STRING = "Riverside";
   strcpy(TIME_FORMAT, "%l:%M %P");
   strcpy(HOUR_FORMAT, "%l%P");
