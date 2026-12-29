@@ -356,6 +356,10 @@ static void handleGetInfo()
   // the weather page can take the faster waveform (fast_refresh)
   doc["fast_e6"] = true;
 #endif
+#if defined(DISP_BW_V2) && defined(GREYS_75)
+  // GDEY075T7 4-grey flashless 2-pass custom LUT (fast_refresh)
+  doc["fast_75"] = true;
+#endif
 #if defined(MULTICOLOR_DISPLAY)
   doc["color"] = true;
 #elif defined(DISP_3C_B)

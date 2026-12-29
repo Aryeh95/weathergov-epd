@@ -700,7 +700,7 @@ bool loadSettings()
     }
   }
 #endif
-#if defined(DISP_7C_E6)
+#if defined(DISP_7C_E6) || (defined(DISP_BW_V2) && defined(GREYS_75))
   FAST_REFRESH = doc["fast_refresh"] | FAST_REFRESH;
 #endif
 

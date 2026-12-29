@@ -75,6 +75,7 @@ static bool dashboard800()
 #include "icons/icons_40x40.h" // 6-row widget layout (widget_rows = 6)
 #if defined(GREYS_75)
 #include "assets426/moon426.h"   // the moon's near side, for its photo
+#include "epd75_fast.h"
 #endif
 
 #if defined(DISP_BW_V2) && defined(GREYS_75)
@@ -102,8 +103,34 @@ static bool dashboard800()
                        sizeof(holdPins) / sizeof(holdPins[0]));
   }
 
+  void GxEPD2_750_GDEY075T7_Patient::writeImage_4G(const uint8_t bitmap[],
+                                                   uint8_t bpp, int16_t x,
+                                                   int16_t y, int16_t w,
+                                                   int16_t h, bool invert,
+                                                   bool mirror_y, bool pgm)
+  {
+    if (epd75FastEnabled() && bpp == 2 && !invert && !mirror_y && !pgm)
+    {
+      epd75FastWriteBand(bitmap, x, y, w, h);
+      _fastFramePending = true;
+      return;
+    }
+    _fastFramePending = false;
+    GxEPD2_750_GDEY075T7::writeImage_4G(bitmap, bpp, x, y, w, h, invert,
+                                        mirror_y, pgm);
+  }
+
   void GxEPD2_750_GDEY075T7_Patient::refresh(bool partial_update_mode)
   {
+    if (_fastFramePending)
+    {
+      _fastFramePending = false;
+      epd75FastRefresh(false);
+      _power_is_on = false;
+      _hibernating = true;
+      return;
+    }
+    epd75FastInvalidate();
     const uint32_t savedMhz = getCpuFrequencyMhz();
     if (savedMhz > 80) setCpuFrequencyMhz(80);
     _canLightSleep = true;
@@ -117,6 +144,15 @@ static bool dashboard800()
   void GxEPD2_750_GDEY075T7_Patient::refresh(int16_t x, int16_t y,
                                                int16_t w, int16_t h)
   {
+    if (_fastFramePending)
+    {
+      _fastFramePending = false;
+      epd75FastRefresh(false);
+      _power_is_on = false;
+      _hibernating = true;
+      return;
+    }
+    epd75FastInvalidate();
     const uint32_t savedMhz = getCpuFrequencyMhz();
     if (savedMhz > 80) setCpuFrequencyMhz(80);
     _canLightSleep = true;
@@ -125,6 +161,15 @@ static bool dashboard800()
     setBusyCallback(nullptr);
     _canLightSleep = false;
     if (getCpuFrequencyMhz() != savedMhz) setCpuFrequencyMhz(savedMhz);
+  }
+
+  void GxEPD2_750_GDEY075T7_Patient::hibernate()
+  {
+    if (_hibernating && !_power_is_on)
+    {
+      return;
+    }
+    GxEPD2_750_GDEY075T7::hibernate();
   }
 #endif
 
@@ -1804,6 +1849,13 @@ void initDisplay()
   // display.fillScreen(GxEPD_WHITE);
   display.setFullWindow();
   display.firstPage(); // use paged drawing mode, sets fillScreen(GxEPD_WHITE)
+#if defined(DISP_BW_V2) && defined(GREYS_75) && defined(ESP32) \
+    && !defined(PANEL_GDEQ0426T82)
+  if (epd75FastEnabled())
+  {
+    epd75FastBeginFrame();
+  }
+#endif
   return;
 } // end initDisplay
 
