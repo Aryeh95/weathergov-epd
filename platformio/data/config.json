@@ -312,6 +312,9 @@
   // of the panel's own waveform, built on the device), else 20 s with blue
   // and green a little lighter; every 10th update is a normal one. The setup
   // and error pages always take 13 s.
+  // reTerminal E1002: about 18 s instead of 28 (37 instead of 46 when cold).
+  // XIAO EE05 with the 4.26in: every page in greys in about 1.5 s without
+  // flashing; the panel is cleaned with a flashing refresh every 11th time.
   "fast_refresh": false,
   // 7.09in orientation: false (default) = 1600x1200 landscape; true = 1200x1600
   // portrait broadsheet (sky band, 24h matrix, weekly forecast, 4x2 widgets).

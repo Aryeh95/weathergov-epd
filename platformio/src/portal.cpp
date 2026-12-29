@@ -356,6 +356,10 @@ static void handleGetInfo()
   // the weather page can take the faster waveform (fast_refresh)
   doc["fast_e6"] = true;
 #endif
+#if defined(DISP_4G_426) && !defined(DISP_426_ON_E6)
+  // every page can be drawn without the panel's flashing (fast_refresh)
+  doc["fast_426"] = true;
+#endif
 #if defined(MULTICOLOR_DISPLAY)
   doc["color"] = true;
 #elif defined(DISP_3C_B)

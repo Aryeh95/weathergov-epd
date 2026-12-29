@@ -252,7 +252,8 @@ template <class Panel> using CountedPanel = Panel; // the PC previews
 #ifdef DISP_4G_426
   // The EE05's 4.26in (GDEQ0426T82), through GxEPD2_4G: the home page in the
   // panel's four greys, the other pages in black and white -- a quicker
-  // refresh, for pages turned by hand. `display` stands for whichever of
+  // refresh, for pages turned by hand. With FAST_REFRESH all of them are in
+  // greys, through the driver of our own in epd426.cpp. `display` stands for whichever of
   // the two drawing modes initDisplay() set up; drawing goes through the
   // renderer's own functions.
   #define DISP_WIDTH  800
@@ -269,13 +270,13 @@ template <class Panel> using CountedPanel = Panel; // the PC previews
   };
   extern Display426 display;
   // Pages of this layout: 0 is the home page, in greys; the rest are turned
-  // to with KEY3 and drawn in black and white.
+  // to with KEY3 and drawn in black and white (in greys with FAST_REFRESH).
   #define PAGES_426 3
   // The mode the next initDisplay() sets up: greys (the default) or black
   // and white.
   void setGreyMode426(bool grey);
-  // Request a full black->white clean scrub before the next custom-LUT update
-  // on the EE05 4.26in panel (no-op on colour / PC simulator builds).
+  // Have the next FAST_REFRESH page clean the panel first (nothing to do for
+  // the panel's own refresh, on colour or in the PC simulator).
   void setCleanRefresh426(bool clean);
   // The home page's tones (renderer426.cpp PALETTES_426); 0 the default.
   extern int PALETTE_426;

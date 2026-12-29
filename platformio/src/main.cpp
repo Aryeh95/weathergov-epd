@@ -641,8 +641,16 @@ static void turnPage(bool next, unsigned long startTime,
   else
   {
     store.end();
-    // On EE05 (custom 2-pass LUT), all pages stay in full 4-level greyscale
-    // at ~0.75 s flashless; on 7.5in GREYS_75 the forecast page also stays in greys.
+#if !defined(GREYS_75)
+    // black and white, for the panel's quicker refresh (the 7.5in's
+    // forecast page stays in greys: its words are smoothed; so do the
+    // 4.26in's pages with FAST_REFRESH)
+#if !defined(DISP_426_ON_E6)
+    setGreyMode426(FAST_REFRESH);
+#else
+    setGreyMode426(false);
+#endif
+#endif
     initDisplay();
     do
     {
@@ -651,6 +659,9 @@ static void turnPage(bool next, unsigned long startTime,
                   meta.refreshTime, batteryVoltage, stale, meta.status);
     } while (display.nextPage());
     powerOffDisplay();
+#if !defined(GREYS_75)
+    setGreyMode426(true);
+#endif
   }
   s_page = page;
   Serial.printf("[page] drawn in %lu ms\n", millis() - drawStart);
@@ -719,8 +730,8 @@ void setup()
 #endif
 #if defined(DISP_4G_426) && !defined(DISP_426_ON_E6)
   {
-    // Cold power-on / reset or manual KEY2 refresh requests a full clean scrub;
-    // scheduled timer wakes and KEY3 page turns run the ~0.75 s flashless 2-pass update.
+    // With FAST_REFRESH, a start from power-on or reset and the refresh key
+    // clean the panel; timed wakes and KEY3's page turns do not.
     const esp_sleep_wakeup_cause_t wc = esp_sleep_get_wakeup_cause();
     const bool byPageKey = (wc == ESP_SLEEP_WAKEUP_EXT1)
       && (esp_sleep_get_ext1_wakeup_status() & (1ULL << PIN_BTN_PAGE));

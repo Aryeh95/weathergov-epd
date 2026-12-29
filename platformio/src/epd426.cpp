@@ -2,7 +2,8 @@
  * EE05's 4.26in GDEQ0426T82 panel (800x480).
  * Copyright (C) 2026
  *
- * Custom LUTs adapted from open-x4-epaper/community-sdk for GDEQ0426T82.
+ * Custom LUTs adapted from open-x4-epaper/community-sdk for GDEQ0426T82
+ * (MIT, see epd426_waves.h).
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,6 +25,7 @@
 
 #include "epd426.h"
 #include "epd426_frame.h"
+#include "epd426_waves.h"
 #include "diag.h"
 #include "display_utils.h"
 
@@ -42,93 +44,16 @@ namespace
 const size_t kBwBytes = (Epd426::WIDTH * Epd426::HEIGHT) / 8; // 48,000
 const SPISettings kSpiSettings(16000000, MSBFIRST, SPI_MODE0);
 
+
 const char *const kFramePath = "/last426.bin";
 const char *const kFrameTmp  = "/last426.tmp";
 
-// Custom SSD1677 greyscale LUT (12 fast frames, ~150 ms) for GDEQ0426T82.
-// Measured via flatbed scan against panel white (rel L*):
-//   0: K  (L0, base Black) : L* =  22.6
-//   1: DG (L3, from Black) : L* =  43.3
-//   2: LG (L1, from White) : L* =  77.8
-//   3: W  (L0, base White) : L* = 100.0
-const uint8_t kLutGrayscale[112] PROGMEM = {
-  // L0 (0,0) untouched black/white -> strict 0 V
-  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-  // L1 (0,1) Light Grey from White (01 = VSH1, 7 pulses)
-  0x54, 0x54, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-  // L2 (1,0) Mid Grey from Black (10 = VSL, 9 pulses)
-  0xAA, 0xA0, 0xA8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-  // L3 (1,1) Dark Grey from Black (10 = VSL, 6 pulses)
-  0xA2, 0x22, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-  // L4 (VCOM)
-  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-
-  // TP/RP groups (12 fast frames total)
-  0x01, 0x01, 0x01, 0x01, 0x00,
-  0x01, 0x01, 0x01, 0x01, 0x00,
-  0x01, 0x01, 0x01, 0x01, 0x00,
-  0x00, 0x00, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00, 0x00,
-
-  // Frame rate
-  0x8F, 0x8F, 0x8F, 0x8F, 0x8F,
-
-  // Voltages: VGH, VSH1, VSH2, VSL, VCOM
-  0x17, 0x41, 0xA8, 0x32, 0x30,
-  0x00, 0x00,
-};
-
-// Strict-0V full-saturation B&W partial LUT for Pass 1 (56 fast frames, ~550 ms).
-// Unlike factory OTP Mode 2 (0x3C), L0 (0,0) and L3 (1,1) are strictly 0x00 (0 V),
-// so unchanged pixels never drift while every changed pixel is driven all the way
-// to full Black or full White before Pass 2 overlays DG/LG from a saturated rail.
-const uint8_t kLutPartialBW[112] PROGMEM = {
-  // L0 (0,0) untouched -> strict 0 V
-  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-  // L1 (0,1) drive to full White (2 frames VSH1 pre-shake + 54 frames VSL)
-  0x6A, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0x00, 0x00, 0x00,
-  // L2 (1,0) drive to full Black (2 frames VSL pre-shake + 54 frames VSH1)
-  0x95, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x00, 0x00, 0x00,
-  // L3 (1,1) untouched -> strict 0 V
-  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-  // L4 (VCOM)
-  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-
-  // TP/RP groups (56 fast frames total)
-  0x02, 0x02, 0x02, 0x02, 0x00,
-  0x02, 0x02, 0x02, 0x02, 0x00,
-  0x02, 0x02, 0x02, 0x02, 0x00,
-  0x02, 0x02, 0x02, 0x02, 0x00,
-  0x02, 0x02, 0x02, 0x02, 0x00,
-  0x02, 0x02, 0x02, 0x02, 0x00,
-  0x02, 0x02, 0x02, 0x02, 0x00,
-  0x00, 0x00, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00, 0x00,
-
-  // Frame rate
-  0x8F, 0x8F, 0x8F, 0x8F, 0x8F,
-
-  // Voltages: VGH, VSH1, VSH2, VSL, VCOM (identical rail to kLutGrayscale)
-  0x17, 0x41, 0xA8, 0x32, 0x30,
-  0x00, 0x00,
-};
-
-inline void levelToBits(uint8_t lvl, bool &bw, bool &lsb, bool &msb)
-{
-  switch (lvl)
-  {
-  case 0: bw = false; lsb = false; msb = false; break; // K  (L0, Black base)
-  case 1: bw = false; lsb = true;  msb = true;  break; // DG (L3, from Black)
-  case 2: bw = true;  lsb = true;  msb = false; break; // LG (L1, from White)
-  default: bw = true; lsb = false; msb = false; break; // W  (L0, White base)
-  }
-}
+// A pass over sooner than this never ran: BUSY did not rise. (Measured: about
+// 300, 291 and 62 ms and, each of the clean's two, 3.8 s.)
+const uint32_t kNudgeMinMs = 100;
+const uint32_t kPass1MinMs = 100;
+const uint32_t kPass2MinMs = 20;
+const uint32_t kWipeMinMs  = 300;
 
 } // namespace
 
@@ -388,6 +313,27 @@ bool Epd426::wakeAndInit(uint8_t borderVal)
   return ok;
 }
 
+bool Epd426::runPass(uint8_t sequence, uint32_t minMs, uint32_t timeoutMs)
+{
+  cmd(0x21);
+  data(0x00);
+  data(0x00);
+  cmd(0x22);
+  data(sequence);
+  cmd(0x20);
+  const unsigned long t0 = millis();
+  const bool ok = waitBusy(timeoutMs, true);
+  const uint32_t ms = static_cast<uint32_t>(millis() - t0);
+  if (ok && ms < minMs)
+  {
+    Serial.printf("[epd426] pass over in %lu ms: the panel did not start\n",
+                  static_cast<unsigned long>(ms));
+    _noStart = true;
+    return false;
+  }
+  return ok;
+}
+
 bool Epd426::cleanWipe()
 {
   bool ok = wakeAndInit(0x01);
@@ -401,13 +347,7 @@ bool Epd426::cleanWipe()
   setFullRamArea();
   writeRam(0x26, _planeA, kBwBytes);
   writeRam(0x24, _planeA, kBwBytes);
-  cmd(0x21);
-  data(0x00);
-  data(0x00);
-  cmd(0x22);
-  data(0xF7);
-  cmd(0x20);
-  ok = waitBusy(6000, true) && ok;
+  ok = runPass(0xF7, kWipeMinMs, 6000);
 
   if (ok)
   {
@@ -415,13 +355,7 @@ bool Epd426::cleanWipe()
     setFullRamArea();
     writeRam(0x26, _planeA, kBwBytes);
     writeRam(0x24, _planeA, kBwBytes);
-    cmd(0x21);
-    data(0x00);
-    data(0x00);
-    cmd(0x22);
-    data(0xF7);
-    cmd(0x20);
-    ok = waitBusy(6000, true) && ok;
+    ok = runPass(0xF7, kWipeMinMs, 6000);
   }
   return ok;
 }
@@ -503,8 +437,115 @@ void Epd426::forgetPrevFrame()
 {
   if (LittleFS.begin(false))
   {
-    LittleFS.remove(kFramePath);
-    LittleFS.remove(kFrameTmp);
+    for (const char *path : {kFramePath, kFrameTmp})
+    {
+      if (LittleFS.exists(path))
+      {
+        LittleFS.remove(path);
+      }
+    }
+  }
+}
+
+// Marks (in _prev, above the level) the pixels to drive for the sake of an even
+// tone: see Epd426Waves::Mark. On an update as large as a page turn the light grey
+// that stays is drawn again too, to match the new light grey around it.
+void Epd426::markPixels()
+{
+  using namespace Epd426Waves;
+  size_t changed = 0;
+  for (size_t i = 0; i < Epd426Frame::PIXELS; ++i)
+  {
+    changed += _frame[i] != _prev[i];
+  }
+  const bool page = changed >= Epd426Frame::PIXELS / 10;
+
+  for (int y = 0; y < HEIGHT; ++y)
+  {
+    for (int x = 0; x < WIDTH; ++x)
+    {
+      const size_t at = static_cast<size_t>(y) * WIDTH + x;
+      const uint8_t from = _prev[at] & 3, to = _frame[at];
+      if (to == 2 && (from == 3 || (from == 2 && page)))
+      {
+        _prev[at] |= MARK_FULL << 2;
+      }
+      if ((from < 2) == (to < 2))
+      {
+        continue;
+      }
+      for (int ny = max(0, y - 1); ny <= min(HEIGHT - 1, y + 1); ++ny)
+      {
+        for (int nx = max(0, x - 1); nx <= min(WIDTH - 1, x + 1); ++nx)
+        {
+          const size_t n = static_cast<size_t>(ny) * WIDTH + nx;
+          const uint8_t level = _frame[n];
+          if ((_prev[n] & 3) != level)
+          {
+            continue;
+          }
+          if (level == 2)
+          {
+            _prev[n] |= MARK_FULL << 2;
+          }
+          else if (from < 2 && level != 1)
+          {
+            _prev[n] |= MARK_RIM << 2;
+          }
+        }
+      }
+    }
+  }
+
+  // the white pixels of a checker, once it is known which of its greys are driven
+  for (int y = 0; y < HEIGHT; ++y)
+  {
+    for (int x = 0; x < WIDTH; ++x)
+    {
+      const size_t at = static_cast<size_t>(y) * WIDTH + x;
+      if (_frame[at] != 3 || (_prev[at] & 3) != 3)
+      {
+        continue;
+      }
+      const auto driven = [this](size_t n)
+      {
+        return _frame[n] == 2 && ((_prev[n] & 3) < 2 || (_prev[n] >> 2) & MARK_FULL);
+      };
+      // two of them, so that the white around a grey area is left alone
+      const int greys = (x > 0 && driven(at - 1)) + (x < WIDTH - 1 && driven(at + 1)) +
+                        (y > 0 && driven(at - WIDTH)) +
+                        (y < HEIGHT - 1 && driven(at + WIDTH));
+      if (greys >= 2)
+      {
+        _prev[at] |= MARK_FULL << 2;
+      }
+    }
+  }
+}
+
+void Epd426::buildPlanes(uint8_t (*rowOf)(uint8_t from, uint8_t to, uint8_t mark))
+{
+  uint8_t rows[64]; // by (mark, old level, new level), see markPixels()
+  for (uint8_t k = 0; k < 64; ++k)
+  {
+    rows[k] = rowOf((k >> 2) & 3, k & 3, k >> 4);
+  }
+  // upside down (rotation 2) is the same pixels from the last to the first
+  const bool flip = (_rot == 2);
+  const int step = flip ? -1 : 1;
+  const uint8_t *from = _prev + (flip ? Epd426Frame::PIXELS - 1 : 0);
+  const uint8_t *to = _frame + (flip ? Epd426Frame::PIXELS - 1 : 0);
+  for (size_t at = 0; at < kBwBytes; ++at)
+  {
+    uint32_t a = 0, b = 0;
+    for (int bit = 0; bit < 8; ++bit, from += step, to += step)
+    {
+      const uint8_t row = rows[((*from & 15) << 2) | (*to & 3)];
+      a = (a << 1) | (row >> 1);
+      b = (b << 1) | (row & 1);
+    }
+    _planeA[at] = static_cast<uint8_t>(a); // 0x26
+    _planeB[at] = static_cast<uint8_t>(b); // 0x24
   }
 }
 
@@ -539,8 +580,6 @@ bool Epd426::nextPage()
     memset(_prev, 3, Epd426Frame::PIXELS); // glass will be wiped to White
   }
 
-  const bool flip = (_rot == 2);
-  bool anyNewGray = false;
   size_t changedPx = 0;
 
   // Quick pre-scan on fast updates so an identical frame skips powering up the panel.
@@ -563,57 +602,39 @@ bool Epd426::nextPage()
 
   const unsigned long t0 = millis();
   bool ok = true;
+  _noStart = false;
+
+  // From here the glass changes: a reset partway, or a frame that cannot be
+  // stored, must not leave the old one behind to compare the next with.
+  forgetPrevFrame();
 
   if (clean)
   {
     ok = cleanWipe();
   }
 
-  // Pass 1 prep: drive EVERY changed pixel to 100% full Black or 100% full White;
-  // keep every unchanged pixel at (0,0) = L0 = strict 0 V.
-  changedPx = 0;
-  for (int ny = 0; ny < HEIGHT; ++ny)
+  // The pixels that change are taken to black or white, the ones already on that
+  // side by way of a nudge off it, and Pass 2 makes the greys from there. The
+  // pixels at the rim of a change go along; every other one stays at (0,0) = L0
+  // = strict 0 V throughout.
+  markPixels();
+  size_t changes[64] = {}; // pixels by (mark, old level, new level)
+  for (size_t i = 0; i < Epd426Frame::PIXELS; ++i)
   {
-    const int cy = flip ? (HEIGHT - 1 - ny) : ny;
-    const size_t rowByte = static_cast<size_t>(ny) * (WIDTH / 8);
-    const size_t rowOff  = static_cast<size_t>(cy) * WIDTH;
-    for (int bx = 0; bx < WIDTH / 8; ++bx)
+    ++changes[((_prev[i] & 15) << 2) | (_frame[i] & 3)];
+  }
+  changedPx = 0;
+  bool nudge = false, pass1 = false, pass2 = false;
+  for (uint8_t k = 0; k < 64; ++k)
+  {
+    if (changes[k] != 0)
     {
-      uint8_t redB = 0, bwB = 0;
-      const int nxBase = bx * 8;
-      for (int bit = 0; bit < 8; ++bit)
-      {
-        const int nx = nxBase + bit;
-        const int cx = flip ? (WIDTH - 1 - nx) : nx;
-        const uint8_t oldL = _prev[rowOff + cx];
-        const uint8_t newL = _frame[rowOff + cx];
-
-        bool rBit = false, bBit = false; // (0,0) = strict 0 V
-        if (newL != oldL)
-        {
-          ++changedPx;
-          bool newBw, newLsb, newMsb;
-          levelToBits(newL, newBw, newLsb, newMsb);
-          if (newBw)
-          {
-            rBit = false;
-            bBit = true;  // L1 -> 100% full White
-          }
-          else
-          {
-            rBit = true;
-            bBit = false; // L2 -> 100% full Black
-          }
-          if (newLsb || newMsb)
-          {
-            anyNewGray = true;
-          }
-        }
-        redB = static_cast<uint8_t>((redB << 1) | (rBit ? 1 : 0));
-        bwB  = static_cast<uint8_t>((bwB  << 1) | (bBit ? 1 : 0));
-      }
-      _planeA[rowByte + bx] = redB;
-      _planeB[rowByte + bx] = bwB;
+      const uint8_t from = (k >> 2) & 3, to = k & 3;
+      const uint8_t mark = k >> 4;
+      changedPx += from != to ? changes[k] : 0;
+      nudge = nudge || Epd426Waves::nudgeRow(from, to, mark) != 0;
+      pass1 = pass1 || Epd426Waves::passOneRow(from, to, mark) != 0;
+      pass2 = pass2 || Epd426Waves::passTwoRow(from, to, mark) != 0;
     }
   }
 
@@ -630,63 +651,36 @@ bool Epd426::nextPage()
     }
   }
 
-  // Pass 1: Strict-0V full-saturation B&W base pass on changed pixels only
-  if (ok && changedPx > 0)
+  if (ok && nudge)
   {
+    buildPlanes(Epd426Waves::nudgeRow);
     setFullRamArea();
     writeRam(0x26, _planeA, kBwBytes);
     writeRam(0x24, _planeB, kBwBytes);
-    loadCustomLut(kLutPartialBW);
-    cmd(0x21);
-    data(0x00);
-    data(0x00);
-    cmd(0x22);
-    data(0x0C);
-    cmd(0x20);
-    ok = waitBusy(4000, true) && ok;
+    loadCustomLut(Epd426Waves::kLutNudge);
+    ok = runPass(0x0C, kNudgeMinMs, 4000);
   }
 
-  // Pass 2: Overlay DG / LG ONLY on changed grey pixels from saturated B/W rail
-  if (ok && anyNewGray)
+  // Pass 1: Strict-0V full-saturation B&W base pass
+  if (ok && pass1)
   {
-    for (int ny = 0; ny < HEIGHT; ++ny)
-    {
-      const int cy = flip ? (HEIGHT - 1 - ny) : ny;
-      const size_t rowByte = static_cast<size_t>(ny) * (WIDTH / 8);
-      const size_t rowOff  = static_cast<size_t>(cy) * WIDTH;
-      for (int bx = 0; bx < WIDTH / 8; ++bx)
-      {
-        uint8_t msbB = 0, lsbB = 0;
-        const int nxBase = bx * 8;
-        for (int bit = 0; bit < 8; ++bit)
-        {
-          const int nx = nxBase + bit;
-          const int cx = flip ? (WIDTH - 1 - nx) : nx;
-          const uint8_t oldL = _prev[rowOff + cx];
-          const uint8_t newL = _frame[rowOff + cx];
-          bool bwUnused = false, lsb = false, msb = false;
-          if (newL != oldL)
-          {
-            levelToBits(newL, bwUnused, lsb, msb);
-          }
-          msbB = static_cast<uint8_t>((msbB << 1) | (msb ? 1 : 0));
-          lsbB = static_cast<uint8_t>((lsbB << 1) | (lsb ? 1 : 0));
-        }
-        _planeA[rowByte + bx] = msbB; // 0x26 RED = MSB
-        _planeB[rowByte + bx] = lsbB; // 0x24 BW  = LSB
-      }
-    }
+    buildPlanes(Epd426Waves::passOneRow);
     setFullRamArea();
     writeRam(0x26, _planeA, kBwBytes);
     writeRam(0x24, _planeB, kBwBytes);
-    loadCustomLut(kLutGrayscale);
-    cmd(0x21);
-    data(0x00);
-    data(0x00);
-    cmd(0x22);
-    data(0x0C);
-    cmd(0x20);
-    ok = waitBusy(4000, true) && ok;
+    loadCustomLut(Epd426Waves::kLutPartialBW);
+    ok = runPass(0x0C, kPass1MinMs, 4000);
+  }
+
+  // Pass 2: Overlay DG / LG from the saturated B/W rail
+  if (ok && pass2)
+  {
+    buildPlanes(Epd426Waves::passTwoRow);
+    setFullRamArea();
+    writeRam(0x26, _planeA, kBwBytes);
+    writeRam(0x24, _planeB, kBwBytes);
+    loadCustomLut(Epd426Waves::kLutGrayscale);
+    ok = runPass(0x0C, kPass2MinMs, 4000);
   }
 
   if (changedPx > 0)
@@ -700,12 +694,14 @@ bool Epd426::nextPage()
   }
 
   const uint32_t elapsedMs = static_cast<uint32_t>(millis() - t0);
+  // by the passes, not the clock: a grey-only update is over in less than
+  // REFRESH_MIN_MS
+  refreshReport(ok ? REFRESH_OK : _noStart ? REFRESH_NOSTART : REFRESH_STUCK);
   refreshNote(elapsedMs, !ok);
 
   if (!ok)
   {
-    forgetPrevFrame();
-    Serial.printf("[epd426] refresh failed after %lu ms; cleared saved frame\n",
+    Serial.printf("[epd426] refresh failed after %lu ms; a clean one next time\n",
                   static_cast<unsigned long>(elapsedMs));
     return false;
   }
@@ -716,7 +712,7 @@ bool Epd426::nextPage()
                 clean ? "clean + 4G" : "fast 4G",
                 static_cast<unsigned long>(elapsedMs),
                 static_cast<unsigned>(changedPx),
-                anyNewGray ? 1 : 0);
+                pass2 ? 1 : 0);
   return false; // single-pass framebuffer: done!
 }
 

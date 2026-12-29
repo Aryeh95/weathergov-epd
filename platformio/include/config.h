@@ -776,6 +776,15 @@ extern bool PORTRAIT_709;
 #endif
 extern bool FAST_REFRESH;
 #endif
+#if defined(DISP_4G_426) && !defined(DISP_426_ON_E6)
+// The 4.26in without its flashing refresh, in about 1.5 s, every page in
+// greys (config.json "fast_refresh"; epd426.cpp). FAST_REFRESH_DEFAULT is the
+// value when config.json has no "fast_refresh".
+#ifndef FAST_REFRESH_DEFAULT
+#define FAST_REFRESH_DEFAULT false
+#endif
+extern bool FAST_REFRESH;
+#endif
 #if defined(DISP_4G_426)
 // The 4.26in home page's three tiles, left to right, by widget key
 // (config.json "home_tiles"; an empty string leaves a tile out).

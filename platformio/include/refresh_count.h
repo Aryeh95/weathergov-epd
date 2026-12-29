@@ -33,6 +33,8 @@
 #define REFRESH_OK      0
 #define REFRESH_STUCK   1 // still busy when the wait ran out
 #define REFRESH_NOSTART 2 // over at once: the panel never began
+// not a problem, and never stored: the page was already on the panel
+#define REFRESH_SKIPPED 3
 
 // no panel here refreshes a whole page in less
 #define REFRESH_MIN_MS 300U

@@ -1400,6 +1400,9 @@ const I18N_HE = {
   'Light (white background)': 'בהיר (רקע לבן)', 'Dark (black background)': 'כהה (רקע שחור)',
   'Refresh speed': 'מהירות רענון', 'Normal (28-46 s)': 'רגיל (28-46 שניות)',
   'Faster (18-37 s)': 'מהיר יותר (18-37 שניות)',
+  'Normal (flashes)': 'רגיל (עם הבהוב)', 'Fast (no flashing)': 'מהיר (ללא הבהוב)',
+  'Fast changes the screen in about 1.5 seconds without flashing. Every 11th update still flashes, to clean the panel. Experimental.':
+    'במצב מהיר המסך מתעדכן בכ־1.5 שניות ללא הבהוב. כל עדכון אחד־עשר עדיין מהבהב, כדי לנקות את המסך. ניסיוני.',
   "Faster leaves out the two shaking stages of the panel's own waveform and keeps its colour stages: about 18 s instead of 28 at room temperature, 37 instead of 46 in a cold room. Every 10th update is a normal one, to keep the panel clean.":
     'המצב המהיר משמיט את שני שלבי הניעור של צורת הגל של המסך עצמו ושומר על שלבי הצבע: כ-18 שניות במקום 28 בטמפרטורת החדר, 37 במקום 46 בחדר קר. כל עדכון עשירי רגיל, כדי לשמור על המסך נקי.',
   'Dew point on graph': 'נקודת טל בגרף', 'On (blue curve under temperature)': 'פעיל (עקומה כחולה מתחת לטמפרטורה)',
@@ -1616,6 +1619,7 @@ const HOME_WIDGETS = [['wind','Wind'],['air_quality','Air quality'],
 const HOME_DEFAULT = ['wind','air_quality','indoor'];
 let graphChoice = false; // 7.09in graph options
 let fastE6 = false; // E1002 fast refresh
+let fast426 = false; // the 4.26in's, without flashing
 let homeTiles = 0; // 3 on the 4.26in layout: its tiles replace the eight cells
 const slotCount = () => homeTiles || 8;
 const slotWidgets = () => homeTiles ? HOME_WIDGETS : PANEL_WIDGETS;
@@ -2094,7 +2098,7 @@ function collect() {
   cfg.dark_mode = el('s_dark').value === '1';
   cfg.graph_dewpoint = el('s_dew').value === '1';
   cfg.update_check = el('s_updates').value === '1';
-  if (fastE6) cfg.fast_refresh = el('s_fast').value === '1';
+  if (fastE6 || fast426) cfg.fast_refresh = el('s_fast').value === '1';
   cfg.font = el('s_font').value;
   cfg.font_small = el('s_font_small').value;
   cfg.api.nws_user_agent = el('a_ua').value.trim();
@@ -2897,6 +2901,15 @@ function showConnInfo(i) {
     el('s_fastbox').style.display = '';
     el('fasthint').style.display = 'block';
   }
+  if (i.fast_426) {
+    fast426 = true;
+    el('s_fastbox').style.display = '';
+    el('fasthint').style.display = 'block';
+    el('s_fast').options[0].textContent = t('Normal (flashes)');
+    el('s_fast').options[1].textContent = t('Fast (no flashing)');
+    el('fasthint').textContent = t('Fast changes the screen in about 1.5 seconds without ' +
+      'flashing. Every 11th update still flashes, to clean the panel. Experimental.');
+  }
   if (i.target) { el('fwtarget').textContent = i.target; }
   showDiagnostics(i);
   if (i.fonts) { setFontOptions(i.fonts); }
@@ -3120,7 +3133,7 @@ function setupPortal() {
     el('s_dew').parentElement.hidden = true;
     chart.append(el('graphbox'));
   }
-  if (homeTiles || (!fastE6 && !graphChoice && fixedLayout)) look.dataset.omit = 'true';
+  if (!fast426 && (homeTiles || (!fastE6 && !graphChoice && fixedLayout))) look.dataset.omit = 'true';
   widgets.querySelector('legend').textContent = tr(
     homeTiles ? 'Left to right' : graphChoice ? 'Reading order' : 'Widget positions',
     'מיקום היישומונים',
@@ -3183,7 +3196,7 @@ function setupPortal() {
       seg.append(b);
     }
   }
-  if (!info.color && !fastE6 && !graphChoice) el('s_dark').parentElement.hidden = true;
+  if ((!info.color && !fastE6 && !graphChoice) || fast426) el('s_dark').parentElement.hidden = true;
   if (info.short_panel) el('s_fdays').parentElement.hidden = true;
   if (!homeTiles) el('s_dark').previousElementSibling.textContent = tr('Theme', 'ערכת נושא');
   el('s_graph').previousElementSibling.textContent = tr('Graph length (hours)', 'משך הגרף בשעות');

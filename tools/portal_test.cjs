@@ -128,6 +128,11 @@ print(json.dumps(result))
         }
       }
       await go('display');
+      assert.equal(await page.isVisible('#s_fastbox'), ['he', '426', 'e1002'].includes(key), key);
+      if (key === '426') {
+        assert(await page.isHidden('#s_dark'));
+        assert.match(await page.textContent('#fasthint'), /without flashing/);
+      }
       const img = () => page.evaluate(() => document.querySelector('#zoom canvas').toDataURL());
       const before = await img();
       // A patch inside the current cloud should have a single smooth fill
@@ -222,6 +227,7 @@ print(json.dumps(result))
       await page.click('#discard');
       assert.equal(await page.inputValue('#s_graph'), '19');
       await page.fill('#s_graph', '32');
+      if (key === '426') await page.selectOption('#s_fast', '1');
       assert(await page.isHidden('#exit'));
       assert(await page.isVisible('#save'));
       assert.equal(posts.length, 0);
@@ -231,6 +237,7 @@ print(json.dumps(result))
       assert.equal(posts[0].sleep.hourly_graph_max, 32);
       assert.equal(posts[0].custom, 'retained');
       if (key === '709') assert.equal(posts[0].panel_slots[6], 'pollen');
+      if (key === '426') assert.equal(posts[0].fast_refresh, true);
       if (id === 'slot_') {
         assert.equal(posts[0].widget_positions[old[0]], 0);
         assert.equal(posts[0].widget_positions[old[1]], 1);

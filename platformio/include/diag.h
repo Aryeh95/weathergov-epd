@@ -76,6 +76,10 @@ void diagSave(unsigned long startTime, uint32_t sleepSeconds);
  * once, even where a driver wipes the panel before it draws.
  */
 void refreshNote(uint32_t ms, bool timedOut);
+// A driver that knows better than the clock and BUSY says so here (REFRESH_*)
+// before its refresh returns. The next refreshNote() goes by it, and does not
+// count a REFRESH_SKIPPED at all.
+void refreshReport(uint8_t result);
 void refreshSave();
 void refreshReset(); // start again from zero, as of now
 

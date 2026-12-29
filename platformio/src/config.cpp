@@ -493,6 +493,11 @@ bool PORTRAIT_709 = PORTRAIT_709_DEFAULT;
 // two shaking stages left out, about 18 s (37 s), every 10th wake stock.
 bool FAST_REFRESH = FAST_REFRESH_DEFAULT;
 #endif
+#if defined(DISP_4G_426) && !defined(DISP_426_ON_E6)
+// The 4.26in's refresh: false, the panel's own, which flashes; true, only the
+// pixels that change, by its own waveforms (config.json "fast_refresh").
+bool FAST_REFRESH = FAST_REFRESH_DEFAULT;
+#endif
 
 // BATTERY
 // To protect the battery upon LOW_BATTERY_VOLTAGE, the display will cease to

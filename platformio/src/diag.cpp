@@ -60,10 +60,24 @@ static int64_t clockNow()
 static bool s_refreshed = false; // since the last refreshSave()
 static uint32_t s_refreshMs = 0;
 static uint8_t s_refreshProblem = REFRESH_OK;
+static int16_t s_refreshReport = -1; // -1: the driver said nothing
+
+void refreshReport(uint8_t result)
+{
+  s_refreshReport = result;
+}
 
 void refreshNote(uint32_t ms, bool timedOut)
 {
-  const uint8_t problem = refreshProblem(ms, timedOut);
+  const int16_t reported = s_refreshReport;
+  s_refreshReport = -1;
+  if (reported == REFRESH_SKIPPED)
+  {
+    return;
+  }
+  const uint8_t problem = reported >= 0
+                        ? static_cast<uint8_t>(reported)
+                        : refreshProblem(ms, timedOut);
   s_refreshed = true;
   s_refreshMs = ms;
   if (problem != REFRESH_OK)

@@ -47,12 +47,12 @@
 #include <SPI.h>
 #if defined(DISP_426_ON_E6)
 #include <GxEPD2_7C.h>
-#elif defined(ESP32)
-#include <GxEPD2_4G.h>
-#include "epd426.h"
 #else
 #include <GxEPD2_4G_4G.h>
 #include <GxEPD2_4G_BW.h>
+#if defined(ESP32)
+#include "epd426.h"
+#endif
 #endif
 #include <aqi.h>
 #include "_locale.h"
@@ -193,10 +193,6 @@ private:
 };
 static GxEPD2_7C<CountedPanel<PanelE6>, PanelE6::HEIGHT / 4> e6(
   CountedPanel<PanelE6>(PIN_EPD_CS, PIN_EPD_DC, PIN_EPD_RST, PIN_EPD_BUSY));
-#elif defined(ESP32)
-// Custom 2-pass strict-0V 4-level greyscale SSD1677 driver (PSRAM framebuffer +
-// LittleFS RLE persistence across deep sleep for ~0.75 s flashless updates).
-static Epd426 epd426(PIN_EPD_CS, PIN_EPD_DC, PIN_EPD_RST, PIN_EPD_BUSY);
 #else
 typedef CountedPanel<GxEPD2_426_GDEQ0426T82> Panel426;
 // The greys in four bands of 120 rows: with a buffer for the whole page
@@ -209,12 +205,18 @@ static GxEPD2_4G_4G<Panel426, Panel426::HEIGHT / 4> grey(
 // past byte 32767 (row 327 of a 48000-byte page) it sends what lies before
 // the buffer instead -- the top of the page, as the board sits, was noise.
 static GxEPD2_4G_BW_R<Panel426, Panel426::HEIGHT / 2> bw(grey.epd2);
+#if defined(ESP32)
+// FAST_REFRESH: every page in greys, without flashing. It compares each page
+// with the last one, which it keeps in LittleFS while the board sleeps.
+static Epd426 epd426(PIN_EPD_CS, PIN_EPD_DC, PIN_EPD_RST, PIN_EPD_BUSY);
+#endif
 #endif
 
 Display426 display;
 
 static bool s_wantGrey = true;   // what the next initDisplay() sets up
 static bool s_grey = true;       // what the page being drawn is
+static bool s_fast = false;      // whether it is drawn by epd426
 
 static const uint16_t K  = GxEPD_BLACK;
 static const uint16_t DG = GxEPD_DARKGREY;
@@ -261,8 +263,6 @@ public:
   Mixer426() : Adafruit_GFX(DISP_WIDTH, DISP_HEIGHT) {}
 #if defined(DISP_426_ON_E6)
   Adafruit_GFX *target = &e6;
-#elif defined(ESP32)
-  Adafruit_GFX *target = &epd426;
 #else
   Adafruit_GFX *target = &grey;
 #endif
@@ -351,9 +351,13 @@ bool Display426::nextPage()
 {
 #if defined(DISP_426_ON_E6)
   return e6.nextPage();
-#elif defined(ESP32)
-  return epd426.nextPage();
 #else
+#if defined(ESP32)
+  if (s_fast)
+  {
+    return epd426.nextPage();
+  }
+#endif
   return s_grey ? grey.nextPage() : bw.nextPage();
 #endif
 }
@@ -498,8 +502,11 @@ static void drawIcon(int16_t x, int16_t y, const uint8_t *bmp, int16_t w,
 static void drawPhotoMoon(int16_t cx, int16_t cy, double frac, bool south)
 {
   const int N = MOON426_PX;
-  // the levels' brightness relative to white, measured on the custom-LUT test card
-  static const float REFL[4] = {0.038f, 0.135f, 0.530f, 1.0f};
+  // the levels' brightness relative to white, measured on the test card, by
+  // the panel's own refresh and by epd426
+  static const float REFLS[2][4] = {{0.020f, 0.395f, 0.590f, 1.0f},
+                                    {0.038f, 0.135f, 0.530f, 1.0f}};
+  const float *REFL = REFLS[s_fast ? 1 : 0];
   static const uint16_t INK[4] = {K, DG, LG, W};
   static float tone[MOON426_PX * MOON426_PX];
   // outside the disc (diffused error can take a dark dot below 0)
@@ -976,22 +983,26 @@ void initDisplay()
   g->setTextWrap(false);
   e6.setFullWindow();
   e6.firstPage();
-#elif defined(ESP32)
-  // Custom 2-pass strict-0V 4-level SSD1677 driver: single-pass PSRAM frame,
-  // ~0.75 s flashless updates persisted across deep sleep in LittleFS.
-  epd426.init();
-  mixer.target = &epd426;
-  // the EE05's connector puts the glass's first row at the bottom of the
-  // page as the board sits
-  epd426.setRotation(2);
-  g->setTextSize(1);
-  g->setTextColor(K);
-  g->setTextWrap(false);
-  epd426.setFullWindow();
-  epd426.firstPage();
 #else
-  // PC simulator (tools/sim480): Host426 stand-in
-  if (s_grey)
+  // not "initial": a full refresh does not depend on what the panel showed
+  // before, and the panel loses its power while the board sleeps anyway
+#if defined(ESP32)
+  s_fast = FAST_REFRESH;
+  if (s_fast)
+  {
+    epd426.init();
+    mixer.target = &epd426;
+  }
+  else
+  {
+    epd426.forgetPrevFrame();
+  }
+#endif
+  if (s_fast)
+  {
+    // set up above
+  }
+  else if (s_grey)
   {
     grey.init(115200, false, 10, false, SPI,
               SPISettings(4000000, MSBFIRST, SPI_MODE0));
@@ -1009,6 +1020,14 @@ void initDisplay()
   g->setTextSize(1);
   g->setTextColor(K);
   g->setTextWrap(false);
+#if defined(ESP32)
+  if (s_fast)
+  {
+    epd426.setFullWindow();
+    epd426.firstPage();
+    return;
+  }
+#endif
   if (s_grey)
   {
     grey.setFullWindow();
@@ -1029,10 +1048,17 @@ void powerOffDisplay()
 #endif
 #if defined(DISP_426_ON_E6)
   e6.hibernate();
-#elif defined(ESP32)
-  epd426.hibernate();
 #else
-  grey.hibernate();
+#if defined(ESP32)
+  if (s_fast)
+  {
+    epd426.hibernate();
+  }
+  else
+#endif
+  {
+    grey.hibernate();
+  }
 #endif
   if (PIN_EPD_PWR != PIN_UNUSED)
   {
