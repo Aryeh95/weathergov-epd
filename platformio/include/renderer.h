@@ -274,6 +274,9 @@ template <class Panel> using CountedPanel = Panel; // the PC previews
   // The mode the next initDisplay() sets up: greys (the default) or black
   // and white.
   void setGreyMode426(bool grey);
+  // Request a full black->white clean scrub before the next custom-LUT update
+  // on the EE05 4.26in panel (no-op on colour / PC simulator builds).
+  void setCleanRefresh426(bool clean);
   // The home page's tones (renderer426.cpp PALETTES_426); 0 the default.
   extern int PALETTE_426;
   // The indoor reading's trend for the home page (TREND_* in history.h).

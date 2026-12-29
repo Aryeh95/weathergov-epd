@@ -641,11 +641,8 @@ static void turnPage(bool next, unsigned long startTime,
   else
   {
     store.end();
-#if !defined(GREYS_75)
-    // black and white, for the panel's quicker refresh (the 7.5in's
-    // forecast page stays in greys: its words are smoothed)
-    setGreyMode426(false);
-#endif
+    // On EE05 (custom 2-pass LUT), all pages stay in full 4-level greyscale
+    // at ~0.75 s flashless; on 7.5in GREYS_75 the forecast page also stays in greys.
     initDisplay();
     do
     {
@@ -654,9 +651,6 @@ static void turnPage(bool next, unsigned long startTime,
                   meta.refreshTime, batteryVoltage, stale, meta.status);
     } while (display.nextPage());
     powerOffDisplay();
-#if !defined(GREYS_75)
-    setGreyMode426(true);
-#endif
   }
   s_page = page;
   Serial.printf("[page] drawn in %lu ms\n", millis() - drawStart);
@@ -712,6 +706,7 @@ void setup()
 #endif
   Serial.println("[build] " GIT_REV " (" __DATE__ " " __TIME__ ")");
 #if defined(BOARD_XIAO_EPAPER) && ARDUINO_USB_CDC_ON_BOOT
+  const uint8_t usbWaitEnd = s_waitEnd;
   if (s_waitEnd != 0)
   {
     static const char *const why[] = {"", "the computer went (3 s without "
@@ -720,6 +715,24 @@ void setup()
     Serial.printf("[usb] the last wait ended after %u s: %s\n",
                   static_cast<unsigned>(s_waitSecs), why[s_waitEnd]);
     s_waitEnd = 0;
+  }
+#endif
+#if defined(DISP_4G_426) && !defined(DISP_426_ON_E6)
+  {
+    // Cold power-on / reset or manual KEY2 refresh requests a full clean scrub;
+    // scheduled timer wakes and KEY3 page turns run the ~0.75 s flashless 2-pass update.
+    const esp_sleep_wakeup_cause_t wc = esp_sleep_get_wakeup_cause();
+    const bool byPageKey = (wc == ESP_SLEEP_WAKEUP_EXT1)
+      && (esp_sleep_get_ext1_wakeup_status() & (1ULL << PIN_BTN_PAGE));
+    const bool byRefreshKey = (wc == ESP_SLEEP_WAKEUP_EXT1 && !byPageKey)
+#if defined(BOARD_XIAO_EPAPER) && ARDUINO_USB_CDC_ON_BOOT
+      || (usbWaitEnd == 2)
+#endif
+      ;
+    if (esp_reset_reason() != ESP_RST_DEEPSLEEP || byRefreshKey)
+    {
+      setCleanRefresh426(true);
+    }
   }
 #endif
 #if defined(USE_HTTPS_NO_CERT_VERIF)
@@ -797,6 +810,7 @@ void setup()
 #if defined(DISP_4G_426) && defined(EE05_TEST_CARD)
   // The greys card: no WiFi, no settings; then it waits (on USB) or sleeps
   // until reset.
+  setCleanRefresh426(true);
   initDisplay();
   do
   {

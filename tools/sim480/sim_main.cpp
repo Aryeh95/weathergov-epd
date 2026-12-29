@@ -118,7 +118,7 @@ static const uint8_t GREY_RGB_426[4][3] = {
   {33, 38, 40}, {61, 66, 68}, {133, 139, 138}, {211, 217, 214}};
 #else
 static const uint8_t GREY_RGB_426[4][3] = {
-  {28, 32, 34}, {135, 144, 145}, {166, 172, 174}, {211, 217, 214}};
+  {40, 45, 47}, {81, 87, 88}, {158, 164, 163}, {211, 217, 214}};
 #endif
 
 static void savePpm(const char *path)
@@ -606,14 +606,12 @@ static int mainUS(const std::string &outDir)
   static const char *const PAGE_FILE[] = {"", "sim_ee05_hours", "sim_ee05_week"};
   for (int page = 1; page < PAGES_426; ++page)
   {
-    setGreyMode426(false);
     initDisplay();
     do
     {
       drawPage426(page, current, hourly, daily, air, pollen, inTemp, inHum,
                   CITY_STRING, dateStr, refreshTimeStr, 4050);
     } while (display.nextPage());
-    setGreyMode426(true);
     savePpm((outDir + "/" + PAGE_FILE[page] + ".ppm").c_str());
   }
   // the hours page in each of its layouts (SIM426_HOURS=1)
@@ -622,14 +620,12 @@ static int mainUS(const std::string &outDir)
     for (int l = 0; l < 4; ++l)
     {
       HOURS_LAYOUT_426 = l;
-      setGreyMode426(false);
       initDisplay();
       do
       {
         drawPage426(1, current, hourly, daily, air, pollen, inTemp, inHum,
                     CITY_STRING, dateStr, refreshTimeStr, 4050);
       } while (display.nextPage());
-      setGreyMode426(true);
       savePpm((outDir + "/sim_ee05_hours_l" + std::to_string(l) + ".ppm").c_str());
     }
     HOURS_LAYOUT_426 = 0;

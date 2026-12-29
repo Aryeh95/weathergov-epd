@@ -47,6 +47,9 @@
 #include <SPI.h>
 #if defined(DISP_426_ON_E6)
 #include <GxEPD2_7C.h>
+#elif defined(ESP32)
+#include <GxEPD2_4G.h>
+#include "epd426.h"
 #else
 #include <GxEPD2_4G_4G.h>
 #include <GxEPD2_4G_BW.h>
@@ -190,6 +193,10 @@ private:
 };
 static GxEPD2_7C<CountedPanel<PanelE6>, PanelE6::HEIGHT / 4> e6(
   CountedPanel<PanelE6>(PIN_EPD_CS, PIN_EPD_DC, PIN_EPD_RST, PIN_EPD_BUSY));
+#elif defined(ESP32)
+// Custom 2-pass strict-0V 4-level greyscale SSD1677 driver (PSRAM framebuffer +
+// LittleFS RLE persistence across deep sleep for ~0.75 s flashless updates).
+static Epd426 epd426(PIN_EPD_CS, PIN_EPD_DC, PIN_EPD_RST, PIN_EPD_BUSY);
 #else
 typedef CountedPanel<GxEPD2_426_GDEQ0426T82> Panel426;
 // The greys in four bands of 120 rows: with a buffer for the whole page
@@ -254,6 +261,8 @@ public:
   Mixer426() : Adafruit_GFX(DISP_WIDTH, DISP_HEIGHT) {}
 #if defined(DISP_426_ON_E6)
   Adafruit_GFX *target = &e6;
+#elif defined(ESP32)
+  Adafruit_GFX *target = &epd426;
 #else
   Adafruit_GFX *target = &grey;
 #endif
@@ -342,6 +351,8 @@ bool Display426::nextPage()
 {
 #if defined(DISP_426_ON_E6)
   return e6.nextPage();
+#elif defined(ESP32)
+  return epd426.nextPage();
 #else
   return s_grey ? grey.nextPage() : bw.nextPage();
 #endif
@@ -350,6 +361,15 @@ bool Display426::nextPage()
 void setGreyMode426(bool wantGrey)
 {
   s_wantGrey = wantGrey;
+}
+
+void setCleanRefresh426(bool clean)
+{
+#if !defined(DISP_426_ON_E6) && defined(ESP32)
+  epd426.forceCleanNext(clean);
+#else
+  (void)clean;
+#endif
 }
 
 /* ------------------------------------------------------------------ text */
@@ -478,8 +498,8 @@ static void drawIcon(int16_t x, int16_t y, const uint8_t *bmp, int16_t w,
 static void drawPhotoMoon(int16_t cx, int16_t cy, double frac, bool south)
 {
   const int N = MOON426_PX;
-  // the levels' brightness relative to white, measured on the test card
-  static const float REFL[4] = {0.020f, 0.395f, 0.590f, 1.0f};
+  // the levels' brightness relative to white, measured on the custom-LUT test card
+  static const float REFL[4] = {0.038f, 0.135f, 0.530f, 1.0f};
   static const uint16_t INK[4] = {K, DG, LG, W};
   static float tone[MOON426_PX * MOON426_PX];
   // outside the disc (diffused error can take a dark dot below 0)
@@ -956,9 +976,21 @@ void initDisplay()
   g->setTextWrap(false);
   e6.setFullWindow();
   e6.firstPage();
+#elif defined(ESP32)
+  // Custom 2-pass strict-0V 4-level SSD1677 driver: single-pass PSRAM frame,
+  // ~0.75 s flashless updates persisted across deep sleep in LittleFS.
+  epd426.init();
+  mixer.target = &epd426;
+  // the EE05's connector puts the glass's first row at the bottom of the
+  // page as the board sits
+  epd426.setRotation(2);
+  g->setTextSize(1);
+  g->setTextColor(K);
+  g->setTextWrap(false);
+  epd426.setFullWindow();
+  epd426.firstPage();
 #else
-  // not "initial": a full refresh does not depend on what the panel showed
-  // before, and the panel loses its power while the board sleeps anyway
+  // PC simulator (tools/sim480): Host426 stand-in
   if (s_grey)
   {
     grey.init(115200, false, 10, false, SPI,
@@ -997,6 +1029,8 @@ void powerOffDisplay()
 #endif
 #if defined(DISP_426_ON_E6)
   e6.hibernate();
+#elif defined(ESP32)
+  epd426.hibernate();
 #else
   grey.hibernate();
 #endif
