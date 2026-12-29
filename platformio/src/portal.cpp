@@ -359,7 +359,7 @@ static void handleGetInfo()
   doc["fast_426"] = true;
 #endif
 #if defined(DISP_BW_V2) && defined(GREYS_75)
-  // GDEY075T7 4-grey flashless 2-pass custom LUT (fast_refresh)
+  // GDEY075T7 4-grey updates without flashing (fast_refresh)
   doc["fast_75"] = true;
 #endif
 #if defined(MULTICOLOR_DISPLAY)

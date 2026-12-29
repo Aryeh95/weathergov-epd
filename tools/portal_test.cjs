@@ -128,7 +128,10 @@ print(json.dumps(result))
         }
       }
       await go('display');
-      assert.equal(await page.isVisible('#s_fastbox'), ['he', '426', 'e1002'].includes(key), key);
+      assert.equal(await page.isVisible('#s_fastbox'), ['he', '426', 'e1002', 'ee04'].includes(key), key);
+      if (key === 'ee04') {
+        assert.match(await page.textContent('#fasthint'), /without flashing.*weather icon/);
+      }
       if (key === '426') {
         assert(await page.isHidden('#s_dark'));
         assert.match(await page.textContent('#fasthint'), /without flashing/);

@@ -489,9 +489,9 @@ bool PORTRAIT_709 = PORTRAIT_709_DEFAULT;
 #if defined(DISP_7C_E6) || (defined(DISP_BW_V2) && defined(GREYS_75))
 // Faster / flashless weather refresh (config.json "fast_refresh"):
 //   - DISP_7C_E6 : ~18 s (37 s cold) instead of 28 s (46 s), every 10th stock
-//   - GREYS_75   : ~1 s flashless 2-pass strict-0V 4-grey LUT on GDEY075T7 for
-//                  small updates (<=10k changed px); larger updates and every
-//                  10th update run a clean full 4-grey refresh.
+//   - GREYS_75   : GDEY075T7 without flashing, about 2 s; another page or
+//                  weather icon and every 10th update are drawn with the
+//                  clean refresh.
 bool FAST_REFRESH = FAST_REFRESH_DEFAULT;
 #endif
 #if defined(DISP_4G_426) && !defined(DISP_426_ON_E6)

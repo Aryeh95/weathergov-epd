@@ -37,7 +37,7 @@ BOARDS = {
             "layout": "fixed", "tiles": 3, "fast_426": True},
     "red": {"board": "FireBeetle ESP32", "target": "dfrobot_firebeetle2_esp32e", "red": True},
     "ee04": {"board": "Seeed XIAO EE04 (TRMNL kit), 7.5in 800x480, greys",
-             "target": "seeed_xiao_ee04_grey"},
+             "target": "seeed_xiao_ee04_grey", "fast_75": True},
     "bw": {"board": "Seeed reTerminal E1001, 7.5in 800x480",
            "target": "seeed_reterminal_e1001"},
 }

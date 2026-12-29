@@ -1,10 +1,11 @@
-/* Flashless 2-pass strict-0V custom-LUT 4-grey driver for the 7.5in GDEY075T7
+/* Flashless 3-pass custom-LUT 4-grey driver for the 7.5in GDEY075T7
  * (UC8179) panel on ESP32 (GREYS_75).
  *
  * Part of esp32-weather-epd; GNU General Public License v3 or later.
  */
 
 #include "epd75_fast.h"
+#include "epd75_routes.h"
 
 #if defined(DISP_BW_V2) && defined(GREYS_75) && defined(ESP32) \
     && !defined(PANEL_GDEQ0426T82)
@@ -26,40 +27,17 @@ constexpr int kH = 480;
 constexpr size_t k2bBytes = (kW * kH) / 4;   // 96,000 bytes (4 px/byte, MSB-first)
 constexpr size_t k1bBytes = (kW * kH) / 8;   // 48,000 bytes (8 px/byte, MSB-first)
 
-// GxEPD2_4G 2-bit pixel levels (verified against GxEPD2_4G_4G.h):
-//   0 = Black (K), 1 = Dark Grey (DG), 2 = Light Grey (LG), 3 = White (W)
-constexpr uint8_t kLvlK  = 0;
-constexpr uint8_t kLvlDG = 1;
-constexpr uint8_t kLvlLG = 2;
-constexpr uint8_t kLvlW  = 3;
-
-// Calibrated on physical GDEY075T7 (UC8179, OTP voltages, VCOM=0x30, ~49 Hz):
-//   Pass 1 uses all 4 UC8179 LUT slots in one ~800 ms pass (34 frames total):
-//     - WW (1,1): unchanged pixel -> strict 0 V
-//     - KW (0,1): K/DG -> W -> 34F pure VDL (erases heavy black text completely, no VDH pre-darkening!)
-//     - KK (0,0): LG   -> W -> 19F pure VDL (lifts light grey to exact paper white without over-whitening!)
-//     - WK (1,0): -> K/DG/LG -> 6F VDL pre-shake + 28F VDH (equalizes K->LG vs W->LG history)
-//   Pass 2: DG = 3F VDL from Black, LG = 5F VDL from Black (~205 ms)
-//           Silk-smooth, zero-grain 4-grey ramp with strict 0 V on unchanged pixels & border.
-constexpr uint8_t kPass1ClearDarkF  = 34; // K/DG -> W (VDL)
-constexpr uint8_t kPass1ClearLightF = 19; // LG   -> W (VDL; 14F slightly grey, 22F slightly bright)
-constexpr uint8_t kPass1BlackPreF   = 6;  // -> K/DG/LG pre-shake (VDL)
-constexpr uint8_t kPass1BlackDrvF   = 28; // -> K/DG/LG drive (VDH)
-constexpr uint8_t kPass2DgFrames    = 3;
-constexpr uint8_t kPass2LgFrames    = 5;
+// Pixel levels as in GxEPD2_4G: 0 black, 1 dark grey, 2 light grey, 3 white.
 constexpr uint8_t kCleanEveryN      = 10;    // 9 flashless updates, then 1 clean scrub
-// Routine :15/:30/:45 weather refreshes (numbers, indoor sensors, wind, clock)
-// change ~2.7k-5k px and stay 100% flashless & ghost-free. Top-of-the-hour (:00)
-// hourly graph scrolls (~14k-16k px, shifting solid grey rain bars, night shading,
-// and curves) and full-page flips (>100k px, Page 1 <-> Page 2, setup portal,
-// errors) auto-promote to a clean scrub so grey areas never accumulate seams.
-constexpr size_t  kCleanDiffThreshold = 10000; // ~2.6% of 800x480 screen
+// An hour of the graph is about 11k pixels, other weather a few thousand. More
+// than this is another page (over 100k): drawn clean, which takes no longer and
+// leaves nothing of the big black digits.
+constexpr size_t  kCleanDiffThreshold = 25000;
 
-// The waveforms take about 2300, 800 and 200 ms. A pass over much sooner than
+// The waveforms take about 2300, 800 (passes 0 and 1) and 200 ms. A pass over much sooner than
 // that never ran: BUSY did not move, so the panel did not start.
 constexpr unsigned long kCleanMinMs = 1200;
-constexpr unsigned long kPass1MinMs = 400;
-constexpr unsigned long kPass2MinMs = 80;
+constexpr unsigned long kPassMinMs[g75r::PASSES] = {400, 400, 80};
 
 static const char *kPrevPath = "/g75_prev.rle";
 static const char *kTmpPath  = "/g75_prev.tmp";
@@ -78,12 +56,13 @@ static uint8_t *s_curr2b   = nullptr;
 static uint8_t *s_prev2b   = nullptr;
 static uint8_t *s_planeOld = nullptr;
 static uint8_t *s_planeNew = nullptr;
+static uint8_t *s_routes   = nullptr;
 static bool s_allocFailed  = false;
 static bool s_hadCleanBoot = false;
 
 static bool ensureBuffers()
 {
-  if (s_curr2b && s_prev2b && s_planeOld && s_planeNew)
+  if (s_curr2b && s_prev2b && s_planeOld && s_planeNew && s_routes)
   {
     return true;
   }
@@ -104,7 +83,8 @@ static bool ensureBuffers()
   alloc(s_prev2b,   k2bBytes);
   alloc(s_planeOld, k1bBytes);
   alloc(s_planeNew, k1bBytes);
-  if (!s_curr2b || !s_prev2b || !s_planeOld || !s_planeNew)
+  alloc(s_routes,   static_cast<size_t>(kW) * kH);
+  if (!s_curr2b || !s_prev2b || !s_planeOld || !s_planeNew || !s_routes)
   {
     Serial.println("[g75fast] buffer allocation failed; falling back to stock 4G");
     s_allocFailed = true;
@@ -419,12 +399,7 @@ static void ucInit(bool regLut)
   }
 }
 
-// Stock GxEPD2_4G AC-balanced 1-pass 4-grey LUT for clean refreshes (~2.3 s).
-// Using the factory 4G waveform for clean refreshes (cold boot, :00 hourly
-// graph scrolls, KEY2 page flips, and every 10th update) completely erases
-// prior ghosting and renders glass-uniform solid grey rain bars/shading, while
-// routine :15/:30/:45 updates (<=10k changed px) run our 1.0 s strict-0V
-// flashless 2-pass LUT on only the changed digits/widgets.
+// Stock GxEPD2_4G 1-pass 4-grey waveform for the clean refreshes (~2.3 s).
 static const uint8_t kLut4gVcom[42] PROGMEM = {
   0x00, 0x0A, 0x00, 0x00, 0x00, 0x01,
   0x60, 0x14, 0x14, 0x00, 0x00, 0x01,
@@ -519,43 +494,58 @@ static bool ucClean4G(const uint8_t *curr2b, unsigned long *outDrfMs)
   return ok;
 }
 
-static void ucLoadPass1Lut()
+// The three passes of epd75_routes.h. False: BUSY never ended. started: every
+// pass took as long as its waveform.
+static bool ucDriveRoutes(bool &started, unsigned long dt[g75r::PASSES])
 {
-  // Total duration = 34 frames (~795 ms):
-  //   WW (1,1) = strict 0 V (unchanged)
-  //   KW (0,1) = K/DG -> W : 34F VDL (10)
-  //   KK (0,0) = LG   -> W : 19F VDL (10) + 15F GND (00)
-  //   WK (1,0) = -> K/DG/LG: 6F VDL (10) + 28F VDH (01)
-  const uint8_t tTot = kPass1ClearDarkF;
-  const uint8_t lVcom[6] = {0x00, tTot, 0, 0, 0, 1};
-  const uint8_t lZero[6] = {0x00, tTot, 0, 0, 0, 1};
-  const uint8_t lKw[6]   = {0x80, kPass1ClearDarkF, 0, 0, 0, 1};
-  const uint8_t lKk[6]   = {0x80, kPass1ClearLightF,
-                            static_cast<uint8_t>(tTot - kPass1ClearLightF), 0, 0, 1};
-  const uint8_t lWk[6]   = {0x90, kPass1BlackPreF, kPass1BlackDrvF, 0, 0, 1};
-  ucWriteLut42(0x20, lVcom, 6);
-  ucWriteLut42(0x21, lZero, 6); // WW (1,1): strict 0 V (unchanged)
-  ucWriteLut42(0x22, lKw,   6); // KW (0,1): K/DG -> 100% White
-  ucWriteLut42(0x23, lWk,   6); // WK (1,0): changed -> 100% Black
-  ucWriteLut42(0x24, lKk,   6); // KK (0,0): LG -> exact paper White
-  ucWriteLut42(0x25, lZero, 6); // BD      : strict 0 V (no border flash)
-}
-
-static void ucLoadPass2Lut()
-{
-  const uint8_t tMax = std::max(kPass2DgFrames, kPass2LgFrames);
-  const uint8_t lVcom[6] = {0x00, tMax, 0, 0, 0, 1};
-  const uint8_t lZero[6] = {0x00, tMax, 0, 0, 0, 1};
-  const uint8_t lLg[6]   = {0x80, kPass2LgFrames,
-                            static_cast<uint8_t>(tMax - kPass2LgFrames), 0, 0, 1};
-  const uint8_t lDg[6]   = {0x80, kPass2DgFrames,
-                            static_cast<uint8_t>(tMax - kPass2DgFrames), 0, 0, 1};
-  ucWriteLut42(0x20, lVcom, 6);
-  ucWriteLut42(0x21, lZero, 6); // WW (1,1): strict 0 V (unchanged + K + W)
-  ucWriteLut42(0x22, lLg,   6); // KW (0,1): changed LG -> VDL from Black
-  ucWriteLut42(0x23, lZero, 6); // WK (1,0): strict 0 V
-  ucWriteLut42(0x24, lDg,   6); // KK (0,0): changed DG -> VDL from Black
-  ucWriteLut42(0x25, lZero, 6); // BD      : strict 0 V
+  ucInit(true);
+  ucCmd(0x04); // PON
+  bool ok = ucWaitBusy("PON", 1000, false);
+  for (int pass = 0; ok && started && pass < g75r::PASSES; ++pass)
+  {
+    uint8_t slots[g75r::ROUTES * 4]; // by route and level
+    for (int k = 0; k < g75r::ROUTES * 4; ++k)
+    {
+      slots[k] = g75r::slot(pass, k / 4, k & 3);
+    }
+    bool any = false;
+    for (size_t i = 0; i < k1bBytes; ++i)
+    {
+      uint8_t ob = 0, nb = 0;
+      for (int bit = 0; bit < 8; ++bit)
+      {
+        const uint8_t to = (s_curr2b[2 * i + bit / 4] >> (6 - 2 * (bit & 3))) & 3;
+        const uint8_t s = slots[s_routes[8 * i + bit] * 4 + to];
+        any = any || s != g75r::NONE;
+        ob = static_cast<uint8_t>((ob << 1) | (s >> 1));
+        nb = static_cast<uint8_t>((nb << 1) | (s & 1));
+      }
+      s_planeOld[i] = ob;
+      s_planeNew[i] = nb;
+    }
+    if (!any)
+    {
+      continue;
+    }
+    for (unsigned row = 0; row < 6; ++row)
+    {
+      ucWriteLut42(0x20 + row, g75r::LUTS[pass][row], 6);
+    }
+    ucCmd(0x10);
+    ucDataBuf(s_planeOld, k1bBytes);
+    ucCmd(0x13);
+    ucDataBuf(s_planeNew, k1bBytes);
+    const unsigned long t = millis();
+    ucCmd(0x12); // DRF
+    ok = ucWaitBusy("PASS", 4000, true);
+    dt[pass] = millis() - t;
+    started = dt[pass] >= kPassMinMs[pass];
+  }
+  ucCmd(0x02); // POF
+  ok = ucWaitBusy("POF", 1000, false) && ok;
+  ucCmd(0x07); // Deep Sleep
+  ucData(0xA5);
+  return ok;
 }
 
 } // namespace
@@ -665,145 +655,37 @@ uint8_t epd75FastRefresh(bool forceClean)
                       static_cast<unsigned>(kCleanDiffThreshold));
         needClean = true;
       }
+      else if (g75r::iconChanged(s_prev2b, s_curr2b))
+      {
+        Serial.println("[g75fast] another weather icon; promoting to clean refresh");
+        needClean = true;
+      }
     }
   }
   s_hadCleanBoot = true;
 
   dropPrevFrame();
 
+  // The clock may only change outside an SPI transaction: it waits for its lock.
   const uint32_t savedMhz = getCpuFrequencyMhz();
-  if (savedMhz > 80) setCpuFrequencyMhz(80);
+  if (needClean && savedMhz > 80) setCpuFrequencyMhz(80);
   SPI.beginTransaction(SPISettings(10000000, MSBFIRST, SPI_MODE0));
 
   bool ok = true;
   bool started = true;
   size_t changedPx = 0;
-  unsigned long dt1 = 0, dt2 = 0;
+  unsigned long dt[g75r::PASSES] = {};
 
   if (needClean)
   {
-    ok = ucClean4G(s_curr2b, &dt1);
-    started = dt1 >= kCleanMinMs;
+    ok = ucClean4G(s_curr2b, &dt[0]);
+    started = dt[0] >= kCleanMinMs;
     changedPx = kW * kH;
   }
   else
   {
-    // Pack Pass 1 planes for strict-0V flashless diff update
-    bool anyGray = false;
-    for (size_t i = 0; i < k1bBytes; ++i)
-    {
-      const uint8_t p0 = s_prev2b[2 * i],     p1 = s_prev2b[2 * i + 1];
-      const uint8_t c0 = s_curr2b[2 * i],     c1 = s_curr2b[2 * i + 1];
-      if (p0 == c0 && p1 == c1)
-      {
-        s_planeOld[i] = 0xFF;
-        s_planeNew[i] = 0xFF;
-        continue;
-      }
-      uint8_t ob = 0, nb = 0;
-      for (int bit = 0; bit < 8; ++bit)
-      {
-        const uint8_t pb = (bit < 4) ? p0 : p1;
-        const uint8_t cb = (bit < 4) ? c0 : c1;
-        const int shift = 2 * (3 - (bit & 3));
-        const uint8_t oldL = (pb >> shift) & 0x03;
-        const uint8_t newL = (cb >> shift) & 0x03;
-        uint8_t o = 1, n = 1; // (1,1) = strict 0 V
-        if (newL != oldL)
-        {
-          ++changedPx;
-          if (newL == kLvlW)
-          {
-            if (oldL == kLvlLG)
-            {
-              o = 0; n = 0; // (0,0) = KK -> gentle 19F VDL (LG -> paper White)
-            }
-            else
-            {
-              o = 0; n = 1; // (0,1) = KW -> strong 34F VDL (K/DG -> 100% White)
-            }
-          }
-          else
-          {
-            o = 1; n = 0; // (1,0) = WK -> 6F VDL + 28F VDH (K, DG, LG all start from Black)
-          }
-          if (newL == kLvlDG || newL == kLvlLG)
-          {
-            anyGray = true;
-          }
-        }
-        ob = static_cast<uint8_t>((ob << 1) | o);
-        nb = static_cast<uint8_t>((nb << 1) | n);
-      }
-      s_planeOld[i] = ob;
-      s_planeNew[i] = nb;
-    }
-
-    ucInit(true);
-    ucCmd(0x04); // PON
-    ok = ucWaitBusy("PON", 1000, false) && ok;
-
-    // Pass 1: strict-0V B&W saturation on changed pixels only
-    ucLoadPass1Lut();
-    ucCmd(0x10);
-    ucDataBuf(s_planeOld, k1bBytes);
-    ucCmd(0x13);
-    ucDataBuf(s_planeNew, k1bBytes);
-    const unsigned long t1 = millis();
-    ucCmd(0x12);
-    ok = ucWaitBusy("PASS1", 4000, true) && ok;
-    dt1 = millis() - t1;
-    started = dt1 >= kPass1MinMs;
-
-    // Pass 2: strict-0V VDL greyscale overlay from Black on changed DG/LG pixels
-    if (ok && started && anyGray)
-    {
-      for (size_t i = 0; i < k1bBytes; ++i)
-      {
-        const uint8_t p0 = s_prev2b[2 * i],     p1 = s_prev2b[2 * i + 1];
-        const uint8_t c0 = s_curr2b[2 * i],     c1 = s_curr2b[2 * i + 1];
-        if (p0 == c0 && p1 == c1)
-        {
-          s_planeOld[i] = 0xFF;
-          s_planeNew[i] = 0xFF;
-          continue;
-        }
-        uint8_t ob = 0, nb = 0;
-        for (int bit = 0; bit < 8; ++bit)
-        {
-          const uint8_t pb = (bit < 4) ? p0 : p1;
-          const uint8_t cb = (bit < 4) ? c0 : c1;
-          const int shift = 2 * (3 - (bit & 3));
-          const uint8_t oldL = (pb >> shift) & 0x03;
-          const uint8_t newL = (cb >> shift) & 0x03;
-          uint8_t o = 1, n = 1; // (1,1) = strict 0 V
-          if (newL != oldL)
-          {
-            if (newL == kLvlLG)      { o = 0; n = 1; } // (0,1) = KW -> LG
-            else if (newL == kLvlDG) { o = 0; n = 0; } // (0,0) = KK -> DG
-          }
-          ob = static_cast<uint8_t>((ob << 1) | o);
-          nb = static_cast<uint8_t>((nb << 1) | n);
-        }
-        s_planeOld[i] = ob;
-        s_planeNew[i] = nb;
-      }
-      ucLoadPass2Lut();
-      ucCmd(0x10);
-      ucDataBuf(s_planeOld, k1bBytes);
-      ucCmd(0x13);
-      ucDataBuf(s_planeNew, k1bBytes);
-      const unsigned long t2 = millis();
-      ucCmd(0x12);
-      ok = ucWaitBusy("PASS2", 2000, false) && ok;
-      dt2 = millis() - t2;
-      started = dt2 >= kPass2MinMs;
-    }
-
-    ucCmd(0x02); // POF
-    ok = ucWaitBusy("POF", 1000, false) && ok;
-    ucCmd(0x07); // Deep Sleep
-    ucData(0xA5);
+    changedPx = g75r::plan(s_prev2b, s_curr2b, s_routes);
+    ok = ucDriveRoutes(started, dt);
   }
 
   SPI.endTransaction();
@@ -812,8 +694,8 @@ uint8_t epd75FastRefresh(bool forceClean)
   if (!ok || !started)
   {
     // the stored frame is gone already, so the next wake draws the whole page
-    Serial.printf("[g75fast] refresh failed (%s, P1=%lu ms, P2=%lu ms)\n",
-                  ok ? "the panel did not start" : "BUSY timeout", dt1, dt2);
+    Serial.printf("[g75fast] refresh failed (%s, passes %lu, %lu, %lu ms)\n",
+                  ok ? "the panel did not start" : "BUSY timeout", dt[0], dt[1], dt[2]);
     return ok ? REFRESH_NOSTART : REFRESH_STUCK;
   }
 
@@ -826,9 +708,9 @@ uint8_t epd75FastRefresh(bool forceClean)
   store.putUChar(kNvsKey, needClean ? 0 : static_cast<uint8_t>(fastCount + 1));
   store.end();
 
-  Serial.printf("[g75fast] %s | changed=%u px | P1=%lu ms | P2=%lu ms | save=%lu ms (%u B, ok=%d) | total=%lu ms\n",
+  Serial.printf("[g75fast] %s | driven=%u px | passes %lu, %lu, %lu ms | save=%lu ms (%u B, ok=%d) | total=%lu ms\n",
                 needClean ? "CLEAN+4G" : "FLASHLESS",
-                static_cast<unsigned>(changedPx), dt1, dt2, dtSave,
+                static_cast<unsigned>(changedPx), dt[0], dt[1], dt[2], dtSave,
                 static_cast<unsigned>(rleBytes), saved, millis() - tAll);
   return REFRESH_OK;
 }

@@ -73,6 +73,11 @@ jobs:
           g++ $CXXFLAGS -I../../platformio/include \
             log_privacy_test.cpp -o log_privacy_test
           ./log_privacy_test
+      - name: Run the 7.5in fast refresh test
+        run: |
+          g++ -std=gnu++17 -Wall -Wextra tools/test_g75_routes.cpp -o test_g75_routes
+          ./test_g75_routes
+
       - name: EE05 4.26in RLE frame codec
         working-directory: tools/epd426_frame_test
         run: |

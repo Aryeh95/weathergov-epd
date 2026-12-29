@@ -1401,6 +1401,8 @@ const I18N_HE = {
   'Refresh speed': 'מהירות רענון', 'Normal (28-46 s)': 'רגיל (28-46 שניות)',
   'Faster (18-37 s)': 'מהיר יותר (18-37 שניות)',
   'Normal (flashes)': 'רגיל (עם הבהוב)', 'Fast (no flashing)': 'מהיר (ללא הבהוב)',
+  'Fast updates the weather in about 2 seconds without flashing. Another page or weather icon and every 10th update still flash, to clean the panel. Experimental.':
+    'במצב מהיר מזג האוויר מתעדכן בכ־2 שניות ללא הבהוב. מעבר לדף אחר, החלפת סמל מזג האוויר וכל עדכון עשירי עדיין מהבהבים, כדי לנקות את המסך. ניסיוני.',
   'Fast changes the screen in about 1.5 seconds without flashing. Every 11th update still flashes, to clean the panel. Experimental.':
     'במצב מהיר המסך מתעדכן בכ־1.5 שניות ללא הבהוב. כל עדכון אחד־עשר עדיין מהבהב, כדי לנקות את המסך. ניסיוני.',
   "Faster leaves out the two shaking stages of the panel's own waveform and keeps its colour stages: about 18 s instead of 28 at room temperature, 37 instead of 46 in a cold room. Every 10th update is a normal one, to keep the panel clean.":
@@ -2917,8 +2919,8 @@ function showConnInfo(i) {
     el('s_fast').options[0].textContent = t('Normal (flashes)');
     el('s_fast').options[1].textContent = t('Fast (no flashing)');
     el('fasthint').textContent = fast75
-      ? t('Fast updates the weather in about 2 seconds without flashing. Another page and ' +
-          'every 10th update still flash, to clean the panel. Experimental.')
+      ? t('Fast updates the weather in about 2 seconds without flashing. Another page or ' +
+          'weather icon and every 10th update still flash, to clean the panel. Experimental.')
       : t('Fast changes the screen in about 1.5 seconds without ' +
           'flashing. Every 11th update still flashes, to clean the panel. Experimental.');
   }
@@ -3175,11 +3177,6 @@ function setupPortal() {
     el('fasthint').textContent = tr(
       'Faster refresh takes about 18 seconds at room temperature. Every tenth refresh runs at normal speed.',
       'רענון מהיר נמשך כ־18 שניות בטמפרטורת החדר. כל רענון עשירי מתבצע במהירות רגילה.',
-    );
-  else if (fast75)
-    el('fasthint').textContent = tr(
-      'Flashless updates only changed pixels (~1 s, no flash) for small updates. Larger changes (hourly graph scrolls, page flips) and every tenth update run a clean 4-grey refresh.',
-      'רענון ללא הבהוב מעדכן רק פיקסלים שהשתנו (כשנייה, ללא הבהוב) בעדכונים קטנים. שינויים גדולים וכל רענון עשירי מבצעים רענון מלא.',
     );
   if (!graphChoice) {
     const curve = el('s_dew').parentElement;
