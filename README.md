@@ -70,20 +70,24 @@ This is a fork of [lmarzen/esp32-weather-epd](https://github.com/lmarzen/esp32-w
 - **A kit or your own case:** the XIAO EE04 with a 7.5" panel (the TRMNL kit) or the XIAO EE05 with the 4.26" one.
 - **The FireBeetle is no longer recommended for new builds.** It stays supported, and it is the board for the black/white/red and seven-colour panels. Its 4 MB of flash have room for one language, and it has no memory for the four-grey layout.
 
+> **Affiliate disclosure:** the Seeed Studio links and the AliExpress sensor links in this README are affiliate links. If you buy through them, this project may earn a commission, at no extra cost to you. The DFRobot links are the upstream author's affiliate links.
+
+> **Before buying the EE02 or the 7.09" kit:** some panels have failed on boards with the same capacitors. See the [known issue](#seeed-xiao-ee02-with-the-709-panel).
+
 | Device | Panel | Layout | Assembly | Build target |
 |---|---|---|---|---|
-| [Seeed reTerminal E1002](https://www.seeedstudio.com/reTerminal-E1002-p-6533.html) | built-in 7.3" Spectra 6 | [7.3" full colour](#73-full-colour-reterminal-e1002) | none | `seeed_reterminal_e1002` |
+| [Seeed reTerminal E1002](https://www.seeedstudio.com/reTerminal-E1002-p-6533.html?sensecap_affiliate=CriJ13z&referring_service=link) | built-in 7.3" Spectra 6 | [7.3" full colour](#73-full-colour-reterminal-e1002) | none | `seeed_reterminal_e1002` |
 | the same | built-in 7.3" Spectra 6 | [4.26" layout in colour](#426-layout-in-colour-reterminal-e1002) | none | `seeed_reterminal_e1002_426c` |
-| Seeed reTerminal E1001 | built-in 7.5" monochrome | [7.5" four greys](#75-four-greys-trmnl-kit-reterminal-e1001) | none | `seeed_reterminal_e1001_grey` (1-bit: `seeed_reterminal_e1001`) |
-| TRMNL 7.5" (OG) DIY kit: Seeed XIAO ePaper Display Board EE04 | 7.5" 800×480 monochrome (GDEY075T7 class) | [7.5" four greys](#75-four-greys-trmnl-kit-reterminal-e1001) | none | `seeed_xiao_ee04_grey` (1-bit: `seeed_xiao_ee04`) |
-| [Seeed XIAO ePaper Display Board EE02](https://www.seeedstudio.com/XIAO-ePaper-Display-Board-EE02-p-6639.html) | Good Display GDEB0709E01, 7.09" 1600×1200 Spectra 6 | [7.09" high resolution](#709-high-resolution-colour-xiao-ee02) | [Panel, optional sensor](#seeed-xiao-ee02-with-the-709-panel) | `seeed_xiao_ee02_709` |
-| [Seeed XIAO ePaper Display Board EE05](https://wiki.seeedstudio.com/epaper_ee05) | [Seeed 4.26" 800×480 monochrome](https://www.seeedstudio.com/4-26-Monochrome-SPI-ePaper-Display-p-6398.html) (Good Display GDEQ0426T82) | [4.26" four greys](#426-four-greys-xiao-ee05) | [Printed case](#seeed-xiao-ee05-with-the-426-panel) | `seeed_xiao_ee05` |
+| [Seeed reTerminal E1001](https://www.seeedstudio.com/reTerminal-E1001-p-6534.html?sensecap_affiliate=CriJ13z&referring_service=link) | built-in 7.5" monochrome | [7.5" four greys](#75-four-greys-trmnl-kit-reterminal-e1001) | none | `seeed_reterminal_e1001_grey` (1-bit: `seeed_reterminal_e1001`) |
+| [TRMNL 7.5" (OG) DIY kit](https://www.seeedstudio.com/TRMNL-7-5-Inch-OG-DIY-Kit-p-6481.html?sensecap_affiliate=CriJ13z&referring_service=link): Seeed XIAO ePaper Display Board EE04 | 7.5" 800×480 monochrome (GDEY075T7 class) | [7.5" four greys](#75-four-greys-trmnl-kit-reterminal-e1001) | none | `seeed_xiao_ee04_grey` (1-bit: `seeed_xiao_ee04`) |
+| [Seeed XIAO ePaper Display Board EE02](https://www.seeedstudio.com/XIAO-ePaper-Display-Board-EE02-p-6639.html?sensecap_affiliate=CriJ13z&referring_service=link), alone or in the [7.09" DIY kit](https://www.seeedstudio.com/XIAO-ePaper-DIY-Kit-7-09inch-Color-ePaper-Display-p-7074.html?sensecap_affiliate=CriJ13z&referring_service=link) | [7.09" 1600×1200 Spectra 6](https://www.seeedstudio.com/7-09-spectratm-6-E-Ink-p-7073.html?sensecap_affiliate=CriJ13z&referring_service=link) (Good Display GDEB0709E01) | [7.09" high resolution](#709-high-resolution-colour-xiao-ee02) | [Panel, optional sensor](#seeed-xiao-ee02-with-the-709-panel) | `seeed_xiao_ee02_709` |
+| [Seeed XIAO ePaper Display Board EE05](https://wiki.seeedstudio.com/epaper_ee05?sensecap_affiliate=CriJ13z&referring_service=link) | [Seeed 4.26" 800×480 monochrome](https://www.seeedstudio.com/4-26-Monochrome-SPI-ePaper-Display-p-6398.html?sensecap_affiliate=CriJ13z&referring_service=link) (Good Display GDEQ0426T82) | [4.26" four greys](#426-four-greys-xiao-ee05) | [Printed case](#seeed-xiao-ee05-with-the-426-panel) | `seeed_xiao_ee05` |
 | DFRobot FireBeetle 2 ESP32-E + DESPI-C02 adapter | 7.5" 800×480 black and white (Waveshare v2, Good Display GDEY075T7) | [7.5" black and white (1-bit)](#75-black-and-white-1-bit) | [Wiring](#diy-firebeetle-esp32-and-a-75-or-73-panel) | `dfrobot_firebeetle2_esp32e` |
 | the same | 7.5" 800×480 black/white/red (Waveshare B, Good Display GDEY075Z08) | [7.5" three-colour](#75-three-colour-blackwhitered) | Wiring | `dfrobot_firebeetle2_esp32e` |
 | the same | 7.5" 640×384 black and white (v1, GDEW075T8) | reduced 800×480 layout | Wiring | `dfrobot_firebeetle2_esp32e` |
-| FireBeetle 2 ESP32-E + **DESPI-C73** adapter | 7.3" 800×480 seven-colour (Waveshare F / GDEY073D46, Spectra 6 GDEP073E01) | [7.3" full colour](#73-full-colour-reterminal-e1002) | Wiring | `dfrobot_firebeetle2_esp32e` |
+| FireBeetle 2 ESP32-E + **DESPI-C73** adapter | 7.3" 800×480 seven-colour (Waveshare F / GDEY073D46, Spectra 6 GDEP073E01 or [Seeed's](https://www.seeedstudio.com/7-3inch-Six-Color-eInk-ePaper-Display-with-800x480-Pixels-p-6567.html?sensecap_affiliate=CriJ13z&referring_service=link)) | [7.3" full colour](#73-full-colour-reterminal-e1002) | Wiring | `dfrobot_firebeetle2_esp32e` |
 
-The DIY build takes an optional BME280, BME680 or SHT40/41/45 indoor sensor. The reTerminals have an SHT4x built in, and the XIAO boards take an optional SHT40/41/45.
+The DIY build takes an optional [BME280](https://s.click.aliexpress.com/e/_c3tnfFRw), BME680 or [SHT40/41/45](https://s.click.aliexpress.com/e/_c4MfhsCC) indoor sensor. The reTerminals have an SHT4x built in, and the XIAO boards take an optional SHT40/41/45. The SHT page also sells the SHT30, SHT31 and SHT35, which **do not work** with this firmware: choose SHT40, SHT41 or SHT45.
 
 ## Layouts
 
@@ -476,14 +480,14 @@ All runtime settings live in [`platformio/data/config.json`](platformio/data/con
   <img src="showcase/assembled-demo-raleigh-back.jpg" width="49%" />
 </p>
 
-**Parts** (some links are the upstream author's affiliate links):
+**Parts** (the DFRobot links are the upstream author's affiliate links, the sensor links are this project's; see the [disclosure](#supported-hardware)):
 
 | Part | Notes |
 |---|---|
 | [FireBeetle 2 ESP32-E](https://www.dfrobot.com/product-2195.html?tracking=PfSxQ8) | Low-power board with USB-C and battery charging. A [version with headers](https://www.dfrobot.com/product-2231.html?tracking=PfSxQ8) allows a solder-free build. |
 | An e-paper panel | See [Supported hardware](#supported-hardware). Waveshare and Good Display panels are equivalent. |
 | Adapter: [DESPI-C02](https://www.aliexpress.us/item/3256804446769469.html) for a 7.5" panel, DESPI-C73 for a 7.3" colour panel | The 7.5" panels have a 24-pin ribbon. The 7.3" colour panels have a 50-pin one, which only the DESPI-C73 takes. Waveshare's HATs (rev 2.2/2.3) are not recommended. |
-| Indoor sensor (optional): BME280, BME680 or SHT40/41/45 | Temperature and humidity. The firmware finds out which one is wired. Buy one with headers for a solder-free build. |
+| Indoor sensor (optional): [BME280](https://s.click.aliexpress.com/e/_c3tnfFRw), BME680 or [SHT40/41/45](https://s.click.aliexpress.com/e/_c4MfhsCC) | Temperature and humidity. The firmware finds out which one is wired. On the BME280 page, choose the model with a single hole, labelled 5V; it is still wired to the 3V3 pin. On the SHT page, choose SHT40, SHT41 or SHT45; the SHT30, SHT31 and SHT35 do not work. Buy one with headers for a solder-free build. |
 | 3.7 V LiPo with a JST-PH 2.0 plug | Any capacity; 5000 mAh lasts about 6–12 months at a 30-minute interval. |
 | Wires, a soldering iron, optionally a reset button for the enclosure | |
 
@@ -540,8 +544,11 @@ No assembly: the panel, battery, buttons, SHT4x sensor and case are built in. Fl
 
 ### Seeed XIAO EE02 with the 7.09" panel
 
+> **Known issue:** some 7.09" panels have failed on boards with 47 µF capacitors on the source rails, which the current EE02 uses. Seeed is investigating and working on a new board revision. You may want to wait for it.
+
+- **Parts** ([affiliate links](#supported-hardware)): the [EE02 board](https://www.seeedstudio.com/XIAO-ePaper-Display-Board-EE02-p-6639.html?sensecap_affiliate=CriJ13z&referring_service=link) and the [7.09" panel](https://www.seeedstudio.com/7-09-spectratm-6-E-Ink-p-7073.html?sensecap_affiliate=CriJ13z&referring_service=link), or both in the [DIY kit](https://www.seeedstudio.com/XIAO-ePaper-DIY-Kit-7-09inch-Color-ePaper-Display-p-7074.html?sensecap_affiliate=CriJ13z&referring_service=link).
 - **Panel:** the GDEB0709E01's 60-pin cable plugs straight into the EE02.
-- **Indoor sensor (optional, four wires):** the EE02 has no sensor and no free pins. Without one, the Indoor cell shows visibility, or "No sensor" if visibility already has a cell of its own. An SHT40, SHT41 or SHT45 breakout (3.3 V, with its own pull-ups) can be soldered to the pads of **U6**, an empty eight-pad footprint between the buttons and the flash chip. The firmware looks for it on every wake.
+- **Indoor sensor (optional, four wires):** the EE02 has no sensor and no free pins. Without one, the Indoor cell shows visibility, or "No sensor" if visibility already has a cell of its own. An [SHT40, SHT41 or SHT45 breakout](https://s.click.aliexpress.com/e/_c4MfhsCC) (3.3 V, with its own pull-ups; not the SHT30, SHT31 or SHT35 sold on the same page) can be soldered to the pads of **U6**, an empty eight-pad footprint between the buttons and the flash chip. The firmware looks for it on every wake.
 
   | Sensor | U6 pad | Signal |
   |---|---|---|
@@ -570,14 +577,14 @@ The EE05 fits a 3D-printed case: a remix of Seeed Studio's own enclosure for thi
 
 The STL files and a print guide are on [Printables](https://www.printables.com/model/1881647-e-paper-weather-display).
 
-**Parts:**
+**Parts** ([affiliate links](#supported-hardware)):
 
 | Qty | Part | Notes |
 |---|---|---|
-| 1 | Seeed XIAO ePaper Display Board EE05 | Includes the XIAO ESP32-S3 Plus and its FPC antenna. |
-| 1 | Seeed 4.26" monochrome SPI ePaper display | Comes with the 24-pin FPC adapter and flat cable. |
+| 1 | [Seeed XIAO ePaper Display Board EE05](https://wiki.seeedstudio.com/epaper_ee05?sensecap_affiliate=CriJ13z&referring_service=link) | Includes the XIAO ESP32-S3 Plus and its FPC antenna. |
+| 1 | [Seeed 4.26" monochrome SPI ePaper display](https://www.seeedstudio.com/4-26-Monochrome-SPI-ePaper-Display-p-6398.html?sensecap_affiliate=CriJ13z&referring_service=link) | Comes with the 24-pin FPC adapter and flat cable. |
 | 1 | LiPo 654060, 3.7 V, ~2000 mAh, JST-PH 2.0 (optional) | **Check the polarity** against the + mark on the board's BAT connector; many cells are wired the other way. |
-| 1 | SHT40/41/45 breakout with one M2 hole (optional) | Up to about 17 × 13 mm. |
+| 1 | [SHT40/41/45 breakout](https://s.click.aliexpress.com/e/_c4MfhsCC) with one M2 hole (optional) | Up to about 17 × 13 mm. Not the SHT30, SHT31 or SHT35 sold on the same page. |
 | 4 | 28 AWG silicone wire, ~13 cm | For the sensor. |
 | 4 + 4 | M3 heat-set inserts (4.4 mm hole) and M3 × 8 screws | Frame corners, through the back cover. |
 | 5 + 5 | M2 heat-set inserts (3.4 mm hole) and M2 × 4 screws | The board's four standoffs and the sensor post. |
