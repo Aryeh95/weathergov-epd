@@ -3143,6 +3143,32 @@ void drawCurrentConditions(const owm_current_t &current,
   drawString(display.getCursorX(), 196 / 2 - 69 / 2 + 20 + numberDy, unitStr, LEFT,
              G75_SUB_INK);
 
+  // The condition in words. On two lines when even the small font does not
+  // fit it on one, broken where the lines come out most alike.
+  String label;
+  int labelCut = -1;
+  if (dashboard800())
+  {
+    label = conditionLabel(current);
+    display.setFont(&FONT_8pt8b);
+    if (getStringWidth(label) > 170)
+    {
+      display.setFont(&FONT_7pt8b);
+      int best = 0;
+      for (int i = label.indexOf(' '); i >= 0; i = label.indexOf(' ', i + 1))
+      {
+        const int wide = std::max<int>(getStringWidth(label.substring(0, i)),
+                                       getStringWidth(label.substring(i + 1)));
+        if (labelCut < 0 || wide < best)
+        {
+          labelCut = i;
+          best = wide;
+        }
+      }
+    }
+  }
+  const int feelsDy = labelCut < 0 ? 0 : -4; // room for the second line
+
   // current feels like
   dataStr = String(TXT_FEELS_LIKE) + ' '
             + String(static_cast<int>(std::round(
@@ -3153,7 +3179,7 @@ void drawCurrentConditions(const owm_current_t &current,
     display.setFont(&FONT_14pt8b);
   if (dashboard800() && getStringWidth(dataStr) > 178) display.setFont(&FONT_8pt8b);
 #ifndef DISP_BW_V1
-  drawString(196 + 164 / 2, expanded ? 156 : 98 + 69 / 2 + 12 + 17 + tempDy, dataStr, CENTER,
+  drawString(196 + 164 / 2, (expanded ? 156 : 98 + 69 / 2 + 12 + 17 + tempDy) + feelsDy, dataStr, CENTER,
              G75_SUB_INK);
 #elif defined(DISP_BW_V1)
   drawString(156 + 164 / 2, 98 + 69 / 2 + 12 + 17 + tempDy, dataStr, CENTER,
@@ -3170,11 +3196,19 @@ void drawCurrentConditions(const owm_current_t &current,
     const String range = LC_RTL ? high + " / " + low : "H " + high + "   L " + low;
     if (getStringWidth(range) > 176) display.setFont(&FONT_9pt8b);
     drawString(97, 187, fitted75(range, 176), CENTER);
-    const String label = conditionLabel(current);
-    display.setFont(&FONT_11pt8b);
-    if (getStringWidth(label) > 170) display.setFont(&FONT_9pt8b);
-    if (getStringWidth(label) > 170) display.setFont(&FONT_8pt8b);
-    drawString(276, 187, fitted75(label, 170), CENTER);
+    if (labelCut < 0)
+    {
+      display.setFont(&FONT_11pt8b);
+      if (getStringWidth(label) > 170) display.setFont(&FONT_9pt8b);
+      if (getStringWidth(label) > 170) display.setFont(&FONT_8pt8b);
+      drawString(276, 187, fitted75(label, 170), CENTER);
+    }
+    else
+    {
+      display.setFont(&FONT_7pt8b);
+      drawString(276, 176, fitted75(label.substring(0, labelCut), 170), CENTER);
+      drawString(276, 190, fitted75(label.substring(labelCut + 1), 170), CENTER);
+    }
     display.drawFastHLine(8, 197, 296, DM_FG);
   }
   else if (!current.weather.description.isEmpty())
@@ -3397,7 +3431,8 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     // high | low
     hiStr = String(static_cast<int>(std::round(tempInUnit(daily[i].temp.max))))
             + tempDegree();
-    loStr = String(static_cast<int>(std::round(tempInUnit(daily[i].temp.min))))
+    loStr = std::isnan(daily[i].temp.min) ? String("--")
+          : String(static_cast<int>(std::round(tempInUnit(daily[i].temp.min))))
             + tempDegree();
     display.setFont(tempFont);
 #if defined(GREYS_75) && FONT_INCLUDE_LodestarPlus
