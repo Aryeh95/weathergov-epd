@@ -2359,10 +2359,11 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
   float weekLo = 1e9f, weekHi = -1e9f;
   for (int i = 0; i < days; ++i)
   {
-    if (daily[i].dt > 0 && !std::isnan(daily[i].temp.min)
-        && !std::isnan(daily[i].temp.max))
+    if (daily[i].dt > 0 && !std::isnan(daily[i].temp.max))
     {
-      weekLo = std::min(weekLo, toUnitsF(daily[i].temp.min));
+      const float lo = std::isnan(daily[i].temp.min) ? daily[i].temp.max
+                                                     : daily[i].temp.min;
+      weekLo = std::min(weekLo, toUnitsF(lo));
       weekHi = std::max(weekHi, toUnitsF(daily[i].temp.max));
     }
   }
@@ -2408,8 +2409,7 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
       drawText(934, ry + 18, name, F_BITTER_32, K, LA);
     }
 
-    if (daily[i].dt <= 0 || std::isnan(daily[i].temp.max)
-        || std::isnan(daily[i].temp.min))
+    if (daily[i].dt <= 0 || std::isnan(daily[i].temp.max))
     {
       drawText(PORTRAIT_709 ? 540 : 1150, cy, "--", F_BITTER_32, K, MM, true);
       continue;
@@ -2431,7 +2431,7 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     {
       if (!transition) drawIcon(conditionIcon(id, true, 54), 54, 178, ry + 3);
       drawText(transition ? 264 : 248, cy, kind,
-               fitFont(kind, 218, {&F_SANS_24, &F_SANS_22}), K, LM, true);
+               fitFont(kind, 218, {&F_SANS_24, &F_SANS_22}), K, LM, 2);
     }
     else
     {
@@ -2444,10 +2444,12 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     // in greys: the bar has the colour, and a red 19 beside a blue bar argued
     // with it
     const int tempGap = PORTRAIT_709 ? 12 : 10;
-    drawText(trackX0 - tempGap, cy, tempText(daily[i].temp.min), F_BITTER_28, K, RM, lowGrey);
+    const bool noLow = std::isnan(daily[i].temp.min); // the last day's, at times
+    drawText(trackX0 - tempGap, cy, noLow ? String("--") : tempText(daily[i].temp.min),
+             F_BITTER_28, K, RM, lowGrey);
     drawText(trackX1 + tempGap, cy, tempText(daily[i].temp.max), F_BITTER_28, K, LM);
 
-    const float dLo = toUnitsF(daily[i].temp.min);
+    const float dLo = toUnitsF(noLow ? daily[i].temp.max : daily[i].temp.min);
     const float dHi = toUnitsF(daily[i].temp.max);
     int px0 = trackX0 + static_cast<int>(lroundf((trackX1 - trackX0)
                         * (dLo - weekLo) / (weekHi - weekLo)));
@@ -2546,7 +2548,7 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
 static bool hourlyInches() { return strcmp(precipUnitText(), TXT_UNITS_PRECIP_INCHES) == 0; }
 static float amountMin()
 {
-  return hourlyInches() ? 0.004f : precipDecimals() ? 0.01f : 0.1f;
+  return hourlyInches() ? 0.005f : precipDecimals() ? 0.01f : 0.1f;
 }
 static String formatHourlyAmount(float v)
 {
@@ -2759,6 +2761,29 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
   const int washBot = PORTRAIT_709 ? 886 : 948;
   const int timeY   = gy + (PORTRAIT_709 ? 44 : 48);
   const int iconY   = gy + (PORTRAIT_709 ? 74 : 80);
+  // the nights, sunset to sunrise to the minute, behind everything; a column's
+  // hour is at its middle, and the graph reaches half a column past both ends
+  for (int x = xStart, from = -1; x <= gRight; ++x)
+  {
+    bool night = false;
+    if (x < gRight)
+    {
+      const float h = (x - xStart - colW / 2) * static_cast<float>(stepH) / colW;
+      const int near = std::max(0, std::min(n - 1, static_cast<int>(floorf(h))));
+      night = !daylightAt(start + static_cast<int64_t>(lroundf(h * 3600.0f)),
+                          hourly[near].weather.icon.endsWith("d"));
+    }
+    if (night && from < 0)
+    {
+      from = x;
+    }
+    else if (!night && from >= 0)
+    {
+      fillTone(from, washTop, x - 1, washBot, 0, {B, 0.05f, W, 1.0f});
+      from = -1;
+    }
+  }
+
   int midCol = -1;
   String midDayName;
   for (int c = 0; c < cols; ++c)
@@ -2781,12 +2806,8 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
     }
     const int cx0 = xStart + c * colW;
     const int cx = cx0 + colW / 2;
-    const bool day = daylightAt(hourly[idx].dt + 1800,
+    const bool day = daylightAt(hourly[idx].dt,
                                 hourly[idx].weather.icon.endsWith("d"));
-    if (!day)
-    {
-      fillTone(cx0, washTop, cx0 + colW - 1, washBot, 0, {B, 0.05f, W, 1.0f});
-    }
     if (c == midCol)
     {
       dashV(cx0, washTop, washBot, 1, 3, 5, K);
