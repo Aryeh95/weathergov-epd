@@ -364,6 +364,7 @@ DeserializationError deserializeNWSForecastDaily(WiFiClient &json,
   JsonObject period = filter["properties"]["periods"][0].to<JsonObject>();
   period["isDaytime"]                          = true;
   period["startTime"]                          = true;
+  period["endTime"]                            = true;
   period["temperature"]                        = true;
   period["probabilityOfPrecipitation"]["value"] = true;
   period["windSpeed"]                          = true;
@@ -393,6 +394,18 @@ DeserializationError deserializeNWSForecastDaily(WiFiClient &json,
     daily[i].temp.max = -1e6f;
   }
 
+  // Shortly after midnight weather.gov can still send the evening's forecast,
+  // whose first period is dated yesterday. The rows are named by counting on
+  // from today, so the first day here has to be today.
+  const time_t now = time(nullptr);
+  tm midnight;
+  localtime_r(&now, &midnight);
+  char today[11];
+  strftime(today, sizeof(today), "%Y-%m-%d", &midnight);
+  midnight.tm_hour = midnight.tm_min = midnight.tm_sec = 0;
+  midnight.tm_isdst = -1;
+
+  bool hasNight[OWM_NUM_DAILY] = {};
   String curDate;
   int dayIdx = -1;
   NWS_PERIODS.clear();
@@ -401,6 +414,11 @@ DeserializationError deserializeNWSForecastDaily(WiFiClient &json,
     String startTime = p["startTime"].as<const char *>();
     if (startTime.length() < 10 || p["temperature"].isNull())
     { // a period without a date or a temperature cannot be placed
+      continue;
+    }
+    if (!p["endTime"].isNull()
+        && parseISO8601(p["endTime"].as<const char *>()) <= now)
+    { // already over
       continue;
     }
     if (NWS_PERIODS.size() < NWS_NUM_PERIODS)
@@ -416,6 +434,13 @@ DeserializationError deserializeNWSForecastDaily(WiFiClient &json,
       NWS_PERIODS.push_back(w);
     }
     String date = startTime.substring(0, 10);
+    // The night still running is today's early hours, as it is in a forecast
+    // issued after midnight ("Overnight").
+    const bool sinceYesterday = date < today;
+    if (sinceYesterday)
+    {
+      date = today;
+    }
     if (date != curDate)
     {
       ++dayIdx;
@@ -424,7 +449,8 @@ DeserializationError deserializeNWSForecastDaily(WiFiClient &json,
         break;
       }
       curDate = date;
-      daily[dayIdx].dt = parseISO8601(startTime);
+      daily[dayIdx].dt = sinceYesterday ? static_cast<int64_t>(mktime(&midnight))
+                                        : parseISO8601(startTime);
     }
 
     float tempK = fahrenheit_to_kelvin(p["temperature"].as<float>());
@@ -433,9 +459,14 @@ DeserializationError deserializeNWSForecastDaily(WiFiClient &json,
 
     JsonVariant popVar = p["probabilityOfPrecipitation"]["value"];
     float pop = popVar.isNull() ? 0.f : (popVar.as<float>() / 100.f);
+    if (sinceYesterday)
+    { // its chance may have been for the evening, which is past
+      pop = 0.f;
+    }
     daily[dayIdx].pop = std::max(daily[dayIdx].pop, pop);
 
     bool isDaytime = p["isDaytime"].as<bool>();
+    hasNight[dayIdx] = hasNight[dayIdx] || !isDaytime;
     if (pop >= 0.30f && !p["icon"].isNull())
     {
       PrecipPhase part = nwsWet(p["icon"].as<const char *>());
@@ -459,6 +490,13 @@ DeserializationError deserializeNWSForecastDaily(WiFiClient &json,
   if (dayIdx < 0)
   {
     return DeserializationError::EmptyInput;
+  }
+  // The forecast can end with a daytime period: that day has a high, but its
+  // low is not forecast yet. (The first day's is remembered, see main.cpp.)
+  const int last = std::min(dayIdx, OWM_NUM_DAILY - 1);
+  if (last > 0 && !hasNight[last])
+  {
+    daily[last].temp.min = NAN;
   }
   // Days the reply did not reach: no date, no temperatures. (They used to
   // keep the +/-1e6 the search for min and max starts from.)
@@ -550,8 +588,13 @@ DeserializationError deserializeNWSForecastHourly(WiFiClient &json,
       if (!daily) break;
       continue;
     }
+    const int64_t start = parseISO8601(p["startTime"].as<const char *>());
+    if (start + 3600 <= time(nullptr))
+    { // already over: an older forecast still being served
+      continue;
+    }
     hourly[i] = {};
-    hourly[i].dt   = parseISO8601(p["startTime"].as<const char *>());
+    hourly[i].dt   = start;
     hourly[i].temp = fahrenheit_to_kelvin(p["temperature"].as<float>());
 
     JsonVariant popVar = p["probabilityOfPrecipitation"]["value"];
