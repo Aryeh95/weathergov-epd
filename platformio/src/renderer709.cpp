@@ -468,6 +468,16 @@ static const char *nextChar(const char *s, int &code)
   return s + 1;
 }
 
+/* The dots of ':', '.' and the middle dot in the small faces: two pixels wide
+ * and one or two tall, which the panel all but lost in the footer's time
+ * (2026-12-31). They are drawn 3x3 with a pixel more of advance, as the next
+ * larger face has them.
+ */
+static bool smallDots(int code, const Glyph709 &g)
+{
+  return (code == ':' || code == '.' || code == 0xB7) && g.w == 2;
+}
+
 static int textWidth(const char *s, const Font709 &requested)
 {
   const Font709 &f = selected709(requested);
@@ -478,7 +488,8 @@ static int textWidth(const char *s, const Font709 &requested)
     s = nextChar(s, code);
     if (code >= f.first && code <= f.last)
     {
-      w += f.glyphs[code - f.first].xAdv;
+      const Glyph709 &g = f.glyphs[code - f.first];
+      w += g.xAdv + (smallDots(code, g) ? 1 : 0);
     }
   }
   return w;
@@ -522,6 +533,18 @@ static int drawText(int x, int y, const char *s, const Font709 &requested,
       continue;
     }
     const Glyph709 &g = f.glyphs[code - f.first];
+    if (smallDots(code, g))
+    { // the lowest dot stands where the face has it, the colon's other one
+      // keeps its top, the middle dot its middle
+      const int foot = base + g.yOff + g.h - ((code == 0xB7) ? 2 : 3);
+      for (int j = 0; j < 9; ++j)
+      {
+        px(x + g.xOff + j % 3, foot + j / 3, ink);
+        if (code == ':') px(x + g.xOff + j % 3, base + g.yOff + j / 3, ink);
+      }
+      x += g.xAdv + 1;
+      continue;
+    }
     const uint8_t *bits = f.bitmaps + g.offset;
     uint32_t n = 0;
     for (int j = 0; j < g.h; ++j)
@@ -2341,6 +2364,9 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
   // the lows a shade lighter than the highs; solid in dark mode, where the
   // panel lost the minus sign of a grey -2 (2026-12-25)
   const int lowGrey = DARK_MODE ? 0 : 3;
+  // the conditions' words too: thin letters with a quarter of their dots
+  // missing were hard to read on the black (2026-12-31)
+  const int wordGrey = DARK_MODE ? 0 : 2;
   drawText(xL, PORTRAIT_709 ? 906 : 368,
            String(TXT709_THIS_WEEK),
            F_BITTER_34, K, LA);
@@ -2431,7 +2457,7 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     {
       if (!transition) drawIcon(conditionIcon(id, true, 54), 54, 178, ry + 3);
       drawText(transition ? 264 : 248, cy, kind,
-               fitFont(kind, 218, {&F_SANS_24, &F_SANS_22}), K, LM, 2);
+               fitFont(kind, 218, {&F_SANS_24, &F_SANS_22}), K, LM, wordGrey);
     }
     else
     {
