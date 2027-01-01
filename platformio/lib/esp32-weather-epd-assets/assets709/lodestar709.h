@@ -17765,16 +17765,16 @@ static const Font709 &selected709(const Font709 &face)
   if (&face == &F_BITTER_40) return usesLodestar(FONT_FAMILY_INDEX) ? F_LD_40 : face;
   if (&face == &F_BITTER_36) return usesLodestar(FONT_FAMILY_INDEX) ? F_LD_36 : face;
   if (&face == &F_BITTER_34) return usesLodestar(FONT_FAMILY_INDEX) ? F_LD_34 : face;
-  if (&face == &F_BITTER_32) return usesLodestar(FONT_FAMILY_INDEX) ? F_LD_32 : face;
-  if (&face == &F_BITTER_30) return usesLodestar(FONT_FAMILY_INDEX) ? F_LD_30 : face;
-  if (&face == &F_BITTER_27) return usesLodestar(FONT_SMALL_FAMILY_INDEX) ? F_LD_27 : face;
-  if (&face == &F_BITTER_24) return usesLodestar(FONT_SMALL_FAMILY_INDEX) ? F_LD_24 : face;
-  if (&face == &F_BITTER_22) return usesLodestar(FONT_SMALL_FAMILY_INDEX) ? F_LD_22 : face;
-  if (&face == &F_BITTER_38) return usesLodestar(FONT_FAMILY_INDEX) ? F_LD_38 : face;
-  if (&face == &F_BITTER_28) return usesLodestar(FONT_SMALL_FAMILY_INDEX) ? F_LD_28 : face;
-  if (&face == &F_BITTER_26) return usesLodestar(FONT_SMALL_FAMILY_INDEX) ? F_LD_26 : face;
-  if (&face == &F_BITTER_25) return usesLodestar(FONT_SMALL_FAMILY_INDEX) ? F_LD_25 : face;
-  if (&face == &F_BITTER_23) return usesLodestar(FONT_SMALL_FAMILY_INDEX) ? F_LD_23 : face;
-  if (&face == &F_BITTERSB_25) return usesLodestar(FONT_SMALL_FAMILY_INDEX) ? F_LD_25 : face;
+  if (&face == &F_BITTER_32 || &face == &F_SANS_32) return usesLodestar(FONT_FAMILY_INDEX) ? F_LD_32 : face;
+  if (&face == &F_BITTER_30 || &face == &F_SANS_30) return usesLodestar(FONT_FAMILY_INDEX) ? F_LD_30 : face;
+  if (&face == &F_BITTER_27 || &face == &F_SANS_27) return usesLodestar(FONT_SMALL_FAMILY_INDEX) ? F_LD_27 : face;
+  if (&face == &F_BITTER_24 || &face == &F_SANS_24) return usesLodestar(FONT_SMALL_FAMILY_INDEX) ? F_LD_24 : face;
+  if (&face == &F_BITTER_22 || &face == &F_SANS_22) return usesLodestar(FONT_SMALL_FAMILY_INDEX) ? F_LD_22 : face;
+  if (&face == &F_BITTER_38 || &face == &F_SANS_38) return usesLodestar(FONT_FAMILY_INDEX) ? F_LD_38 : face;
+  if (&face == &F_BITTER_28 || &face == &F_SANS_28) return usesLodestar(FONT_SMALL_FAMILY_INDEX) ? F_LD_28 : face;
+  if (&face == &F_BITTER_26 || &face == &F_SANS_26) return usesLodestar(FONT_SMALL_FAMILY_INDEX) ? F_LD_26 : face;
+  if (&face == &F_BITTER_25 || &face == &F_SANS_25) return usesLodestar(FONT_SMALL_FAMILY_INDEX) ? F_LD_25 : face;
+  if (&face == &F_BITTER_23 || &face == &F_SANS_23) return usesLodestar(FONT_SMALL_FAMILY_INDEX) ? F_LD_23 : face;
+  if (&face == &F_BITTERSB_25 || &face == &F_SANSB_25) return usesLodestar(FONT_SMALL_FAMILY_INDEX) ? F_LD_25 : face;
   return face;
 }

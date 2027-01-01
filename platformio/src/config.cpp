@@ -17,6 +17,9 @@
 
 #include <Arduino.h>
 #include "config.h"
+#ifdef DISP_7C_709
+#include "font_choice.h"
+#endif
 
 // PINS
 // The configuration below is intended for use with the project's official 
@@ -227,9 +230,13 @@ bool DARK_MODE = false;
 // (config.json "font", by name); unknown names fall back to the first.
 // FONT_SMALL_FAMILY_INDEX is the family for the small text (widget labels,
 // graph axis, tags -- everything under FONT_SMALL_BELOW_PT); config.json
-// "font_small", following "font" when empty or unknown.
+// "font_small" follows "font" unless the layout supplies its own default.
 int FONT_FAMILY_INDEX = 0;
+#ifdef DISP_7C_709
+int FONT_SMALL_FAMILY_INDEX = FONT709_NV_Jost;
+#else
 int FONT_SMALL_FAMILY_INDEX = 0;
+#endif
 
 // PER-DEPLOYMENT SETTINGS (WiFi, location, time, battery, widget layout)
 //
@@ -476,6 +483,11 @@ bool GRAPH_STRIP = true;
 // Secondary curve on the 7.09in 24-hour matrix (config.json "graph_curve"):
 // 0 = dew point, 1 = feels like, 2 = temperature only.
 int GRAPH_CURVE = 0;
+// Columns of that matrix in portrait (config.json "graph_columns"): 8, every
+// third hour of 24, or 12, every second. Landscape has room for 8.
+int GRAPH_COLUMNS = 12;
+// A dot on the curves at each column (config.json "graph_dots").
+bool GRAPH_DOTS = false;
 // The weather page's refresh: false, the stock 30-49 s the inks were measured
 // with; true, faster (config.json "fast_refresh"): G13 (about 15 s at
 // 17-21 C, 17.5 s at 21-25.5 C, the same colours), else the controllers'

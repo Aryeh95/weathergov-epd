@@ -281,7 +281,8 @@
   "font": "",
 
   // Family for the small text: widget labels, graph axis, source tags
-  // (under 11 pt, or below 30 px on the 7.09-inch layout). Empty follows "font".
+  // (under 11 pt, or below 30 px on the 7.09-inch layout). Empty uses NV Jost on
+  // the 7.09-inch layout and follows "font" on other panels.
   "font_small": "",
 
   // Dew point curve on the hourly outlook graph: a second, thinner line
@@ -307,6 +308,11 @@
   //   "feels"         - temperature and feels like
   //   "none"          - temperature only
   "graph_curve": "dew",
+  // 7.09in portrait: columns of that outlook, 12 (every 2nd hour of 24) or
+  // 8 (every 3rd). Landscape always has 8.
+  "graph_columns": 12,
+  // 7.09in: a dot on the graph's lines at each column.
+  "graph_dots": false,
   // 7.09in: the weather page faster than its normal 30-49 s: about 15 s at
   // 17-21 C and 17.5 s at 21-25.5 C with the same colours (a quicker version
   // of the panel's own waveform, built on the device), else 20 s with blue

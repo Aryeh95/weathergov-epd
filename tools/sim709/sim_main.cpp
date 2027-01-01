@@ -505,6 +505,21 @@ int main(int argc, char **argv)
   if (getenv("SIM709_LODESTAR"))
     for (int i = 0; i < FONT_FAMILY_NAME_COUNT; ++i)
       if (usesLodestar(i)) FONT_FAMILY_INDEX = FONT_SMALL_FAMILY_INDEX = i;
+  auto selectFamily = [](const char *variable, int &index) {
+    const char *name = getenv(variable);
+    if (!name || !*name) return true;
+    for (int i = 0; i < FONT_FAMILY_NAME_COUNT; ++i)
+      if (strcmp(name, FONT_FAMILY_NAMES[i]) == 0)
+      {
+        index = i;
+        return true;
+      }
+    fprintf(stderr, "Unknown %s family '%s'\n", variable, name);
+    return false;
+  };
+  if (!selectFamily("SIM709_FONT", FONT_FAMILY_INDEX)
+      || !selectFamily("SIM709_FONT_SMALL", FONT_SMALL_FAMILY_INDEX))
+    return 1;
   CITY_STRING = "Riverside";
   strcpy(TIME_FORMAT, "%l:%M %P");
   strcpy(HOUR_FORMAT, "%l%P");
@@ -517,6 +532,16 @@ int main(int argc, char **argv)
   if (const char *p = getenv("SIM709_PORTRAIT"))
   {
     PORTRAIT_709 = (strcmp(p, "0") != 0 && strcmp(p, "false") != 0 && p[0] != '\0');
+  }
+
+  if (const char *p = getenv("SIM709_COLUMNS")) // graph_columns, 8 or 12
+  {
+    GRAPH_COLUMNS = atoi(p) == 8 ? 8 : 12;
+  }
+  GRAPH_DOTS = getenv("SIM709_DOTS") != nullptr;
+  if (const char *p = getenv("SIM709_CLOCK24"))
+  {
+    if (p[0] == '1') snprintf(HOUR_FORMAT, sizeof(HOUR_FORMAT), "%%H:%%M");
   }
 
   if (const char *file = getenv("SIM709_WEATHER"))

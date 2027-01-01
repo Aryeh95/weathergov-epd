@@ -69,9 +69,7 @@ FACES = [("BITTER_190D", "bitter", 190, DIGITS, False),
 FACES += [("BITTER_%d" % s, "bitter", s, None, s <= 40) for s in (52, 40, 36, 34, 32, 30, 27, 24, 22)]
 FACES += [("SANS_%d" % s, "sans", s, None, False) for s in (38, 32, 30, 28, 27, 26, 25, 24, 23, 22)]
 FACES += [("SANSB_25", "sansb", 25, None, False)]
-# Bitter at the sans sizes too, for the small text (the layout's default;
-# EPD709_SMALL_FREESANS uses the sans faces above), and Bitter semibold
-# for the chips' words
+# Matching sizes for the optional Lodestar substitution table.
 FACES += [("BITTER_%d" % s, "bitter", s, None, True) for s in (38, 28, 26, 25, 23)]
 FACES += [("BITTERSB_25", "bittersb", 25, None, True)]
 
@@ -158,11 +156,67 @@ def write_lodestar():
         for name, tag in faces.items():
             small = int(tag[3:].rstrip("D")) < 30
             index = "FONT_SMALL_FAMILY_INDEX" if small else "FONT_FAMILY_INDEX"
-            f.write(f"  if (&face == &F_{name}) return usesLodestar({index}) ? F_{tag} : face;\n")
+            match = f"&face == &F_{name}"
+            sans = name.replace("BITTERSB", "SANSB").replace("BITTER", "SANS")
+            if any(row[0] == sans for row in FACES):
+                match += f" || &face == &F_{sans}"
+            f.write(f"  if ({match}) return usesLodestar({index}) ? F_{tag} : face;\n")
+        f.write("  return face;\n}\n")
+
+
+def write_ebook_faces():
+    """Match the small-type study by cap height, preserving existing baselines."""
+    import freetype
+    families = {"FreeSans": ("FreeSans.otf", "FreeSansBold.ttf")}
+    for family in ("NV_Jost", "NV_Legible_Next", "NV_NinePoint"):
+        families[family] = (family + "-Regular.ttf", family + "-Bold.ttf")
+    sizes = {}
+    for name, _, px, only, _ in FACES:
+        bold = name.startswith(("BITTERSB_", "SANSB_"))
+        tag = str(px) + ("D" if only else "B" if bold else "R")
+        sizes.setdefault(tag, (px, only, bold, []))[3].append(name)
+    with open(os.path.join(OUT, "ebook709.h"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(NOTE + "// NV families: SIL OFL 1.1, see fonts/ttf/NV-709-OFL.txt. FreeSans: GNU\n"
+                "// FreeFont, GPL v3 with the font exception.\n#pragma once\n")
+        for family, files in families.items():
+            # Wide three-character temperatures can exhaust even the 150 px face.
+            compact = {"128D": (128, DIGITS, False, [])}
+            for tag, (px, only, bold, _) in {**sizes, **compact}.items():
+                path = os.path.join(TTF, files[bold])
+                face = freetype.Face(path)
+
+                def score(size):
+                    face.set_pixel_sizes(0, size)
+                    face.load_char("H", freetype.FT_LOAD_TARGET_MONO |
+                                   freetype.FT_LOAD_FORCE_AUTOHINT | freetype.FT_LOAD_RENDER)
+                    return abs(face.glyph.bitmap.rows - round(px * .71)), abs(size - px)
+
+                size = min(range(px - 4, px + 5), key=score)
+                bits, glyphs, _, _, advance = render_face(path, size, only, True)
+                if family == "FreeSans":
+                    # its degree sign stands off the number: close the gap
+                    off, w, h, adv, x, y = glyphs[0xB0 - FIRST]
+                    shift = max(0, x - max(1, round(px * .05)))
+                    glyphs[0xB0 - FIRST] = (off, w, h, adv - 2 * shift, x - shift, y)
+                emit_face(f, family + "_" + tag, bits, glyphs, round(px * .86),
+                          round(px * .23), advance)
+        f.write("\nstatic const Font709 &compactTemp709()\n{\n  switch (FONT_FAMILY_INDEX)\n  {\n")
+        for family in families:
+            f.write(f"  case FONT709_{family}: return F_{family}_128D;\n")
+        f.write("  default: return F_BITTER_150D;\n  }\n}\n")
+        f.write("\nstatic const Font709 &ebookFace709(const Font709 &face)\n{\n")
+        for tag, (px, _, _, names) in sizes.items():
+            match = " || ".join("&face == &F_" + name for name in names)
+            index = "FONT_SMALL_FAMILY_INDEX" if px < 30 else "FONT_FAMILY_INDEX"
+            f.write(f"  if ({match})\n  {{\n    switch ({index})\n    {{\n")
+            for family in families:
+                f.write(f"    case FONT709_{family}: return F_{family}_{tag};\n")
+            f.write("    default: return selected709(face);\n    }\n  }\n")
         f.write("  return face;\n}\n")
 
 
 def write_fonts():
+    write_ebook_faces()
     write_lodestar()
     files = face_files()
     total = 0

@@ -253,8 +253,9 @@ void Epd709::resetAndConfigure()
   // white page came out green). The border's colours, tried on the panel
   // (2026-10-25): 0 black, 1 a light grey, 2 yellow; 7, which Good
   // Display's carrier sends, is not among them. None is the white of the
-  // undriven glass round it, so 1 stays and the case's bezel covers the band.
-  static const uint8_t cdi[]   = {0x37};
+  // undriven glass around it. Match the driven band to the page on each
+  // refresh, independent of the weather sky and the selected waveform.
+  const uint8_t cdi[] = {static_cast<uint8_t>(DARK_MODE ? 0x17 : 0x37)};
   static const uint8_t tcon[]  = {0x03, 0x03};
   static const uint8_t pofsM[] = {0x00, 0xC0, 0x03, 0xA8};
   static const uint8_t pofsS[] = {0x00, 0xC0, 0x03, 0x9A};

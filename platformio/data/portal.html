@@ -1238,6 +1238,18 @@ option[value="pollen"]:disabled, select.missing-key { color: var(--muted); }
           <option value="feels">Temperature and feels like</option>
           <option value="none">Temperature only</option>
         </select>
+        <label>Dots on the graph lines</label>
+        <select id="g_dots"><option value="0">Off</option><option value="1">On</option></select>
+        <div id="g_colsbox">
+          <label>Hours shown in the graph</label>
+          <select id="g_cols">
+            <option value="12">12 columns (every 2 hours)</option>
+            <option value="8">8 columns (every 3 hours)</option>
+          </select>
+          <div class="hint" id="colshint">Portrait only: landscape has room for 8.
+            12 columns suit a graph of 24, 36 or 48 hours. Lengths that do not
+            divide well, such as 32, show 8.</div>
+        </div>
         <label>Refresh speed</label>
         <select id="g_fast"><option value="0">Normal (30-49 s, the measured colours)</option><option value="1">Faster (15-18 s at 17-25.5 °C, else 20 s)</option></select>
         <div class="hint">Faster builds a quicker version of the panel's own waveform on the
@@ -1642,6 +1654,9 @@ let cfg = {}; // parsed config; the form writes back into this object
 // Font preview. Web equivalents of the display fonts: Google-hosted where
 // the family is on Google Fonts, common system twins for the GNU FreeFonts.
 const FONT_CSS = {
+  NVJost: '"NV Jost", sans-serif',
+  NVLegibleNext: '"NV Legible Next", sans-serif',
+  NVNinePoint: '"NV NinePoint", serif',
   FreeSans: 'Helvetica, Arial, "Liberation Sans", FreeSans, sans-serif',
   FreeSerif: '"Times New Roman", Times, "Liberation Serif", FreeSerif, serif',
   FreeMono: '"Courier New", Courier, "Liberation Mono", FreeMono, monospace',
@@ -1668,6 +1683,9 @@ const GOOGLE_FONTS = {
 };
 let fontList = null; // families in this firmware, from /info
 function fontLabel(name) {
+  if (name === 'NVJost') return 'NV Jost';
+  if (name === 'NVLegibleNext') return 'NV Legible Next';
+  if (name === 'NVNinePoint') return 'NV NinePoint';
   if (name === 'LodestarPlus') return 'Lodestar B+';
   return name.replace(/_(Regular|R)$/, '').replace(/([a-z])([A-Z])/g, '$1 $2');
 }
@@ -1679,7 +1697,21 @@ function setFontOptions(names) {
   fontList = names;
   el('s_font').innerHTML = '';
   el('s_font_small').innerHTML = '';
-  addOption(el('s_font_small'), '', t('Same as font'));
+  if (!names.includes('NVJost')) addOption(el('s_font_small'), '', t('Same as font'));
+  // BEGIN 709 fonts
+  if (names.includes('NVJost') && !el('panelFonts')) {
+    const style = document.createElement('style');
+    style.id = 'panelFonts';
+    for (const family of ['NV Jost', 'NV Legible Next', 'NV NinePoint']) {
+      for (const weight of ['Regular', 'Bold']) {
+        const path = family.replaceAll(' ', '_') + '-' + weight + '.ttf';
+        style.textContent += '@font-face{font-family:"' + family + '";font-weight:' +
+          (weight === 'Bold' ? 700 : 400) + ';font-display:swap;src:url("/fonts/' + path + '")}';
+      }
+    }
+    document.head.append(style);
+  }
+  // END 709 fonts
   for (const n of names) {
     addOption(el('s_font'), n, fontLabel(n));
     addOption(el('s_font_small'), n, fontLabel(n));
@@ -1713,7 +1745,7 @@ function selectFont(name, small) {
   }
   const first = el('s_font').options[0];
   selectFontIn('s_font', name || (first ? first.value : 'FreeSans'));
-  selectFontIn('s_font_small', small || '');
+  selectFontIn('s_font_small', small || (fontList?.includes('NVJost') ? 'NVJost' : ''));
   previewFont();
 }
 function previewFont() {
@@ -1979,6 +2011,9 @@ function populateGraphs() {
   el('g_portrait').value = cfg?.portrait ? '1' : '0';
   el('g_curve').value = (cfg?.graph_curve === 'feels' || cfg?.graph_curve === 'none')
     ? cfg.graph_curve : 'dew';
+  el('g_cols').value = +cfg?.graph_columns === 8 ? '8' : '12';
+  showColumns();
+  el('g_dots').value = cfg?.graph_dots ? '1' : '0';
   el('g_fast').value = cfg?.fast_refresh ? '1' : '0';
 }
 
@@ -2139,6 +2174,8 @@ function collect() {
   if (graphChoice) {
     cfg.portrait = el('g_portrait').value === '1';
     cfg.graph_curve = el('g_curve').value;
+    cfg.graph_columns = +el('g_cols').value;
+    cfg.graph_dots = el('g_dots').value === '1';
     cfg.fast_refresh = el('g_fast').value === '1';
   }
 }
@@ -2931,6 +2968,8 @@ function showConnInfo(i) {
 
 el('s_font').addEventListener('change', previewFont);
 el('s_font_small').addEventListener('change', previewFont);
+function showColumns() { el('g_colsbox').style.display = el('g_portrait').value === '1' ? '' : 'none'; }
+el('g_portrait').addEventListener('change', showColumns);
 let info = {};
 // the generated selects wait for /info so a Hebrew build labels them in
 // Hebrew; without an answer the page comes up in English
@@ -3162,7 +3201,7 @@ function setupPortal() {
     chart.append(el('s_dark').parentElement);
     if (!fixedFonts) look.dataset.omit = 'true';
     el('graphbox')
-      .querySelectorAll('.hint')
+      .querySelectorAll('.hint:not(#colshint)')
       .forEach((e) => (e.hidden = true));
     el('graphbox').insertAdjacentHTML(
       'beforeend',
@@ -3599,7 +3638,9 @@ function setupPortal() {
             : hour >= (rtl ? 19 : 17) || hour < 7
               ? rtl ? 'night' : 'cloud'
               : rtl && hour >= 8 && hour < 13 ? 'clear' : 'partly';
-        return [t, d, p, w, feels, hour, kind];
+        // Sample-only matrix values. Saved weather supplies these from the snapshot.
+        return [t, d, p, w, feels, hour, kind, Math.min(95, 25 + p), (75 + i * 13) % 360,
+          w + 5, p >= 50 ? '0.1″' : ''];
       });
       return rtl
         ? {
@@ -3697,6 +3738,8 @@ function setupPortal() {
       const ed = !!graphChoice,
         tile = !!homeTiles,
         portrait = ed && v('g_portrait') === '1',
+        columns = +v('g_cols'),
+        dots = v('g_dots') === '1',
         dark = color && !tile && v('s_dark') === '1';
 
       const h = Math.max(8, Math.min(48, Math.round(+v('s_graph') || 24))),
@@ -3716,6 +3759,8 @@ function setupPortal() {
         days,
         city,
         curve,
+        columns,
+        dots,
         portrait,
         dark,
         v('s_font'),
@@ -3740,10 +3785,10 @@ function setupPortal() {
         hot = dark && !ed ? ink : accent;
       const grey = !color && !info.red && (tile || info.target?.includes('_grey/'));
       const mono = !color && !grey && !info.red && !info.short_panel;
-      function text(s, x, y, size, max, align = 'left', color = ink, font = main) {
+      function text(s, x, y, size, max, align = 'left', color = ink, font = ed && size < 11 ? small : main, bold = false) {
         if (rtl && (/^-\d/.test(s) || /^\d[^\u0590-\u05ff]*[a-z]/i.test(s))) s = '\u200e' + s;
         c.fillStyle = color;
-        c.font = size + 'px ' + font;
+        c.font = (bold ? 'bold ' : '') + size + 'px ' + font;
         c.textAlign = align;
         c.textBaseline = 'middle';
         c.direction = rtl ? 'rtl' : 'ltr';
@@ -3772,12 +3817,13 @@ function setupPortal() {
         c.stroke();
         c.setLineDash([]);
       }
-      const bg = dark ? '#26242b' : '#d6d8d4';
+      const bg = dark ? (ed ? '#17121d' : '#26242b') : '#d6d8d4';
       const rainInk = color ? '#708493' : ink;
       const data = wx.hours.slice(0, h);
       function graph(x, y, w, b, editorial = false) {
-        const step = editorial ? Math.floor(h / 8) : 1,
-          a = data.filter((_, i) => i % step === 0).slice(0, editorial ? 8 : h),
+        const many = portrait && columns === 12 && 12 * Math.floor(h / 12) >= 8 * Math.floor(h / 8) ? 12 : 8,
+          step = editorial ? Math.floor(h / many) : 1,
+          a = data.filter((_, i) => i % step === 0).slice(0, editorial ? many : h),
           n = a.length;
         const dew = a.map((r) => (curve === 'feels' ? r[4] : r[1]));
         const ts = a.map((r) => r[0]),
@@ -3793,6 +3839,11 @@ function setupPortal() {
             for (const [from, to] of [[at(0), at(now.sunrise)], [at(now.sunset), at(1440)]])
               if (to > from) rect(x + (from * w) / n, y, ((to - from) * w) / n, b, '#8882');
           }
+        if (editorial && now.sunrise != null && now.sunset > now.sunrise)
+          a.forEach((r,i) => {
+            if (r[5]*60 < now.sunrise || r[5]*60 >= now.sunset)
+              rect(X(i)-w/n/2,y-46,w/n,b+130,dark?'#375aa11f':'#4156810e');
+          });
         const ticks = editorial ? 3 : tile ? 3 : 5;
         for (let j = 0; j <= ticks; j++) {
           const yy = y + (j * b) / ticks;
@@ -3801,9 +3852,9 @@ function setupPortal() {
               [x, yy],
               [x + w, yy],
             ],
-            j === ticks ? ink : '#919495',
-            j === ticks ? 1 : 0.45,
-            j === ticks ? [] : [1, 2],
+            j === ticks && !editorial ? ink : '#919495',
+            j === ticks && !editorial ? 1 : 0.45,
+            j === ticks && !editorial ? [] : [1, 2],
           );
           text(
             Math.round(hi - ((hi - lo) * j) / ticks) + '°',
@@ -3812,7 +3863,7 @@ function setupPortal() {
             editorial ? 9 : 11,
             26,
             'right',
-            accent,
+            editorial ? ink : accent,
             small,
           );
           if (!editorial)
@@ -3852,6 +3903,13 @@ function setupPortal() {
                 [3, 4],
               );
           }
+        if (editorial && curve !== 'none' && dew.every((d) => d != null)) {
+          c.beginPath(); // the shade between the two lines
+          ts.forEach((t, i) => c.lineTo(X(i), Y(t)));
+          for (let i = n; i--;) c.lineTo(X(i), Y(dew[i]));
+          c.fillStyle = dark ? '#ffffff14' : '#00000014';
+          c.fill();
+        }
         if (curve !== 'none')
           path(
             dew.flatMap((t, i) => (t == null ? [] : [[X(i), Y(t)]])),
@@ -3859,19 +3917,23 @@ function setupPortal() {
             1.25,
             ed || !fastE6 ? [4, 3] : [],
           );
-        path(
-          ts.map((t, i) => [X(i), Y(t)]),
-          accent,
-          tile ? 2 : 1.45,
-        );
+        const line = ts.map((t, i) => [X(i), Y(t)]),
+          bold = editorial && dark; // red on the dark page too, but thicker
+        path(line, bold ? '#c02a32' : accent, tile ? 2 : bold ? 3 : 1.45);
         a.forEach(([t, d, p, s, , , kind], i) => {
           const xx = X(i),
             yy = Y(t);
           if (editorial || i === ts.indexOf(Math.max(...ts)) || i === ts.indexOf(Math.min(...ts))) {
             c.beginPath();
-            c.arc(xx, yy, 2.3, 0, Math.PI * 2);
-            c.fillStyle = accent;
-            c.fill();
+            c.arc(xx, yy, bold ? 2.9 : 2.3, 0, Math.PI * 2);
+            c.fillStyle = bold ? '#c02a32' : accent;
+            if (!editorial || dots) c.fill();
+            if (bold && dots) {
+              c.strokeStyle = bg;
+              c.lineWidth = 0.9;
+              c.setLineDash([]);
+              c.stroke();
+            }
             const label = Math.round(t) + '°',
               lx = Math.max(x + 10, Math.min(x + w - 17, xx)),
               ly = Math.min(
@@ -3886,11 +3948,61 @@ function setupPortal() {
             text(label, lx, ly, editorial ? 9 : 12, 28, 'center', ink, small);
           }
           if (editorial) {
-            text(clock(i * step), xx, y - 39, 9, 32, 'center');
+            // BEGIN 709 matrix
+            const day = i && a[i][5] < a[i - 1][5] ? wx.days[1]?.[0] : '';
+            if (day)
+              path(
+                [
+                  [xx - w / n / 2, y - 46],
+                  [xx - w / n / 2, y + b + 68],
+                ],
+                '#888',
+                0.5,
+                [1, 2],
+              );
+            text((day ? day + ' ' : '') + clock(i * step), xx, y - 39, 9, w / n - 2, 'center', ink, small);
             forecastIcon(xx, y - 20, 18, kind, true);
-            text((p ?? 0) + '%', xx, y + b + 16, 10, 32, 'center', p ? blue : ink);
-            text((s ?? '--') + '', xx, y + b + 42, 10, 32, 'center');
-            text(degree(d), xx, y + b + 64, 10, 33, 'center', blue);
+            const [, , , , , , , clouds, direction, gust, amount] = a[i];
+            const line = y + b + 15,
+              width = w / n;
+            const center = (v, dy, col = ink) => text(String(v), xx, line + dy, 9, width - 1, 'center', col, small);
+            if (!i) {
+              ['Clouds', 'Precip %', 'Amount', 'Wind dir', 'Wind ' + wx.wind_unit, 'Gust ' + wx.wind_unit].forEach(
+                (label, j) => text(label, x - 4, line + [0, 12, 24, 40, 52, 63][j], 9, x - 7, 'right', ink, small),
+              );
+              path(
+                [
+                  [8, line + 32],
+                  [x + w, line + 32],
+                ],
+                '#888',
+                0.5,
+                [1, 2],
+              );
+            }
+            if (clouds >= 0 && clouds != null) {
+              const cover = Math.round(clouds / 5) * 5;
+              pill(xx - 10, line - 7, 20, 2, '#81879055');
+              if (cover) pill(xx - 10, line - 7, cover / 5, 2, ink);
+              center(cover + '%', 0);
+            } else center('–', 0);
+            const chance = Math.round(p / 5) * 5;
+            if (chance >= 10) {
+              pill(xx - 13, line + 12, 26, 11, chance >= 50 ? '#205194' : '#6689bb55');
+              center(chance + '%', 12, chance >= 50 ? '#fff' : blue);
+            }
+            if (amount) center((kind === 'snow' ? '❄ ' : '') + amount, 24, blue);
+            if (direction != null && s > 0) {
+              c.save();
+              c.translate(xx, line + 40);
+              c.rotate(((direction + 180) * Math.PI) / 180);
+              c.fillStyle = ink;
+              c.fill(new Path2D('M0 -4L3 4L0 2L-3 4Z'));
+              c.restore();
+            }
+            center(s ?? '–', 52);
+            if (gust > 0) center(gust, 63, wx.wind_unit === 'mph' && gust >= 30 ? (dark ? '#ffd05a' : '#bf3037') : ink);
+            // END 709 matrix
           } else if (!tile && i % stride === Math.floor(stride / 2)) {
             forecastIcon(xx, Math.max(y + 11, yy - 22), 18, kind, true);
           }
@@ -3952,7 +4064,9 @@ function setupPortal() {
           return;
         }
         if (ed) {
-          text(label, x, y + 6, 10, w - 3);
+          if (x > 14) rect(x-5,y+2,.5,23,'#85868a66');
+          widgetIcon(k === 'air_quality' ? 'aqi' : k,x+4,y+5,10);
+          text(label, x+12, y + 5, 9, w - 12, 'left', ink, small);
           const yy = y + height * 0.66,
             xx = value.length > 2 ? 8 + textWidth(value, 13) : 20;
           text(value, x, yy, 13, w - 3);
@@ -4199,7 +4313,7 @@ function setupPortal() {
           }
         }
         if (night) {
-          c.fillStyle = ink;
+          c.fillStyle = ed ? (w>55 ? '#d2d6db' : '#829ecb') : ink;
           c.beginPath();
           c.arc(0, 0, 37, -1.5, 1.5, true);
           c.bezierCurveTo(-27, 27, -25, -21, 2, -37);
@@ -4215,7 +4329,8 @@ function setupPortal() {
         }
         if (!clear && !night) {
           c.translate(cloudy || rain || snow ? 0 : -7, rain || snow ? -2 : cloudy ? 3 : 14);
-          c.scale(cloudy ? 1 : 0.91, cloudy ? 1 : 0.91);
+          const scale = cloudy ? 1 : ed && !snow && !rain ? .7 : .91;
+          c.scale(scale, scale);
           c.beginPath();
           c.moveTo(-26, 27);
           c.bezierCurveTo(-52, 27, -55, -10, -30, -13);
@@ -4224,8 +4339,8 @@ function setupPortal() {
           c.closePath();
           c.fillStyle = dark && !(ed && w > 55) ? '#c8cbcb' : rain ? '#858c94' : '#a6abae';
           c.fill();
-          if (hourly) {
-            c.strokeStyle = ink;
+          if (hourly || ed) {
+            c.strokeStyle = ed ? '#535968' : ink;
             c.lineWidth = 3;
             c.stroke();
           }
@@ -4292,10 +4407,10 @@ function setupPortal() {
       function week() {
         // the panel's own places, in units of 8/3 of its pixels
         const left = portrait ? 13.5 : 350,
-          top = portrait ? 355.5 : 156.75,
-          rh = portrait ? 22.5 : 38.25,
-          x = portrait ? 208.5 : 475,
-          w = portrait ? 135 : 53,
+          top = portrait ? 368.25 : 156.75,
+          rh = portrait ? 21.75 : 38.25,
+          x = portrait ? 208.5 : 468.75,
+          w = portrait ? 135 : 65.25,
           lowInk = dark ? ink : '#4a474f';
         let lo = Math.min(...known.map((d) => d[2] ?? d[1])),
           hi = Math.max(...known.map((d) => d[1]));
@@ -4303,18 +4418,27 @@ function setupPortal() {
         const celsius = (t) =>
           now.unit.includes('F') ? (t - 32) / 1.8 : now.unit.includes('C') ? t : t - 273.15;
         const at = (t) => x + (w * (t - lo)) / (hi - lo);
-        text('This week', left, portrait ? 346 : 145, 14, 120);
-        const heads = portrait ? 347 : 145;
-        text('Low', portrait ? 204 : 462, heads, 9.5, 30, portrait ? 'right' : 'center', lowInk);
-        text('High', portrait ? 348 : 540, heads, 9.5, 30, portrait ? 'left' : 'center');
-        if (!portrait) text('Precip', 586.5, heads, 9.5, 40, 'right');
+        const weekY = portrait ? 358.75 : 145;
+        c.strokeStyle = blue;
+        c.lineWidth = 1;
+        c.strokeRect(left,weekY-5,12,10);
+        path([[left,weekY-2],[left+12,weekY-2]],blue);
+        for (const dx of [3,9]) path([[left+dx,weekY-7],[left+dx,weekY-4]],blue);
+        for (const dx of [3,6,9]) rect(left+dx-1,weekY+1,1.5,1.5,blue);
+        text('This week', left+16, weekY, 13, 96);
+        const heads = portrait ? 359.75 : 145;
+        text('Low', portrait ? 204 : 454, heads, 9.5, 30, portrait ? 'right' : 'center', lowInk);
+        text('High', portrait ? 348 : 546, heads, 9.5, 30, portrait ? 'left' : 'center');
+        text('Precip', W-11, heads, 9.5, 40, 'right', ink, small);
         for (let i = 0; i < days; i++) {
           const row = top + rh * i,
-            y = row + (portrait ? 11.25 : 18.75);
-          if (i) path([[left - 3, row], [W - 12, row]], '#888', 0.5, [1, 2]);
-          else rect(left - 3, row + 0.5, W - left - 9, rh - 1.5, dark ? '#fff1' : '#201d2612');
+            y = row + (portrait ? 10.9 : 18.75);
+          if (i>1) path([[left, row], [W - 12, row]], '#8886', 0.6);
+          if (!i) rect(left - 3, row + 0.5, W - left - 9, rh - 1.5, dark ? '#32569444' : '#32569420');
           if (!wx.days[i]) continue;
-          const [day, high, low, chance, fall, kind, words = ''] = wx.days[i];
+          const [day, high, low, chance, fall, kind, description] = wx.days[i];
+          const words = description ?? ({ partly: 'Partly cloudy', rain: 'Rain', snow: 'Snow',
+            cloud: 'Cloudy', clear: 'Sunny' }[kind] || '');
           const name = i ? day : 'Today',
             change = / to /.test(words);
           if (portrait) {
@@ -4368,69 +4492,347 @@ function setupPortal() {
           }
         }
       }
-      rect(0, 0, W, H);
-      if (ed) {
-        // The 7.09-inch header stays light in both themes.
-        const bodyInk = ink;
-        ink = '#28232b';
-        const sky = c.createLinearGradient(0, 0, 0, 130);
-        sky.addColorStop(0, '#a4a5b4');
-        sky.addColorStop(1, '#d6d8d4');
-        rect(0, 0, W, 130, sky);
-        conditions(9, 8);
-        text(city, W - 12, 22, 26, W - 290, 'right');
-        text(heading, W - 12, 47, 14, W - 290, 'right');
-        if (!portrait) {
-          text(values.sunrise + '   ☀   ' + values.sunset, 349, 75, 14, 134, 'center');
+      // BEGIN 709 artwork
+      function sky709() {
+        const id =
+            now.id ??
+            ({ clear: 800, night: 800, partly: 802, cloud: 804, rain: 501, snow: 601 }[now.icon] || 804),
+          { sunrise: rise, sunset: set } = now,
+          solar = rise != null && set > rise,
+          night = now.day != null ? !now.day : solar ? wx.time < rise || wx.time >= set : now.icon === 'night',
+          ice = id === 511 || (id >= 611 && id <= 613),
+          snow = !ice && id >= 600 && id < 700,
+          storm = id < 300 || id === 781,
+          rain = !ice && (id < 600 || id === 771 || storm),
+          fog = !rain && id >= 700 && id < 800,
+          cloudy = id >= 803 || rain || ice || snow,
+          top = portrait ? 147 : 130.5,
+          fg = night ? '#eeeef0' : '#201d26',
+          cy = portrait ? 87 : 52;
+        const sky = c.createLinearGradient(0, 0, 0, top);
+        sky.addColorStop(0, night ? '#141b34' : cloudy || fog ? '#939fb0' : '#819ec4');
+        sky.addColorStop(1, night ? (fog ? '#5a7389' : '#274e80') : cloudy || fog ? '#d3d7d5' : '#e7d297');
+        rect(0, 0, W, top, sky);
+        const circle = (x, y, r, col) => {
+          c.beginPath();
+          c.arc(x, y, r, 0, Math.PI * 2);
+          c.fillStyle = col;
+          c.fill();
+        };
+        const layer = (base, amp, col, upper) => {
+          c.fillStyle = col;
+          c.beginPath();
+          c.moveTo(0, upper ? 0 : top);
+          for (let x = 0; x <= W; x += 2)
+            c.lineTo(x, base + amp * (Math.sin(x / 27 + base) + 0.45 * Math.sin(x / 9)));
+          c.lineTo(W, upper ? 0 : top);
+          c.fill();
+        };
+        if (fog) {
+          for (let j = 0; j < 5; j++) layer(41 + 19 * j, 4, '#cbd3df1c');
+        } else {
+          if (cloudy || (night && id !== 800)) {
+            layer(cloudy ? 19 : 8, 5, night ? '#15223caa' : '#79859733', true);
+            layer(7, 4, night ? '#111329aa' : '#74839a33', true);
+          }
+          layer(top - 8, 5, night ? '#1a3053' : '#9baec2aa');
+          layer(top - 3, 3, night ? '#151a32' : '#8196b3');
+        }
+        let seed = 709;
+        const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        for (let j = 0; j < (cloudy ? 180 : 245); j++) {
+          const x = rand() * W,
+            y = rand() * (top - 10);
+          if (
+            portrait
+              ? y < 49
+                ? x < 215 || x > 299
+                : (x < 260 && y < 128) || (y > 83 && x > 260)
+              : (x < 215 && y > 10) || (x > 390 && (y < 58 || alerts.length)) || (x > 230 && x < 375 && y > 29)
+          )
+            continue;
+          if (rain)
+            path(
+              [
+                [x, y],
+                [x - 2, y + 5],
+              ],
+              '#ffffff8c',
+              0.55,
+            );
+          else if (snow || ice || (night && !cloudy && !fog)) {
+            if (ice && j % 4) continue;
+            circle(x, y, snow ? 1 : 0.55, '#fff9');
+            if (!snow && j % 8 === 0) {
+              path(
+                [
+                  [x - 1.7, y],
+                  [x + 1.7, y],
+                ],
+                '#fff',
+                0.55,
+              );
+              path(
+                [
+                  [x, y - 1.7],
+                  [x, y + 1.7],
+                ],
+                '#fff',
+                0.55,
+              );
+            }
+          }
+        }
+        if (storm && !(portrait && alerts.length)) {
+          const x = portrait ? 263 : 225;
           path(
-            Array.from({ length: 33 }, (_, i) => [
-              293 + i * 3.5,
-              62 - 44 * Math.sin((i * Math.PI) / 32),
-            ]),
-            '#bd7026',
+            [
+              [x, 1],
+              [x + 3, 9],
+              [x, 14],
+              [x + 7, 23],
+              [x + 4, 32],
+              [x + 8, 41],
+              [x + 5, 52],
+            ],
+            '#fff',
             1,
           );
-          const up = (wx.time - now.sunrise) / (now.sunset - now.sunrise);
-          if (up >= 0 && up <= 1)
-            forecastIcon(293 + 112 * up, 62 - 44 * Math.sin(Math.PI * up), 16, 'clear');
-          text(values.moon_phase + ' ' + wx.moon[1], 349, 102, 12, 134, 'center');
+          path(
+            [
+              [x + 6, 23],
+              [x - 4, 28],
+              [x - 8, 36],
+            ],
+            '#fff',
+            0.7,
+          );
         }
-        alerts.slice(0, 2).forEach(([name, , , level], i) => {
-          rect(W - 166, 63 + i * 26, 154, 23, level === 3 ? '#a11927' : level === 2 ? '#a8621c' : '#5d6670');
-          text(fit(name, 12, 147), W - 89, 75 + i * 26, 12, 147, 'center', '#fff');
+        c.save();
+        c.translate(51, cy - (rain ? 8 : 0));
+        if (ice || snow || fog) {
+          circle(-11, -12, 25, '#d8dcdf');
+          circle(17, -5, 18, '#d8dcdf');
+          pill(-36, 2, 71, 22, '#d8dcdf');
+          if (ice)
+            [13, 26, 16, 32, 11, 19].forEach((len, i) => {
+              const x = -24 + 9.5 * i;
+              c.beginPath();
+              c.moveTo(x - 3, 11);
+              c.lineTo(x + 3, 11);
+              c.lineTo(x, 11 + len);
+              c.fillStyle = '#fff';
+              c.fill();
+            });
+          else if (fog) for (let i = 0; i < 3; i++) pill(-32 + i * 3, 20 + 7 * i, 64 - i * 6, 3, '#fff');
+          else for (const x of [-23, 0, 23]) flake(x, x ? 21 : 27, x ? 6 : 12, '#fff', 1.3);
+        } else {
+          forecastIcon(0, 0, 81, night && id < 804 && id >= 800 ? 'night' : now.icon);
+          if (storm) {
+            c.fillStyle = '#ffc527';
+            c.fill(new Path2D('M-9 0L-24 22H-14L-18 39L2 14H-9Z'));
+          }
+        }
+        c.restore();
+        const tx = portrait ? 97 : 96,
+          ty = portrait ? 88 : 56;
+        text(degree(now.t), tx, ty, 72, 120, 'left', fg);
+        if (portrait) {
+          text('High', 226, 77, 9, 32, 'left', fg, small);
+          text(now.hi, 226, 89, 13, 34, 'left', fg);
+          text('Low', 226, 103, 9, 32, 'left', fg, small);
+          text(now.lo, 226, 115, 13, 34, 'left', fg);
+        } else text('High ' + now.hi + '  ·  Low ' + now.lo, 101, 97, 11, 121, 'left', fg, small);
+        text(now.feels + '  ·  ' + now.text, 13, top - 14, 12, portrait ? 242 : 209, 'left', fg);
+        const loc = portrait ? 13 : W - 12,
+          align = portrait ? 'left' : 'right',
+          space = portrait ? (alerts.length ? 211 : 250) : 196;
+        text(city, loc, 21, 28, space, align, fg, main, true);
+        text(heading, loc, 41, 12, space, align, fg);
+        const x = portrait ? 356 : 300,
+          y = portrait ? (alerts.length > 1 ? 103 : 99) : 77,
+          r = portrait ? 72 : 61;
+        if (solar) {
+          const fraction = night
+            ? ((wx.time - set + 1440) % 1440) / (1440 - set + rise)
+            : (wx.time - rise) / (set - rise);
+          const up = Math.min(1, Math.max(0, fraction));
+          const arc = (u) => [x + r * (2 * u - 1), y - 43 * Math.sin(Math.PI * u)];
+          path(
+            [
+              [x - r - 8, y],
+              [x + r + 8, y],
+            ],
+            fg,
+            0.75,
+          );
+          path(
+            Array.from({ length: 41 }, (_, i) => arc(i / 40)),
+            fg,
+            0.75,
+            [1, 2],
+          );
+          if (!night)
+            path(
+              Array.from({ length: 41 }, (_, i) => arc((i * up) / 40)),
+              '#cc8024',
+              1,
+            );
+          if (night) widgetIcon('moon_phase', ...arc(up), 26);
+          else circle(...arc(up), 7, '#f8bd34');
+          text(
+            (night ? 'Set ' : '') + (night ? values.sunset : values.sunrise),
+            x - r - 8,
+            y + 10,
+            9,
+            72,
+            'left',
+            fg,
+          );
+          text(
+            (night ? 'Rise ' : '') + (night ? values.sunrise : values.sunset),
+            x + r + 8,
+            y + 10,
+            9,
+            72,
+            'right',
+            fg,
+          );
+          const duration = night ? (rise - wx.time + 1440) % 1440 : set - rise;
+          const span = Math.floor(duration / 60) + ' h ' + (duration % 60) + ' min';
+          const moon = values.moon_phase + ' ' + wx.moon[1];
+          text(night ? moon : span, x, y - 8, 9, 131, 'center', fg, small);
+          if (!night) widgetIcon('moon_phase', x - 48, y + 33, 27);
+          text(
+            night ? 'Sunrise in ' + span : moon,
+            x + (night ? 0 : 13),
+            y + 33,
+            9.5,
+            night ? 135 : 102,
+            'center',
+            fg,
+            small,
+          );
+        }
+        alerts.slice(0, 2).forEach((a, i) => {
+          const ax = portrait ? 236 : 394,
+            ay = (portrait ? 5 : 57) + i * 24;
+          rect(ax, ay, W - 12 - ax, 22, a[3] === 3 ? '#aa1226' : '#edbd73');
+          text(
+            '⚠ ' + a[0] + until(a),
+            ax + 5,
+            ay + 11,
+            10,
+            W - 22 - ax,
+            'left',
+            a[3] === 3 ? '#fff' : '#201d26',
+            small,
+          );
         });
-        ink = bodyInk;
-        text(updated, W - 12, H - 9, 11, 250, 'right');
+        if (alerts.length > 2)
+          text('+' + (alerts.length - 2) + ' more', W - 12, portrait ? 60 : 113, 9, 55, 'right', fg);
+        rect(0, top, W, 0.8, '#222');
+        return night;
+      }
+      // END 709 artwork
+      rect(0, 0, W, H);
+      if (ed) {
+        // BEGIN 709 dashboard
+        const nightSky = sky709();
+        const gy = portrait ? 165 : 145,
+          edge = portrait ? 435 : 333;
+        const first = data.findIndex((r) => r[2] >= 30);
+        const wind = data.reduce((a, b) => ((b[9] || 0) > (a[9] || 0) ? b : a), data[0]);
+        const at = (r) => clockText(r[5] * 60, clock24, true);
+        let msg = '', about = 'rain';
+        if (first >= 0) {
+          const wet = data[first],
+            stop = data.slice(first + 1).find((r) => r[2] < 30);
+          const type = wet[11] === 511 ? 'Ice' : wet[11] < 300 ? 'Storms' : wet[6] === 'snow' ? 'Snow' : 'Rain';
+          about = { Ice: 'mix', Storms: 'storm', Snow: 'snow', Rain: 'rain' }[type];
+          msg = type + ' ' + at(wet) + (stop ? '–' + at(stop) : '');
+        } else if (wind?.[9] >= 30) {
+          about = 'wind';
+          msg = 'Gusts ' + wind[9] + ' ' + wx.wind_unit + ' ' + at(wind);
+        }
+        else if (data.length) {
+          const far = data.reduce((a, b) => (Math.abs(b[0] - now.t) > Math.abs(a[0] - now.t) ? b : a));
+          about = far[0] > now.t ? 'warmer' : 'colder';
+          if (Math.abs(far[0] - now.t) >= 5) msg = degree(far[0]) + ' by ' + at(far);
+        }
+        // Keep the saved forecast's exact wording, including transitions. Recompute
+        // a short browser estimate when trying a different time span.
+        const saved = wx.summary_hours === h && clock24 === (cfg?.time?.time_format ?? '').includes('%H');
+        if (saved) {
+          msg = wx.summary;
+          about = wx.summary_icon;
+        }
+        if (msg) {
+          const w = Math.min(146, textWidth(msg, 10, small) + 28),
+            x = alerts.length ? 115 : W - w - 12,
+            y = alerts.length ? gy : portrait ? 27 : 73;
+          pill(x, y, w, alerts.length ? 15 : 21, alerts.length ? '#6785b844' : nightSky ? '#191c33' : '#a3b8d6');
+          const sign = { rain: '☂', snow: '❄', mix: '☂❄', storm: 'ϟ', wind: '≋', warmer: '↑', colder: '↓' };
+          text(
+            (alerts.length ? '' : (sign[about] || '◷') + ' ') + msg,
+            x + w / 2,
+            y,
+            10,
+            w - 8,
+            'center',
+            alerts.length ? blue : nightSky ? '#e1e4e6' : '#191926',
+            small,
+          );
+        }
         week();
-        const gx = portrait ? 54 : 50,
-          gw = portrait ? 381 : 282,
-          gy = portrait ? 203 : 197,
-          gb = portrait ? 49 : 68;
-        rect(0, 132, portrait ? 450 : 338, portrait ? 201 : 298);
-        text('Next ' + h + ' hours', 12, 148, 14, 137);
-        text(
-          '━ Temp' +
-            (curve === 'none' ? '' : '    ┄ ' + (curve === 'feels' ? 'Feels like' : 'Dew')),
-          gx + gw - 6,
-          148,
-          10,
-          144,
-          'right',
-          accent,
+        if (!portrait)
+          path(
+            [
+              [339, 138],
+              [339, 426],
+            ],
+            '#888',
+            0.5,
+            [1, 2],
+          );
+        text('◷', 12, gy, 15, 15, 'left', blue, small);
+        text('Next ' + h + ' hours', 29, gy, 13, 85);
+        const secondary = curve !== 'none';
+        const tempEnd = edge - (secondary ? 47 : 0),
+          keyEnd = tempEnd - textWidth('Temp', 10, small) - 3,
+          key = [[keyEnd - 9, gy], [keyEnd, gy]];
+        text('Temp', tempEnd, gy, 10, 41, 'right', ink, small);
+        path(key, dark ? '#c02a32' : accent, dark ? 2.6 : 1.9);
+        if (secondary)
+          text('┄ ' + (curve === 'feels' ? 'Feels like' : 'Dew'), edge, gy, 10, 45, 'right', blue, small);
+        graph(portrait ? 54 : 50, gy + (portrait ? 55 : 63), portrait ? 381 : 282, portrait ? 41 : 58, true);
+        const base = portrait ? 527.5 : 365,
+          step = portrait ? 31 : 38,
+          width = portrait ? 106 : 80;
+        path(
+          [
+            [12, base - 5],
+            [edge, base - 5],
+          ],
+          '#888',
+          0.6,
         );
-        graph(gx, gy, gw, gb, true);
-        text('Precip %', 7, gy + gb + 15, 10, 41);
-        text('Wind ' + wx.wind_unit, 7, gy + gb + 42, 10, 41);
-        text('Dew pt', 7, gy + gb + 64, 10, 41);
         slots.forEach((s, i) =>
-          reading(
-            s,
-            12 + (i % 4) * (portrait ? 107 : 80),
-            (portrait ? 521 : 365) + Math.floor(i / 4) * (portrait ? 30 : 38),
-            portrait ? 105 : 78,
-            portrait ? 30 : 37,
-          ),
+          reading(s, 13 + (i % 4) * width, base + Math.floor(i / 4) * step, width - 3, step - 1),
         );
+        const footer =
+          'Updated ' + time + (battery ? '  ·  Battery ' + battery + (left ? ', ' + left + ' left' : '') : '');
+        const foot = H - (portrait ? 7 : 11);
+        text(footer, W - 12, foot, 10, 258, 'right', ink, small);
+        path(
+          [
+            [12, foot],
+            [W - 24 - Math.min(258, textWidth(footer, 10, small)), foot],
+          ],
+          '#888',
+          0.5,
+        );
+        // END 709 dashboard
       } else if (tile) {
         rect(0, 0, W, 60, ink);
         text(city, 10, 20, 24, 230, 'left', bg);

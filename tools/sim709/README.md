@@ -72,3 +72,17 @@ is for.
 The sample weather is in `sim_main.cpp`. A few helper functions of
 `display_utils.cpp` and `history.cpp` are repeated there in simplified form,
 because those files need the ESP32's own headers.
+
+## Comparing fonts
+
+Set `SIM709_FONT` for sizes of 30 pixels and up and `SIM709_FONT_SMALL` for
+the smaller faces. The defaults are `Bitter` and `NVJost`, respectively.
+Each accepts `Bitter`, `NVJost`, `NVLegibleNext`, `NVNinePoint` or
+`LodestarPlus`. For example, to render NV NinePoint headings with Jost labels
+in PowerShell, run
+
+```powershell
+$env:SIM709_FONT = 'NVNinePoint'
+$env:SIM709_FONT_SMALL = 'NVJost'
+python tools/sim709/build.py --portrait --balance
+```

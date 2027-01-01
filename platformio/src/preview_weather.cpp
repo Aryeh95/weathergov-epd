@@ -109,6 +109,7 @@ String visibility(int metres)
   return (d >= distanceFar() ? String(TXT_MORE_THAN) : String()) + n + " " + distanceUnitText();
 }
 
+#ifndef DISP_7C_709
 // A day's amount as the forecast row writes it; empty on a dry day.
 String amount(float mm)
 {
@@ -122,6 +123,8 @@ String amount(float mm)
   return n + " " + precipUnitText();
 }
 
+#endif
+
 // The page draws a handful of simple pictures; the nearest one to what
 // getColorConditionsIcon() (display_utils.cpp) picks.
 const char *icon(int id, bool day)
@@ -134,6 +137,7 @@ const char *icon(int id, bool day)
   return "cloud";
 }
 
+#ifndef DISP_7C_709
 String condition(const owm_weather_t &w)
 {
   if (!w.description.isEmpty() || LC_RTL) return w.description;
@@ -151,6 +155,7 @@ String condition(const owm_weather_t &w)
   if (id == 804) return "Overcast";
   return "";
 }
+#endif
 
 tm localAt(int64_t t)
 {
@@ -280,8 +285,20 @@ void previewWeatherToJson(JsonDocument &doc)
   c["feels"] = utf8(String(TXT_FEELS_LIKE) + " " + tempText(now.feels_like));
   c["hi"] = tempText(w->daily[0].temp.max);
   c["lo"] = tempText(w->daily[0].temp.min);
+  const bool day = isDaytimeAt(meta.when, now.weather.icon.endsWith("d"));
+#ifdef DISP_7C_709
+  c["day"] = day;
+  c["text"] = utf8(condition709(now, day));
+  c["id"] = now.weather.id;
+  const int span = std::min(std::max(HOURLY_GRAPH_MAX, 8), OWM_NUM_HOURLY);
+  const char *about;
+  doc["summary"] = utf8(outlook709(w->hourly, span, about));
+  doc["summary_hours"] = span;
+  doc["summary_icon"] = about;
+#else
   c["text"] = utf8(condition(now.weather));
-  c["icon"] = icon(now.weather.id, isDaytimeAt(meta.when, now.weather.icon.endsWith("d")));
+#endif
+  c["icon"] = icon(now.weather.id, day);
   if (now.sunrise > 0) c["sunrise"] = minutesOf(now.sunrise);
   if (now.sunset > 0) c["sunset"] = minutesOf(now.sunset);
 
@@ -299,6 +316,14 @@ void previewWeatherToJson(JsonDocument &doc)
     setNumber(a, h.feels_like > 0 ? tempInUnit(h.feels_like) : NAN, 1);
     a.add(localAt(h.dt).tm_hour);
     a.add(icon(h.weather.id, isDaytimeAt(h.dt, h.weather.icon.endsWith("d"))));
+#ifdef DISP_7C_709
+    // Extra columns used by the browser's hourly matrix, in display units.
+    a.add(h.clouds);
+    a.add(h.wind_deg);
+    setNumber(a, h.wind_gust > 0 ? speedInUnit(h.wind_gust) : NAN);
+    a.add(utf8(hourlyAmount709(h)));
+    a.add(h.weather.id);
+#endif
   }
   doc["wind_unit"] = utf8(speedUnitText());
 

@@ -60,19 +60,9 @@
 #include "text709.h"
 
 #include "assets709/fonts709.h"
-#if FONT_INCLUDE_LodestarPlus
-#include "font_choice.h"
-#include "assets709/lodestar709.h"
-#else
-static const Font709 &selected709(const Font709 &face) { return face; }
-#endif
-
-// Default text in Bitter (chosen on the panel, 2026-10-16): the small sizes
-// once set in FreeSans are drawn in Bitter at the same pixel size, the
-// chips' bold words in Bitter semibold. At 282 ppi Bitter's serifs hold at
-// 22 px (on the 800x480 panels' ~125 ppi they do not, hence FreeSans
-// there). -D EPD709_SMALL_FREESANS brings FreeSans back for small text.
-#if !defined(EPD709_SMALL_FREESANS)
+// The small sizes are written F_SANS_*, which stands for Bitter at the same
+// pixel size: the Bitter choice is Bitter throughout, and every other family
+// takes the place of these faces in ebookFace709() and selected709().
 #define F_SANS_22  F_BITTER_22
 #define F_SANS_23  F_BITTER_23
 #define F_SANS_24  F_BITTER_24
@@ -84,7 +74,14 @@ static const Font709 &selected709(const Font709 &face) { return face; }
 #define F_SANS_32  F_BITTER_32
 #define F_SANS_38  F_BITTER_38
 #define F_SANSB_25 F_BITTERSB_25
+#include "font_choice.h"
+#if FONT_INCLUDE_LodestarPlus
+#include "assets709/lodestar709.h"
+#else
+static const Font709 &selected709(const Font709 &face) { return face; }
 #endif
+
+#include "assets709/ebook709.h"
 #include "update_check.h"
 #include "assets709/bluenoise709.h"
 #include "assets709/icons709.h"
@@ -159,7 +156,8 @@ static inline uint16_t toneAt(const Tone &t, int x, int y)
 static const int FOOTER_Y = 1154;
 static inline int pageW()   { return PORTRAIT_709 ? 1200 : 1600; }
 static inline int pageH()   { return PORTRAIT_709 ? 1600 : 1200; }
-static inline int footerY() { return PORTRAIT_709 ? 1560 : FOOTER_Y; }
+// upright, as low as it goes: Bitter's tails end on the last row, 1599
+static inline int footerY() { return PORTRAIT_709 ? 1571 : FOOTER_Y; }
 
 // Orange: half red, half yellow. Scanned on the panel (test card 1,
 // 2026-10-25) it measures hue 62 -- the EPA's orange is 60 -- and stays well
@@ -480,7 +478,7 @@ static bool smallDots(int code, const Glyph709 &g)
 
 static int textWidth(const char *s, const Font709 &requested)
 {
-  const Font709 &f = selected709(requested);
+  const Font709 &f = ebookFace709(requested);
   int w = 0;
   while (*s)
   {
@@ -503,7 +501,7 @@ static int textWidth(const String &s, const Font709 &f)
 static int drawText(int x, int y, const char *s, const Font709 &requested,
                     uint16_t ink = K, Anchor a = LA, int grey = 0)
 {
-  const Font709 &f = selected709(requested);
+  const Font709 &f = ebookFace709(requested);
   const int w = textWidth(s, f);
   switch (a)
   {
@@ -1233,26 +1231,44 @@ void drawAlerts(std::vector<owm_alerts_t> &alerts, const String &city,
  * Top Sky Right: City & Date (right-aligned in x = 1044..1568)
  * ====================================================================== */
 
+static int headerRoom()
+{
+  return !PORTRAIT_709 ? 520 : notices.empty() ? 720 : 580;
+}
+static const Font709 &cityFont(const String &city)
+{
+  return fitFont(city, headerRoom(), {&F_BITTERSB_72, &F_BITTER_52,
+                                      &F_BITTER_40, &F_BITTER_32});
+}
+static const Font709 &dateFont(const String &date)
+{
+  return fitFont(date, headerRoom(), {&F_BITTER_32, &F_BITTER_28, &F_SANS_24});
+}
+
+// the wider of the two, for the sky to leave clear
+static int headerWidth()
+{
+  const time_t now = nowUtc();
+  tm local;
+  localtime_r(&now, &local);
+  char date[96] = {};
+  _strftime(date, sizeof(date), DATE_FORMAT, &local);
+  return std::max(textWidth(CITY_STRING, cityFont(CITY_STRING)),
+                  textWidth(String(date), dateFont(date)));
+}
+
 void drawLocationDate(const String &city, const String &date)
 {
   const uint16_t ink = s_skyDark ? W_ABS : K_ABS;
   if (PORTRAIT_709)
   {
-    const int maxW = notices.empty() ? 720 : 580;
-    const Font709 &cf = fitFont(city, maxW, {&F_BITTERSB_72, &F_BITTER_52,
-                                             &F_BITTER_40, &F_BITTER_32});
+    const Font709 &cf = cityFont(city);
     drawText(36, 14, city, cf, ink, LA);
-    drawText(36, 90, date,
-             fitFont(date, maxW, {&F_BITTER_32, &F_BITTER_28, &F_SANS_24}),
-             ink, LA, s_skySoftSub);
+    drawText(36, 90, date, dateFont(date), ink, LA, s_skySoftSub);
     return;
   }
-  const Font709 &cf = fitFont(city, 520, {&F_BITTERSB_72, &F_BITTER_52,
-                                          &F_BITTER_40, &F_BITTER_32});
-  drawText(1568, 20, city, cf, ink, RA);
-  drawText(1568, 102, date,
-           fitFont(date, 520, {&F_BITTER_32, &F_BITTER_28, &F_SANS_24}),
-           ink, RA, s_skySoftSub);
+  drawText(1568, 20, city, cityFont(city), ink, RA);
+  drawText(1568, 102, date, dateFont(date), ink, RA, s_skySoftSub);
 }
 
 /* A chip: the word for a risk level on its colour. */
@@ -1339,9 +1355,68 @@ static void drawCell(int i, const Cell &c)
 {
   const int colW = PORTRAIT_709 ? 282 : 214;
   const int x = (PORTRAIT_709 ? 36 : 32) + (i % 4) * colW;
-  const int y = (PORTRAIT_709 ? 1390 : 974) + (i / 4) * (PORTRAIT_709 ? 82 : 102);
+  const int y = (PORTRAIT_709 ? 1410 : 974) + (i / 4) * (PORTRAIT_709 ? 82 : 102);
   const int edge = x + colW - (PORTRAIT_709 ? 12 : 10);
-  int lx = drawText(x, y, c.label, F_SANS_22, K, LA);
+  if (i % 4)
+    fillTone(x - 14, y + 3, x - 13, y + 62, 0, {K, .18f, W, 1});
+  const int a = x + 12, b = y + 13;
+  const uint16_t ic = dewInk();
+  if (PANEL_SLOTS[i] == "humidity" || PANEL_SLOTS[i] == "dewpoint")
+  {
+    triangle(a, b - 13, a - 8, b, a + 8, b, ic);
+    disc(a, b + 2, 8, ic);
+    if (PANEL_SLOTS[i] == "dewpoint")
+      disc(a, b + 2, 5, W);
+  }
+  else if (PANEL_SLOTS[i] == "wind")
+  {
+    for (int d : {-6, 0, 6})
+      stroke(a - 11, b + d, a + 8 - abs(d), b + d, 2, ic);
+    ring(a + 7, b - 4, 5, 2, ic);
+  }
+  else if (PANEL_SLOTS[i] == "pressure")
+  {
+    ring(a, b, 11, 2, ic);
+    stroke(a - 3, b + 4, a + 5, b - 5, 3, ic);
+  }
+  else if (PANEL_SLOTS[i] == "uvi")
+  {
+    ring(a, b, 7, 2, ic);
+    for (int j = 0; j < 8; ++j)
+      disc(a + 11 * cosf(j * .7854f), b + 11 * sinf(j * .7854f), 1.5, ic);
+  }
+  else if (PANEL_SLOTS[i] == "indoor")
+  {
+    strokeBox(a - 8, b - 1, a + 8, b + 9, 1, 2, ic);
+    stroke(a - 11, b, a, b - 10, 3, ic);
+    stroke(a, b - 10, a + 11, b, 3, ic);
+  }
+  else if (PANEL_SLOTS[i] == "pollen")
+  {
+    for (int j = 0; j < 5; ++j)
+      ring(a + 8 * cosf(j * 1.257f), b + 8 * sinf(j * 1.257f), 5, 2, ic);
+  }
+  else if (PANEL_SLOTS[i] == "air_quality")
+  {
+    for (int j = 0; j < 4; ++j)
+      fillBox(a - 10 + j * 6, b + 3 - j * 5, a - 7 + j * 6, b + 9, 1, ic);
+  }
+  else if (PANEL_SLOTS[i] == "visibility")
+  {
+    for (int sign : {-1, 1})
+      for (int j = -11; j < 11; ++j)
+        stroke(a + j, b + sign * 7 * (1 - j * j / 121.f), a + j + 1,
+               b + sign * 7 * (1 - (j + 1) * (j + 1) / 121.f), 2, ic);
+    disc(a, b, 3, ic);
+  }
+  else if (PANEL_SLOTS[i] == "heat_stress")
+  {
+    strokeBox(a - 3, b - 12, a + 3, b + 6, 3, 2, ic);
+    disc(a, b + 6, 6, ic);
+    stroke(a, b, a, b + 6, 2, ic);
+    ring(a + 9, b - 8, 3, 2, ic);
+  }
+  int lx = drawText(x + 32, y, c.label, F_SANS_22, K, LA);
   if (c.tag.length() && lx + 6 + textWidth(c.tag, F_SANS_22) <= edge)
   {
     drawText(lx + 6, y, c.tag, F_SANS_22, K, LA, true);
@@ -1476,6 +1551,57 @@ static void drawSkySun3C(int cx, int cy, bool darkSky)
  * and sets s_skyDark so foreground ink, horizon arc, city/date, and alert
  * trims adapt automatically.
  */
+static void winterFlake(int x, int y, int r)
+{
+  int pen = std::max(2, r / 12);
+  for (int arm = 0; arm < 6; arm++)
+  {
+    float angle = (arm + .5f) * 1.04719755f;
+    float u = cosf(angle), v = sinf(angle);
+    stroke(x, y, x + r * u, y + r * v, pen, W_ABS);
+    for (int sign : {-1, 1})
+      for (int tier = 0; tier < (r > 50 ? 2 : 1); tier++)
+      {
+        float base = r * (.55f - .28f * tier);
+        float length = r * (.245f - .09f * tier);
+        stroke(x + base * u, y + base * v, x + (base + length) * u - sign * length * v,
+               y + (base + length) * v + sign * length * u, pen, W_ABS);
+      }
+    if (r > 50)
+      disc(x + r * u, y + r * v, pen * .69f, W_ABS);
+  }
+}
+static void pendant(int x, int y, int width, int len)
+{
+  for (int dy = 0; dy < len; ++dy)
+  {
+    float f = float(dy) / len;
+    int half = std::max(1, int(width * (1 - f) * (.77f + .23f * expf(-15 * f)) + .8f));
+    for (int dx = -half; dx <= half; ++dx)
+    {
+      float t = float(dx) / half;
+      bool edge = abs(dx) >= half - 1 || f > .93f;
+      uint16_t ink = W_ABS;
+      if (!edge && t > -.05f)
+        ink = B;
+      if (!edge && t < -.60f)
+        ink = screen(x + dx, y + dy, .52f) ? B : W_ABS;
+      if (!edge && t > .35f && t < .53f && f < .59f)
+        ink = W_ABS;
+      px(x + dx, y + dy, ink);
+    }
+  }
+  disc(x, y + len - 1, 1.6f, W_ABS);
+}
+static void glint(int x, int y, int r)
+{
+  for (int j = -r; j <= r; ++j)
+  {
+    int w = std::max(0, int(.41f * r * (1 - sqrtf(float(abs(j)) / r))));
+    stroke(x - w, y + j, x + w, y + j, 1, W_ABS);
+  }
+  stroke(x - r + 2, y, x + r - 2, y, 2, W_ABS);
+}
 static void drawSkyBand3C(const owm_current_t &current, bool day)
 {
   const Kind k = kindOf(current.weather.id, current.clouds, day, 1.0f, false);
@@ -1516,6 +1642,9 @@ static void drawSkyBand3C(const owm_current_t &current, bool day)
 
   const int w = pageW();
   const int skyH = PORTRAIT_709 ? 392 : 348;
+  const bool fog = k == K_FOG, storm = k == K_TSTORM;
+  const bool wet = k == K_SHOWERS || k == K_RAIN || storm;
+  const bool snow = k == K_SNOW || k == K_ICE;
   const int sunnySplit = PORTRAIT_709 ? 212 : 188;
   const int partlySplit = PORTRAIT_709 ? 266 : 236;
   for (int y = 0; y < skyH; ++y)
@@ -1528,19 +1657,19 @@ static void drawSkyBand3C(const owm_current_t &current, bool day)
       if (y < sunnySplit)
       {
         const float u = y / static_cast<float>(sunnySplit - 1);
-        rowTone = {B, 0.36f * (1.0f - u), W_ABS, 1.0f};
+        rowTone = {B, 0.46f * (1.0f - u), W_ABS, 1.0f};
       }
       else
       {
         const float u = (y - sunnySplit) / static_cast<float>(skyH - 1 - sunnySplit);
-        rowTone = {Y, 0.42f * u, W_ABS, 1.0f};
+        rowTone = {Y, 0.49f * u, W_ABS, 1.0f};
       }
       break;
     case SKY_PARTLY:
       if (y < partlySplit)
       {
         const float u = y / static_cast<float>(partlySplit - 1);
-        rowTone = {B, 0.04f + 0.24f * (1.0f - u), W_ABS, 1.0f};
+        rowTone = {B, 0.02f + 0.34f * (1.0f - u), W_ABS, 1.0f};
       }
       else
       {
@@ -1549,28 +1678,38 @@ static void drawSkyBand3C(const owm_current_t &current, bool day)
       }
       break;
     case SKY_OVERCAST:
-      rowTone = {K_ABS, 0.26f - 0.16f * t, W_ABS, 1.0f};
+      rowTone = k == K_MCLOUDY ? Tone{B, .23f - .18f * t, W_ABS, 1}
+                               : Tone{K_ABS, .32f - .27f * t, W_ABS, 1};
       break;
     case SKY_FOG:
-      rowTone = {K_ABS, 0.06f + 0.22f * t, W_ABS, 1.0f};
+      rowTone = {K_ABS, 0.22f - 0.16f * t, W_ABS, 1.0f};
       break;
     case SKY_RAIN:
-      rowTone = {K_ABS, 0.38f - 0.26f * t, B, 1.0f};
+      rowTone = {K_ABS, (day ? (k == K_SHOWERS ? .34f : .57f) : .82f) - .28f * t, B, 1.0f};
       break;
     case SKY_TSTORM: case SKY_NIGHT_TSTORM:
-      rowTone = {K_ABS, 0.64f - 0.36f * t, B, 1.0f};
+      rowTone = {K_ABS, (day ? .82f : .97f) - .39f * t, B, 1.0f};
       break;
     case SKY_SNOW:
-      rowTone = {B, 0.94f - 0.22f * t, W_ABS, 1.0f};
+      rowTone = {K_ABS, .32f - .30f * t, B, 1};
       break;
     case SKY_NIGHT_PARTLY:
       rowTone = {K_ABS, 0.62f - 0.36f * t, B, 1.0f};
       break;
-    case SKY_NIGHT_CLOUD: case SKY_NIGHT_FOG:
+    case SKY_NIGHT_FOG:
+      rowTone = {K_ABS, .84f - .46f * t, B, 1};
+      break;
+    case SKY_NIGHT_CLOUD:
       rowTone = {K_ABS, 0.70f - 0.26f * t, B, 1.0f};
       break;
-    default: // SKY_NIGHT_STAR, SKY_NIGHT_RAIN, SKY_NIGHT_SNOW
-      rowTone = {K_ABS, 0.68f - 0.34f * t, B, 1.0f};
+    case SKY_NIGHT_RAIN:
+      rowTone = {K_ABS, .87f - .40f * t, B, 1};
+      break;
+    case SKY_NIGHT_SNOW:
+      rowTone = {K_ABS, .75f - .54f * t, B, 1};
+      break;
+    default: // clear night
+      rowTone = {K_ABS, 0.90f - 0.64f * t, B, 1.0f};
       break;
     }
 #if defined(EPD709_HOST)
@@ -1584,145 +1723,324 @@ static void drawSkyBand3C(const owm_current_t &current, bool day)
 #if defined(EPD709_HOST)
   g_hostTone = 0;
 #endif
-  // Crisp 2 px horizon seam separating atmospheric sky from paper-white data deck
-  fillBox(0, skyH, w - 1, skyH + 1, 0, K_ABS);
+  const bool upperClouds = !day && k != K_CLEAR && k != K_FOG;
+  const int cover = k == K_MCLEAR    ? 1
+                    : k == K_PARTLY  ? 2
+                    : k == K_MCLOUDY ? 3
+                    : k == K_CLOUDY  ? 4
+                    : wet || snow    ? 5
+                                     : 0;
 
-  auto skyOpen = [&](int x, int y) -> bool {
-    if (x < 8 || x >= w - 8 || y < 6 || y >= skyH - 6) return false;
+  // Smoothly joined lobes, with a clear gap at the center for the moon.
+  auto profile = [&](int x, int bank)
+  {
+    float u = float(x) / w;
+    float m = bank ? 1 - u : u;
+    float edge = cover == 1 ? .18f : cover == 2 ? .28f : cover == 3 ? .385f : .55f;
+    if (bank && cover == 1)
+      return 0.f;
+    if (bank)
+      edge *= cover >= 4 ? 1.07f : .83f;
+    if (upperClouds && bank)
+      m *= 1.12f;
+    if (m > edge)
+      return 0.f;
+    float t = m / edge, z = 0;
+    auto lobe = [&](float c, float r, float h)
+    {
+      float d = (t - c) / r;
+      z = std::max(z, h * sqrtf(std::max(0.f, 1 - d * d)));
+    };
+    lobe(.01f, .15f, .75f);
+    lobe(.184f, .12f, .61f);
+    lobe(bank ? .32f : .34f, .145f, bank ? .94f : .89f);
+    lobe(.51f, .098f, bank ? .54f : .68f);
+    lobe(.663f, .13f, .48f);
+    lobe(.791f, .08f, .31f);
+    lobe(.89f, .11f, .21f);
+    return z;
+  };
+  auto ceiling = [&](int x)
+  {
+    return upperClouds
+               ? int(std::max(profile(x, 0), profile(x, 1)) * (cover == 5 ? 97 : 46 + cover * 23))
+               : 0;
+  };
+  if (upperClouds)
+  {
+    for (int x = 0; x < w; ++x)
+    {
+      int top = ceiling(x);
+      if (top)
+      {
+        int inner =
+            int(std::max(profile(std::min(w, x + 54), 0), profile(std::max(0, x - 47), 1)) * top *
+                .56f);
+        for (int y = 0; y < top; ++y)
+        {
+          float ink = y < inner ? .5f : .80f;
+          px(x, y, toneAt({K_ABS, ink, B, 1}, x, y));
+        }
+      }
+    }
+  }
+  // A low rolling cloud bank recedes behind the foreground ridges.
+  if (!(fog && !day) && !upperClouds &&
+      (k == K_PARTLY || k == K_MCLOUDY || k == K_CLOUDY || wet || fog || snow))
+  {
+    for (int layer = 0; layer < 2; ++layer)
+    {
+      const Tone bank =
+          s_skyDark ? Tone{K_ABS, (day ? .26f : .49f) + layer * .17f + (storm ? .16f : 0.f), B, 1}
+          : (k == K_CLOUDY || fog) ? Tone{K_ABS, .06f + layer * .07f, W_ABS, 1}
+                                   : Tone{B, layer ? .13f : .015f, W_ABS, 1};
+#if defined(EPD709_HOST)
+      g_hostTone = hostKey(bank, false);
+#endif
+      for (int x = 0; x < w; ++x)
+      {
+        const float u = float(x) / w;
+        float h = 0;
+        for (int j = x / 105 - 2; j <= x / 105 + 1; ++j)
+        {
+          const auto z = hash2(j + 11, layer + 51);
+          const float dx = (x - j * 105 - int(z % 61)) / float(83 + (z >> 10) % 58);
+          h = std::max(h, (42 + (z >> 16) % 63) * sqrtf(std::max(0.f, 1 - dx * dx)));
+        }
+        if (fog)
+          h = 88 + 24 * sinf(u * 13 + layer * 3);
+        h = (h + 20 - layer * 32) * (k == K_PARTLY ? .69f : 1.f);
+        if (storm || wet || snow)
+          h *= .85f;
+        for (int y = skyH - int(h); y < skyH; ++y)
+          px(x, y, toneAt(bank, x, y));
+      }
+    }
+  }
+#if defined(EPD709_HOST)
+  g_hostTone = 0;
+#endif
+  if (fog && !day)
+  {
+    // Wide, diffuse bands. Keep the brightest part below the moon.
+    for (int x = 0; x < w; ++x)
+    {
+      const float u = float(x) / w;
+      const float a = skyH * (.54f + .052f * sinf(7 * u) + .032f * cosf(16 * u));
+      const float b = skyH * (.77f + .043f * cosf(9 * u));
+      for (int y = skyH / 3; y < skyH; ++y)
+      {
+        float d1 = (y - a) / 48.f, d2 = (y - b) / 58.f;
+        float mist = .24f * std::max(0.f, 1 - d1 * d1) + .35f * std::max(0.f, 1 - d2 * d2);
+        const float dark = .84f - .46f * y / skyH - mist;
+        const Tone mistTone = {K_ABS, dark, B, 1};
+#if defined(EPD709_HOST)
+        g_hostTone = hostKey(mistTone, false);
+#endif
+        px(x, y, toneAt(mistTone, x, y));
+      }
+    }
+  }
+#if defined(EPD709_HOST)
+  g_hostTone = 0;
+#endif
+  // A shallow paper-cut horizon, leaving room for the live sky and alerts.
+  if (notices.empty())
+  {
+    for (int layer = 0; layer < 3; ++layer)
+    {
+      const Tone haze = fog ? Tone{K_ABS, (day ? .12f : .54f) + layer * .11f, day ? W_ABS : B, 1}
+                        : k == K_CLOUDY && day ? Tone{K_ABS, .20f + layer * .09f, W_ABS, 1}
+                        : s_skyDark            ? Tone{K_ABS, 0.63f + layer * .17f, B, 1}
+                                               : Tone{B, .17f + layer * .17f, W_ABS, 1};
+#if defined(EPD709_HOST)
+      g_hostTone = hostKey(haze, false);
+#endif
+      for (int x = 0; x < w; ++x)
+      {
+        float u = float(x) / w;
+        float amp = PORTRAIT_709 ? 43 * expf(-powf((u - .546f) / .092f, 2))
+                                 : (u < .6f ? 28 * expf(-powf((u - .35f) / .068f, 2))
+                                            : 88 * std::min(1.f, (u - .60f) * 6.f));
+        float h = (12.f - layer * 4.f) * (1 + .2f * cosf(u * 54 + layer)) +
+                  amp * (.76f - .22f * layer + .13f * sinf(u * 37 + layer * 4) +
+                         .09f * cosf(u * 62 + layer) + .024f * sinf(u * 151));
+        for (int y = skyH - int(h * (upperClouds ? .57f : (fog ? .52f : 1.f))); y < skyH; ++y)
+          px(x, y, toneAt(haze, x, y));
+      }
+    }
+#if defined(EPD709_HOST)
+    g_hostTone = 0;
+#endif
+  }
+
+  fillBox(0, skyH, w - 1, skyH + 1, 0, K_ABS);
+  // Reserve the city and date, the conditions block, and the moving sun/moon.
+  const int header = 20 + headerWidth();
+  auto open = [&](int x, int y)
+  {
+    if (x < 10 || x > w - 10 || y < 10 || y > skyH - 26)
+      return false;
     if (PORTRAIT_709)
     {
-      if (x <= 630 && y <= 126) return false;
-      if (!notices.empty() && x >= 620 && y <= 148) return false;
-      if (x <= 680 && y >= 332) return false;
-      if (x >= 728 && y >= 158) return false;
-      return true;
+      if (y < 128 && (x < 36 + header || !notices.empty()))
+        return false;
+      if (x > 730 && y > 28 && y < 115)
+        return false;
+      if (y > 127 && (x < 234 && hypotf(x - 138, y - 232) < 112))
+        return false;
+      if (y > 156 && x > 242 && x < 578 && y < 327)
+        return false;
+      if (y > 177 && x >= 578 && x < 687 && y < 337)
+        return false;
+      if (y > 331 && x < 650)
+        return false;
+      if (y > 308 && x > 740)
+        return false;
     }
-    if (x <= 576 && y >= 266) return false;
-    if (x >= 596 && x <= 1012 && y >= 152) return false;
-    if (x >= 1024) return false;
+    else
+    {
+      if (x < 244 && hypotf(x - 134, y - 140) < 116)
+        return false;
+      if (x >= 244 && x < 568 && y > 62 && y < 278)
+        return false;
+      if (y > 280 && x < 533)
+        return false;
+      if (x > 1568 - header && y < 150)
+        return false;
+      if (x > 1120 && y >= 150 && y < 238)
+        return false;
+      if (x >= 1020 && !notices.empty())
+        return false;
+      if (y > 248 && x >= 1020 && x < 1120)
+        return false;
+      if (y > 259 && x > 1120)
+        return false;
+    }
+    float u = (x - (PORTRAIT_709 ? 952 : 800)) / (PORTRAIT_709 ? 180.f : 164.f);
+    if (fabsf(u) < 1.25f)
+    {
+      float arc = (PORTRAIT_709 ? 266 : 204) -
+                  (PORTRAIT_709 ? 96 : 116) * sqrtf(std::max(0.f, 1 - u * u));
+      if (y > arc - (day ? 30 : 45))
+        return false;
+    }
     return true;
   };
-
-  if (s_skyMood == SKY_RAIN || s_skyMood == SKY_TSTORM
-      || s_skyMood == SKY_NIGHT_RAIN || s_skyMood == SKY_NIGHT_TSTORM)
-  { // Diagonal broken rain streaks across open sky; stormier for T-storm
-    const int cols = (s_skyMood == SKY_TSTORM || s_skyMood == SKY_NIGHT_TSTORM)
-                   ? (PORTRAIT_709 ? 30 : 40) : (PORTRAIT_709 ? 24 : 30);
-    const int stepX = (w - 32) / cols;
-    const int bandH = PORTRAIT_709 ? 94 : 84;
-    for (int col = 0; col < cols; ++col)
-    {
-      for (int band = 0; band < 4; ++band)
+  if (!day && (k == K_CLEAR || k == K_MCLEAR || k == K_PARTLY || k == K_MCLOUDY))
+  {
+    const int density = k == K_CLEAR ? 100 : k == K_MCLEAR ? 75 : k == K_PARTLY ? 35 : 10;
+    // Fixed, jittered positions. Clouds progressively hide the same stars.
+    for (int j = 0; j < skyH / 25; ++j)
+      for (int i = 0; i < w / 30; ++i)
       {
-        const uint32_t h = hash2(col, band + 17);
-        const int xStart = 20 + col * stepX + static_cast<int>(h % std::max(12, stepX - 6));
-        const int yStart = 8 + band * bandH + static_cast<int>((h >> 8) % 36);
-        const int len = 26 + static_cast<int>((h >> 16) % 28);
-        for (int dy = 0; dy < len; ++dy)
+        uint32_t z = hash2(i + 61, j + 401);
+        int x = 9 + i * 30 + z % 21, y = 9 + j * 25 + (z >> 6) % 17;
+        if (y < ceiling(x) + 6 || !open(x, y) ||
+            int(hash2(i, j + 90) % 100) >= density * (100 - 66 * y / skyH) / 100)
+          continue;
+        auto ink = ((z >> 13) % 9 == 0) ? Y : W_ABS;
+        int rank = (z >> 19) % 20;
+        if (rank < 2 && y > 15)
         {
-          if ((dy % 5) == 4) continue;
-          const int yy = yStart + dy;
-          const int xx = xStart - (dy / 2);
-          if (skyOpen(xx, yy))
+          int r = rank == 0 ? 7 : 5;
+          for (int t = -r; t <= r; ++t)
           {
-            px(xx, yy, W_ABS);
+            px(x, y + t, ink);
+            if (abs(t) < r)
+              px(x + t, y, ink);
           }
+          disc(x, y, 2.1f, ink);
         }
+        else if (rank < 8)
+          disc(x, y, 2.12f, ink);
+        else
+          fillBox(x, y, x + 1, y + 1, 0, ink);
+      }
+  }
+  // Screen a blue glow behind the upper fork, dimmed under the cloud edge.
+  if (storm)
+  {
+    const int cx = PORTRAIT_709 ? 705 : 608;
+    const int radius = 163;
+    for (int x = cx - radius; x <= cx + radius; ++x)
+    {
+      const float u = float(x - cx) / radius;
+      const int edge = day ? int(32 + 12 * cosf(x * .029f) + 7 * sinf(x * .042f)) : ceiling(x);
+      for (int y = 0; y < 160; ++y)
+      {
+        const float t = (y - 24) / 136.f;
+        const float l = std::max(0.f, 1.f - u * u - t * t);
+        float br = l * l * .21f;
+        if (y < edge)
+          br *= .08f;
+        if (screen(x + 23, y + 8, br * 3.f))
+          px(x, y, B);
       }
     }
-    if (s_skyMood == SKY_TSTORM || s_skyMood == SKY_NIGHT_TSTORM)
-    { // Subtle distant yellow lightning glint in open upper sky between hero temp and sun arc
-      const int bx = PORTRAIT_709 ? (notices.empty() ? 1090 : 706) : 574;
-      const int by = PORTRAIT_709 ? (notices.empty() ? 22 : 174) : 24;
-      stroke(bx, by, bx - 14, by + 32, 2, Y);
-      stroke(bx - 14, by + 32, bx + 2, by + 32, 2, Y);
-      stroke(bx + 2, by + 32, bx - 16, by + 70, 2, Y);
-    }
   }
-  else if (s_skyMood == SKY_SNOW || s_skyMood == SKY_NIGHT_SNOW)
-  { // Delicate 282 ppi crystal flakes & crisp falling snow specks
-    const int gxMax = PORTRAIT_709 ? 25 : 32;
-    const int gyStep = PORTRAIT_709 ? 46 : 40;
-    for (int gy = 0; gy < 8; ++gy)
-    {
-      for (int gx = 0; gx < gxMax; ++gx)
+  if (wet || snow)
+  {
+    int dx = storm ? 29 : k == K_SHOWERS ? 58 : 38;
+    for (int i = 0; i < w / dx; ++i)
+      for (int j = 0; j < skyH / 36; ++j)
       {
-        const uint32_t h = hash2(gx + 51, gy + 211);
-        if ((h % 3u) == 2u) continue;
-        const int cx = 24 + gx * 48 + static_cast<int>((h >> 4) % 32);
-        const int cy = 14 + gy * gyStep + static_cast<int>((h >> 12) % 26);
-        if (!skyOpen(cx, cy)) continue;
-        if ((h >> 18) % 3u == 0u)
-        { // 6-point crystal star (r = 5 px)
-          for (int d = -4; d <= 4; ++d)
-          {
-            if (skyOpen(cx + d, cy)) px(cx + d, cy, W_ABS);
-            const int dy = (d * 3) / 4;
-            if (skyOpen(cx + d / 2, cy + dy)) px(cx + d / 2, cy + dy, W_ABS);
-            if (skyOpen(cx + d / 2, cy - dy)) px(cx + d / 2, cy - dy, W_ABS);
-          }
+        const uint32_t h = hash2(i + 51, j + 211);
+        int x = 12 + dx * i + h % (dx - 10), y = 10 + 36 * j + (h >> 9) % 26;
+        if (!open(x, y) || (storm && (PORTRAIT_709 ? x > 677 && x < 750 && y > 126
+                                                   : x > 574 && x < 642 && y < 118)))
+          continue;
+        if (k == K_SNOW)
+        {
+          if (y < ceiling(x) + 10 || (PORTRAIT_709 && y < 146 && x < 500))
+            continue;
+          disc(x, y, (h % 5 == 0) ? 3.4f : 1.65f, W_ABS);
+          continue;
+        }
+        if (k == K_ICE)
+        {
+          if (y < ceiling(x) + 8 || (PORTRAIT_709 && y < 142 && x < 500) || (h % 4) == 0)
+            continue;
+          if (h % 11 == 1)
+            glint(x, y, 5 + h % 3);
+          else if (h % 7 == 2)
+            disc(x, y, 2, W_ABS);
         }
         else
-        { // Crisp round snow dot (2 px)
-          for (int dy = 0; dy <= 1; ++dy)
-            for (int dx = 0; dx <= 1; ++dx)
-              if (skyOpen(cx + dx, cy + dy)) px(cx + dx, cy + dy, W_ABS);
-        }
-      }
-    }
-  }
-  else if (s_skyMood == SKY_FOG || s_skyMood == SKY_NIGHT_FOG)
-  { // Soft horizontal pale mist filaments drifting near lower horizon
-    const int yBase = PORTRAIT_709 ? 252 : 216;
-    const int segStep = PORTRAIT_709 ? 132 : 168;
-    for (int band = 0; band < 4; ++band)
-    {
-      const uint32_t h = hash2(band + 7, 91);
-      const int y0 = yBase + band * 28 + static_cast<int>(h % 10);
-      for (int seg = 0; seg < 6; ++seg)
-      {
-        const uint32_t sh = hash2(seg + 13, band + 41);
-        const int xs = 36 + seg * segStep + static_cast<int>(sh % 48);
-        const int len = 76 + static_cast<int>((sh >> 8) % 58);
-        for (int dx = 0; dx < len; ++dx)
         {
-          const int xx = xs + dx;
-          for (int dy = 0; dy <= 1; ++dy)
-          {
-            if (((xx + dy * 3) & 3) != 0 && skyOpen(xx, y0 + dy))
-            {
-              px(xx, y0 + dy, W_ABS);
-            }
-          }
+          int len = 10 + (h >> 17) % 13 + (storm ? 10 : 0);
+          if (open(x - len / 2, y + len))
+            stroke(x, y, x - len / 2, y + len, (h % 3 == 0) ? 2 : 1, W_ABS);
         }
       }
-    }
-  }
-  else if (s_skyMood == SKY_NIGHT_STAR || s_skyMood == SKY_NIGHT_PARTLY)
-  { // Scattered midnight starfield (sparser on partly cloudy nights; never behind text)
-    const uint32_t mask = (s_skyMood == SKY_NIGHT_PARTLY) ? 7u : 3u;
-    const int gxMax = PORTRAIT_709 ? 28 : 38;
-    const int gyStep = PORTRAIT_709 ? 38 : 33;
-    for (int gy = 0; gy < 9; ++gy)
+    if (storm)
     {
-      for (int gx = 0; gx < gxMax; ++gx)
-      {
-        const uint32_t h = hash2(gx + 101, gy + 313);
-        if ((h & mask) != 0u) continue;
-        const int sx = 18 + gx * 42 + static_cast<int>((h >> 4) % 30);
-        const int sy = 10 + gy * gyStep + static_cast<int>((h >> 12) % 24);
-        if (!skyOpen(sx, sy)) continue;
-        const uint16_t ink = ((h >> 20) % 7 == 0) ? Y : W_ABS;
-        px(sx, sy, ink);
-        if ((h >> 24) % 5 == 0)
-        {
-          px(sx + 1, sy, ink);
-          px(sx, sy + 1, ink);
-          px(sx + 1, sy + 1, ink);
-        }
-      }
+      const int x = PORTRAIT_709 ? 702 : 605, y = PORTRAIT_709 ? 12 : 4;
+      static constexpr int bends[][2] = {{-8, 0},  {-1, 13},  {-5, 22},  {9, 35},
+                                         {4, 45},  {16, 57},  {12, 70},  {22, 81},
+                                         {16, 98}, {19, 107}, {12, 121}, {10, 136}};
+      for (int j = 1; j < 12; ++j)
+        stroke(x + bends[j - 1][0], y + bends[j - 1][1], x + bends[j][0], y + bends[j][1],
+               j < 7 ? 3 : 2, W_ABS);
+      stroke(x + 4, y + 45, x - 15, y + 58, 2, W_ABS);
+      stroke(x - 15, y + 58, x - 21, y + 75, 2, W_ABS);
+      stroke(x - 21, y + 75, x - 35, y + 86, 1, W_ABS);
+      stroke(x + 22, y + 81, x + 39, y + 93, 1, W_ABS);
+      stroke(x + 39, y + 93, x + 40, y + 104, 1, W_ABS);
     }
   }
+  if (fog && day)
+    for (int j = 0; j < 6; ++j)
+    {
+      const int y = skyH - 47 - 34 * j;
+      for (int x = 0; x < w; ++x)
+      {
+        int yy = y + int(6 * sinf(x * .011f + j));
+        if (sinf(x * .019f + j * 4) > .1f && open(x, yy) && open(x - 12, yy) && open(x + 12, yy))
+          for (int t = 0; t < 3; ++t)
+            px(x, yy + t, W_ABS);
+      }
+    }
 }
 
 /* Center celestial horizon arc (x = 604..994, inside the sky band). */
@@ -1733,7 +2051,7 @@ static void drawSky(const owm_current_t &current)
   const int xR = PORTRAIT_709 ? 1164 : 988;
   const int hy = PORTRAIT_709 ? 266 : 204;
   const int rx = PORTRAIT_709 ? 180 : 164;
-  const int ry = PORTRAIT_709 ? 96 : 116;
+  const int ry = PORTRAIT_709 ? (notices.size() > 1 ? 74 : 96) : 116;
   const int moonY = PORTRAIT_709 ? 350 : 294;
   const int nightSubY = PORTRAIT_709 ? 344 : 286;
   const time_t now = nowUtc();
@@ -1878,35 +2196,78 @@ void drawCurrentConditions(const owm_current_t &current,
 
   const bool isFogIcon = (current.weather.id >= 700 && current.weather.id < 800
                           && current.weather.id != 771 && current.weather.id != 781);
-  drawIconOnSky(conditionIcon(current.weather.id, day, 220), 220,
-                PORTRAIT_709 ? 28 : 24, PORTRAIT_709 ? 122 : 30,
-                s_skyDark, isFogIcon);
+  const Kind heroKind = kindOf(current.weather.id, current.clouds, day, 1.f, false);
+  if (heroKind == K_SNOW)
+  {
+    int x = PORTRAIT_709 ? 138 : 134, y = PORTRAIT_709 ? 232 : 140;
+    drawIconOnSky(conditionIcon(804, day, 220), 220, x - 110, y - 148, true);
+    winterFlake(x, y + 69, 33);
+    winterFlake(x - 61, y + 56, 16);
+    winterFlake(x + 61, y + 56, 16);
+  }
+  else if (heroKind == K_ICE || (isFogIcon && !day))
+  {
+    const int x = PORTRAIT_709 ? 138 : 134, y = PORTRAIT_709 ? 232 : 140;
+    drawIconOnSky(conditionIcon(804, day, 220), 220, x - 110, y - (heroKind == K_ICE ? 154 : 148),
+                  true);
+    if (heroKind == K_ICE)
+    {
+      int root = y + 18;
+      pendant(x - 61, root, 10, 34);
+      pendant(x - 36, root, 15, 69);
+      pendant(x - 9, root, 10, 42);
+      pendant(x + 18, root, 16, 87);
+      pendant(x + 46, root, 9, 28);
+      pendant(x + 66, root, 10, 49);
+      fillBox(x - 71, root - 5, x + 74, root + 5, 5, W_ABS);
+    }
+    else
+    {
+      for (int j = 0; j < 3; ++j)
+      {
+        const int cx = x + (j == 1 ? 13 : -9), cy = y + 51 + 19 * j, r = 84 - j * 9;
+        fillBox(cx - r, cy - 4, cx + r, cy + 4, 4, W_ABS);
+      }
+    }
+  }
+  else
+    drawIconOnSky(conditionIcon(current.weather.id, day, 220), 220, PORTRAIT_709 ? 28 : 24,
+                  PORTRAIT_709 ? 122 : 30, s_skyDark, isFogIcon);
   const String temp = tempText(current.temp);
   const uint16_t heroInk = s_skyDark ? W_ABS : K_ABS;
-  drawText(PORTRAIT_709 ? 260 : 256, PORTRAIT_709 ? 136 : 40, temp,
-           fitFont(temp, PORTRAIT_709 ? 440 : 326, {&F_BITTER_190D, &F_BITTER_150D}),
-           heroInk, LA);
-  const String kind = TXT709_KIND[kindOf(current.weather.id, current.clouds, day, 1.0f, false)];
+  const bool hasRange = std::isfinite(today.temp.max) && std::isfinite(today.temp.min);
+  const Font709 &number = fitFont(temp, PORTRAIT_709 ? (hasRange ? 315 : 440) : 326,
+                                  {&F_BITTER_190D, &F_BITTER_150D, &compactTemp709()});
+  drawText(PORTRAIT_709 ? 260 : 256, PORTRAIT_709 ? 136 : 40, temp, number, heroInk, LA);
+  const String kind = condition709(current, day);
   const String sub = label(TXT_FEELS_LIKE) + " " + tempText(current.feels_like)
                    + "  \xB7  " + kind;
   drawText(PORTRAIT_709 ? 36 : 34, PORTRAIT_709 ? 344 : 294, sub,
            fitFont(sub, PORTRAIT_709 ? 640 : 540, {&F_SANS_32, &F_SANS_28, &F_SANS_24}),
            heroInk, LA, s_skySoftSub);
 
-  if (!PORTRAIT_709 && std::isfinite(today.temp.max) && std::isfinite(today.temp.min))
+  if (!PORTRAIT_709 && hasRange)
   {
     const String range = String("High ") + tempText(today.temp.max)
                        + TXT709_DOT + "Low " + tempText(today.temp.min);
     drawText(270, 243, range, fitFont(range, 320, {&F_SANS_28, &F_SANS_24}), heroInk, LA);
   }
 
+  if (PORTRAIT_709 && hasRange && textWidth(temp, number) <= 338)
+  {
+    const int rangeX = std::max(598, 276 + textWidth(temp, number));
+    drawText(rangeX, 193, "High", F_SANS_22, heroInk, LA);
+    drawText(rangeX, 219, tempText(today.temp.max), F_BITTER_32, heroInk, LA);
+    drawText(rangeX, 263, "Low", F_SANS_22, heroInk, LA);
+    drawText(rangeX, 289, tempText(today.temp.min), F_BITTER_32, heroInk, LA);
+  }
   drawSky(current);
 
   // Lower deck structural dividers
   if (PORTRAIT_709)
   {
-    dashH(36, 1164, 896, 1, 2, 6, K);
-    dashH(36, 1164, 1378, 1, 2, 6, K);
+    dashH(36, 1164, 930, 1, 2, 6, K);
+    dashH(36, 1164, 1398, 1, 2, 6, K);
   }
   else
   {
@@ -2214,7 +2575,10 @@ void drawStatusBar(const String &statusStr, const String &refreshTimeStr,
     }
   }
   const bool low = BATTERY_MONITORING && batVoltage < WARN_BATTERY_VOLTAGE;
-  drawText(rightX, fy, s, F_SANS_26, low ? R : K, RA);
+  const int tw = textWidth(s, F_SANS_24);
+  if (rightX - tw > 75)
+    fillTone(36, fy + 14, rightX - tw - 26, fy + 15, 0, {K, .23f, W, 1});
+  drawText(rightX, fy, s, F_SANS_24, low ? R : K, RA);
 } // end drawStatusBar
 
 /* =========================================================================
@@ -2363,22 +2727,28 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
   const int xR = PORTRAIT_709 ? 1164 : 1568;
   // the lows a shade lighter than the highs; solid in dark mode, where the
   // panel lost the minus sign of a grey -2 (2026-12-25)
-  const int lowGrey = DARK_MODE ? 0 : 3;
+  const int lowGrey = DARK_MODE ? 0 : 2;
   // the conditions' words too: thin letters with a quarter of their dots
   // missing were hard to read on the black (2026-12-31)
   const int wordGrey = DARK_MODE ? 0 : 2;
-  drawText(xL, PORTRAIT_709 ? 906 : 368,
-           String(TXT709_THIS_WEEK),
-           F_BITTER_34, K, LA);
+  int weekY = PORTRAIT_709 ? 940 : 368;
+  strokeBox(xL, weekY + 7, xL + 31, weekY + 34, 5, 3, dewInk());
+  fillBox(xL, weekY + 14, xL + 31, weekY + 16, 0, dewInk());
+  for (int dx : {8, 23})
+    stroke(xL + dx, weekY + 3, xL + dx, weekY + 10, 3, dewInk());
+  for (int dx : {8, 15, 22})
+    disc(xL + dx, weekY + 24, 2, dewInk());
+  drawText(xL + 44, PORTRAIT_709 ? 940 : 368, String(TXT709_THIS_WEEK), F_BITTER_34, K, LA);
   if (PORTRAIT_709)
   { // over the ends of the bars, like the numbers below
-    drawText(544, 926, "Low", F_SANS_24, K, RM, lowGrey);
-    drawText(928, 926, "High", F_SANS_24, K, LM);
+    drawText(1160, 960, "Precip", F_SANS_24, K, RM);
+    drawText(544, 960, "Low", F_SANS_24, K, RM, lowGrey);
+    drawText(928, 960, "High", F_SANS_24, K, LM);
   }
   else
   {
-    drawText(1232,386,"Low",F_SANS_24,K,MM,lowGrey);
-    drawText(1440,386,"High",F_SANS_24,K,MM);
+    drawText(1210, 386, "Low", F_SANS_24, K, MM, lowGrey);
+    drawText(1460, 386, "High", F_SANS_24, K, MM);
     drawText(1564,386,"Precip",F_SANS_24,K,RM);
   }
   const int days = std::min(std::max(FORECAST_DAYS, 5), OWM_NUM_DAILY);
@@ -2405,23 +2775,24 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     weekHi = mid + 2.0f;
   }
 
-  const int y0 = PORTRAIT_709 ? 948 : 418;
-  const int rowH = PORTRAIT_709 ? 60 : 102;
-  const int trackX0 = PORTRAIT_709 ? 556 : 1266;
-  const int trackX1 = PORTRAIT_709 ? 916 : 1408;
+  const int y0 = PORTRAIT_709 ? 982 : 418;
+  const int rowH = PORTRAIT_709 ? 58 : 102;
+  const int trackX0 = PORTRAIT_709 ? 556 : 1250;
+  const int trackX1 = PORTRAIT_709 ? 916 : 1424;
 
   for (int i = 0; i < days; ++i)
   {
     const int ry = y0 + i * rowH;
-    const int cy = ry + (PORTRAIT_709 ? 30 : 50);
+    const int cy = ry + (PORTRAIT_709 ? 29 : 50);
     if (i == 0)
     {
       fillTone(xL, ry + 2, xR, ry + rowH - (PORTRAIT_709 ? 3 : 5), 8,
-               {K, DARK_MODE ? 0.03f : 0.036f, W, 1.0f});
+               {B, DARK_MODE ? 0.22f : 0.12f, W, 1.0f});
     }
     else
     {
-      dashH(xL, xR, ry - (PORTRAIT_709 ? 0 : 1), 1, 2, 6, K);
+      if (i > 1)
+        fillTone(xL + 8, ry - 1, xR - 8, ry, 0, {K, 0.14f, W, 1});
     }
 
     const char *name = (i == 0) ? TXT709_TODAY
@@ -2463,7 +2834,8 @@ void drawForecast(const owm_daily_t *daily, tm timeInfo)
     {
       drawText(934, ry + 58, kind,
                fitFont(kind, 170, {&F_SANS_23, &F_SANS_22}), K, LA);
-      if (!transition) drawIcon(conditionIcon(id, true, 78), 78, 1110, ry + 11);
+      if (!transition)
+        drawIcon(conditionIcon(id, true, 78), 78, 1098, ry + 11);
     }
 
     // Aligned min/max temperature columns bracketing the full-week range track,
@@ -2643,12 +3015,32 @@ static int niceTempAxis(float tLo, float tHi, float spanPx, int &axisLo, int &ax
   return s;
 }
 
-static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
+String hourlyAmount709(const owm_hourly_t &hour)
 {
-  char heading[32];
-  snprintf(heading, sizeof(heading), TXT709_NEXT_HOURS, n);
-  drawText(PORTRAIT_709 ? 36 : 32, gy, heading, F_BITTER_34, K, LA);
+  const PrecipPhase phase = wetType(hour.weather.id);
+  String amtStr;
+  if (phase == PrecipPhase::Snow && std::isfinite(hour.newSnowMm) && hour.newSnowMm > 0)
+  {
+    const float depth = hour.newSnowMm / (hourlyInches() ? 25.4f : 10.f);
+    amtStr = (depth < 0.1f ? String("<0.1") : String(depth, 1))
+           + (hourlyInches() ? "\"" : " cm");
+  }
+  else if (phase == PrecipPhase::Rain)
+  {
+    const float amt = precipInUnit(hour.precip);
+    if (std::isfinite(amt) && amt > amountMin()) amtStr = formatHourlyAmount(amt);
+  }
+  return amtStr;
+}
 
+const char *condition709(const owm_current_t &now, bool day)
+{
+  return TXT709_KIND[kindOf(now.weather.id, now.clouds, day, 1.f, false)];
+}
+
+String outlook709(const owm_hourly_t *hourly, int n, const char *&about)
+{
+  about = "";
   const Outlook o = summarizeHours(hourly, n, OWM_NUM_HOURLY);
   String msg;
   if (o.first >= 0)
@@ -2716,29 +3108,134 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
   }
   else if (o.gust >= 0)
   {
+    about = "wind";
     msg = String("Gusts ") + String(static_cast<int>(lroundf(speedInUnit(hourly[o.gust].wind_gust))))
         + speedUnitText() + " " + clockShort(hourly[o.gust].dt);
   }
   else if (o.change >= 0)
   {
+    about = hourly[o.change].temp > hourly[0].temp ? "warmer" : "colder";
     msg = tempText(hourly[o.change].temp) + " by " + clockShort(hourly[o.change].dt);
   }
-  if (!msg.isEmpty() && textWidth(msg, F_SANSB_25) <= 310 &&
-      textWidth(heading, F_BITTER_34) < 260)
+  if (o.first >= 0)
+  { // both halves of "rain, then snow" count, a storm before either
+    const auto has = [&o](Wet k) { return o.kind == k || o.part == k; };
+    about = has(Wet::Storm) ? "storm"
+          : has(Wet::Mix) || (has(Wet::Snow) && o.kind != o.part) ? "mix"
+          : has(Wet::Snow) ? "snow" : "rain";
+  }
+  return msg;
+}
+
+// The summary's picture, about 28 px across: `about` is outlook709()'s word
+// for it, `cut` the colour of the highlight inside a drop.
+static void summaryIcon(int x, int y, const String &about, uint16_t ink, uint16_t cut)
+{
+  const auto drop = [&](float cx, float cy, float r) {
+    triangle(cx, cy - 1.85f * r, cx - .93f * r, cy - .35f * r, cx + .93f * r, cy - .35f * r, ink);
+    disc(cx, cy, r, ink);
+    if (r > 9)
+      stroke(cx - .45f * r, cy + .1f * r, cx - .25f * r, cy + .45f * r, 2, cut);
+  };
+  const auto flake = [&](float cx, float cy, float r, int pen) {
+    for (int i = 0; i < 6; ++i)
+    {
+      const float u = sinf(i * 1.04719755f), v = cosf(i * 1.04719755f);
+      stroke(cx, cy, cx + r * u, cy + r * v, pen, ink);
+      for (int side : {-1, 1})
+        stroke(cx + .55f * r * u, cy + .55f * r * v, cx + .85f * r * u + side * .3f * r * v,
+               cy + .85f * r * v - side * .3f * r * u, 2, ink);
+    }
+  };
+  if (about == "snow")
+    flake(x, y, 15, 3);
+  else if (about == "mix")
   {
-    fillTone(301, gy, 627, gy + 39, 10, {dewInk(), 0.14f, W, 1.0f});
-    drawText(464, gy + 19, msg, F_SANSB_25, dewInk(), MM);
+    drop(x - 9, y + 2, 7.5f);
+    flake(x + 9, y + 3, 9, 2);
+  }
+  else if (about == "storm")
+  {
+    triangle(x + 4, y - 17, x - 10, y + 3, x + 2, y + 3, ink);
+    triangle(x - 4, y + 17, x + 10, y - 3, x - 2, y - 3, ink);
+  }
+  else if (about == "wind")
+  {
+    stroke(x - 15, y - 5, x + 5, y - 5, 3, ink);
+    ring(x + 5, y - 10, 6, 3, ink);
+    stroke(x - 15, y + 2, x + 13, y + 2, 3, ink);
+    stroke(x - 10, y + 9, x + 4, y + 9, 3, ink);
+    ring(x + 4, y + 13, 5, 3, ink);
+  }
+  else if (about == "warmer" || about == "colder")
+  { // a thermometer and the way it is going
+    strokeBox(x - 10, y - 16, x - 2, y + 7, 4, 2, ink);
+    disc(x - 6, y + 9, 7, ink);
+    const int way = about == "warmer" ? -1 : 1;
+    stroke(x - 6, y + (way < 0 ? -9 : 1), x - 6, y + 8, 3, ink);
+    stroke(x + 9, y - 10, x + 9, y + 10, 3, ink);
+    for (int side : {-1, 1})
+      stroke(x + 9, y + way * 10, x + 9 + side * 6, y + way * 4, 3, ink);
+  }
+  else
+    drop(x, y + 4, 11.6f);
+}
+
+static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
+{
+  char heading[32];
+  snprintf(heading, sizeof(heading), TXT709_NEXT_HOURS, n);
+  const int hx = PORTRAIT_709 ? 36 : 32;
+  const uint16_t accent = dewInk();
+  ring(hx + 16, gy + 20, 16, 3, accent);
+  stroke(hx + 16, gy + 20, hx + 16, gy + 11, 3, accent);
+  stroke(hx + 16, gy + 20, hx + 23, gy + 24, 3, accent);
+  drawText(hx + 44, gy, heading, F_BITTER_34, K, LA);
+
+  const char *about;
+  const String msg = outlook709(hourly, n, about);
+  // upright, it shares its line of the sky with the city's name
+  const int pillRoom = PORTRAIT_709 ? std::min(425, 1016 - headerWidth()) : 425;
+  if (!msg.isEmpty() && notices.empty() && textWidth(msg, F_SANSB_25) <= pillRoom)
+  {
+    const int right = PORTRAIT_709 ? 1164 : 1568, top = PORTRAIT_709 ? 43 : 166;
+    const int left = right - textWidth(msg, F_SANSB_25) - 92;
+    // quieter than the sky at night, a breath of blue by day
+    const Tone fill = s_skyDark ? Tone{K_ABS, .88f, B, 1} : Tone{B, .30f, W_ABS, 1};
+    const uint16_t ink = s_skyDark ? W_ABS : K_ABS;
+#if defined(EPD709_HOST)
+    g_hostTone = hostKey(fill, false);
+#endif
+    fillTone(left, top, right, top + 57, 28, fill);
+#if defined(EPD709_HOST)
+    g_hostTone = 0;
+#endif
+    summaryIcon(left + 34, top + 28, about, s_skyDark ? W_ABS : B, s_skyDark ? B : W_ABS);
+    drawText(left + 68, top + 28, msg, F_SANSB_25, ink, LM);
+  }
+  else if (!msg.isEmpty())
+  { // beside the heading, as wide as its words, if it ends short of the legend
+    const int left = hx + 44 + textWidth(heading, F_BITTER_34) + 16;
+    const int right = left + textWidth(msg, F_SANSB_25) + 32;
+    if (right <= (PORTRAIT_709 ? 940 : 670))
+    {
+      fillTone(left, gy, right, gy + 39, 10, {dewInk(), 0.14f, W, 1.0f});
+      drawText((left + right) / 2, gy + 19, msg, F_SANSB_25, dewInk(), MM);
+    }
   }
 
   const time_t start = static_cast<time_t>(hourly[0].dt);
-  const int cols = 8;
-  const int colW = PORTRAIT_709 ? 127 : 94;
+  // twelve columns unless a short forecast would then lose hours to rounding
+  const int cols = PORTRAIT_709 && GRAPH_COLUMNS == 12
+                   && 12 * (n / 12) >= 8 * (n / 8) ? 12 : 8;
+  const bool tight = cols == 12;
+  const int colW = tight ? 85 : PORTRAIT_709 ? 127 : 94;
   const int xStart = PORTRAIT_709 ? 144 : 134;
   const int stepH = std::max(1, n / cols);
   const int pts = std::min(n, (cols - 1) * stepH + 1);
   const int cm = std::max(0, std::min(2, GRAPH_CURVE)); // 0=Dew, 1=Feels, 2=Temp only
 
-  int idxs[8];
+  int idxs[12];
   float vt[OWM_NUM_HOURLY], vd[OWM_NUM_HOURLY], vf[OWM_NUM_HOURLY];
   float tLo = 1e9f, tHi = -1e9f;
   for (int i = 0; i < pts; ++i)
@@ -2767,7 +3264,8 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
     const int totalW = sw + gapSw + textWidth(lbl1, F_SANS_22)
                      + gapMid + sw + gapSw + textWidth(lbl2, F_SANS_22);
     int lx = gRight - totalW;
-    fillBox(lx, ly - 2, lx + sw, ly + 2, 0, tempInk());
+    const int thick = DARK_MODE ? 3 : 2;
+    fillBox(lx, ly - thick, lx + sw, ly + thick, 0, R);
     lx += sw + gapSw;
     lx = drawText(lx, ly, lbl1, F_SANS_22, K, LM) + gapMid;
     if (cm == 1)
@@ -2784,7 +3282,7 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
   }
 
   const int washTop = gy + (PORTRAIT_709 ? 42 : 44);
-  const int washBot = PORTRAIT_709 ? 886 : 948;
+  const int washBot = PORTRAIT_709 ? 922 : 948;
   const int timeY   = gy + (PORTRAIT_709 ? 44 : 48);
   const int iconY   = gy + (PORTRAIT_709 ? 74 : 80);
   // the nights, sunset to sunrise to the minute, behind everything; a column's
@@ -2845,7 +3343,10 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
     if (shortH.endsWith("m")) shortH = shortH.substring(0, shortH.length() - 1);
     if (c == midCol)
     {
-      drawText(cx, timeY, midDayName + " " + shortH, F_BITTER_23, K, MA);
+      // the day alone, beside its line, where both do not fit
+      const String both = midDayName + " " + shortH;
+      drawText(cx, timeY, textWidth(both, F_BITTER_23) <= colW - 6 ? both : midDayName,
+               F_BITTER_23, K, MA);
     }
     else
     {
@@ -2869,9 +3370,9 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
   }
 
   const int curveTop = PORTRAIT_709 ? 540 : 526;
-  const int curveBot = PORTRAIT_709 ? 674 : 714;
-  const int yDiv1    = PORTRAIT_709 ? 684 : 724;
-  const int yDiv2    = PORTRAIT_709 ? 796 : 844;
+  const int curveBot = PORTRAIT_709 ? 704 : 714;
+  const int yDiv1    = PORTRAIT_709 ? 714 : 724;
+  const int yDiv2    = PORTRAIT_709 ? 826 : 844;
 
   dashH(xStart, gRight, yDiv1, 1, 2, 6, K);
   dashH(xStart, gRight, yDiv2, 1, 2, 6, K);
@@ -2901,15 +3402,15 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
     }
   }
 
-  const int yCloudsBar = PORTRAIT_709 ? 692 : 732;
-  const int yCloudsPct = PORTRAIT_709 ? 702 : 742;
-  const int yCloudsLbl = PORTRAIT_709 ? 708 : 748;
-  const int py         = PORTRAIT_709 ? 730 : 771;
-  const int yRainLbl   = PORTRAIT_709 ? 745 : 786;
-  const int yAmt       = PORTRAIT_709 ? 766 : 808;
-  const int yWindArr   = PORTRAIT_709 ? 816 : 864;
-  const int yWindSpd   = PORTRAIT_709 ? 836 : 888;
-  const int yWindGst   = PORTRAIT_709 ? 860 : 918;
+  const int yCloudsBar = PORTRAIT_709 ? 722 : 732;
+  const int yCloudsPct = PORTRAIT_709 ? 732 : 742;
+  const int yCloudsLbl = PORTRAIT_709 ? 738 : 748;
+  const int py         = PORTRAIT_709 ? 760 : 771;
+  const int yRainLbl   = PORTRAIT_709 ? 775 : 786;
+  const int yAmt       = PORTRAIT_709 ? 796 : 808;
+  const int yWindArr   = PORTRAIT_709 ? 846 : 864;
+  const int yWindSpd   = PORTRAIT_709 ? 867 : 888;
+  const int yWindGst   = PORTRAIT_709 ? 894 : 918;
 
   // Dynamic Y-axis temperature ticks + subtle dotted gridlines + left row labels
   for (int tv = axisLo; tv <= axisHi; tv += axisStep)
@@ -2929,7 +3430,8 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
   for (int pass = 0; pass < 2; ++pass)
   {
     const int wSec = pass ? 3 : 7;
-    const int wPri = pass ? 5 : 10;
+    // red in both modes, and thicker on the dark page to carry there
+    const int wPri = DARK_MODE ? (pass ? 8 : 12) : (pass ? 5 : 10);
     const float steps = 6.0f;
     for (int k = 1; k <= (pts - 1) * static_cast<int>(steps); ++k)
     {
@@ -2947,7 +3449,7 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
         }
       }
       stroke(pxA, ft.Y(smoothAt(vt, pts, f0)),
-             pxB, ft.Y(smoothAt(vt, pts, f1)), wPri, pass ? tempInk() : W);
+             pxB, ft.Y(smoothAt(vt, pts, f1)), wPri, pass ? R : W);
     }
   }
 
@@ -2960,11 +3462,17 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
     if (cm != 2)
     {
       ys = ft.Y((cm == 1) ? vf[idx] : vd[idx]);
-      disc(cx, ys, 5.5f, W);
-      disc(cx, ys, 3.5f, (cm == 1) ? tempInk() : dewInk());
+      if (GRAPH_DOTS)
+      {
+        disc(cx, ys, 5.5f, W);
+        disc(cx, ys, 3.5f, (cm == 1) ? tempInk() : dewInk());
+      }
     }
-    disc(cx, yt, 7.5f, W);
-    disc(cx, yt, 5.0f, tempInk());
+    if (GRAPH_DOTS)
+    {
+      disc(cx, yt, DARK_MODE ? 10.0f : 7.5f, W);
+      disc(cx, yt, DARK_MODE ? 7.5f : 5.0f, R);
+    }
     const bool flipBelow = (cm != 2 && ys < yt - 4.0f && yt + 32.0f < yDiv1);
     const String tLbl = String(static_cast<int>(lroundf(vt[idx]))) + "\xB0";
     drawText(static_cast<int>(cx), static_cast<int>(yt) + (flipBelow ? 10 : -10),
@@ -2972,8 +3480,8 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
   }
 
   // Option D sky/rain band (Clouds bar + % -> Rain % -> Amount) + Wind band
-  const int barHalf  = PORTRAIT_709 ? 38 : 28;
-  const int pillHalf = PORTRAIT_709 ? 38 : 33;
+  const int barHalf  = tight ? 30 : PORTRAIT_709 ? 38 : 28;
+  const int pillHalf = tight ? 36 : PORTRAIT_709 ? 38 : 33;
   for (int c = 0; c < cols; ++c)
   {
     const int idx = idxs[c];
@@ -2998,18 +3506,7 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
     const int pct = static_cast<int>(lroundf(hourly[idx].pop * 100.0f / 5.0f)) * 5;
     const auto &hour = hourly[idx];
     const PrecipPhase phase = wetType(hour.weather.id);
-    String amtStr;
-    if (phase == PrecipPhase::Snow && std::isfinite(hour.newSnowMm) && hour.newSnowMm > 0)
-    {
-      const float depth = hour.newSnowMm / (hourlyInches() ? 25.4f : 10.f);
-      amtStr = (depth < 0.1f ? String("<0.1") : String(depth, 1))
-             + (hourlyInches() ? "\"" : " cm");
-    }
-    else if (phase == PrecipPhase::Rain)
-    {
-      const float amt = precipInUnit(hour.precip);
-      if (std::isfinite(amt) && amt > amountMin()) amtStr = formatHourlyAmount(amt);
-    }
+    const String amtStr = hourlyAmount709(hour);
 
     const int ph = 30, rad = 9;
     if (pct >= 50)
@@ -3022,19 +3519,12 @@ static void drawHourlyMatrix(const owm_hourly_t *hourly, int n, int gy)
       fillTone(cx - pillHalf, py, cx + pillHalf, py + ph, rad, {B, 0.22f, W, 1.0f});
       drawText(cx, py + ph / 2, String(pct) + "%", F_SANSB_25, dewInk(), MM);
     }
-    else
-    {
-      drawText(cx, py + ph / 2, "\x7F", F_SANS_24, K, MM, true);
-    }
     if (amtStr.length())
     {
-      const bool snow = phase == PrecipPhase::Snow;
+      const bool snow = phase == PrecipPhase::Snow
+                        && textWidth(amtStr, F_SANS_22) + 30 <= colW;
       if (snow) snowMarker(cx - textWidth(amtStr.c_str(), F_SANS_22) / 2 - 4, yAmt + 10, dewInk());
       drawText(cx + (snow ? 11 : 0), yAmt, amtStr, F_SANS_22, dewInk(), MA);
-    }
-    else
-    {
-      drawText(cx, yAmt, "\x7F", F_SANS_22, K, MA, true);
     }
 
     const int sp = static_cast<int>(lroundf(speedInUnit(hourly[idx].wind_speed)));

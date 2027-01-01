@@ -76,7 +76,8 @@ def info(board, locale="en_US"):
          "default_forecast_source": "ims" if locale.startswith("he") else "nws",
          "fonts": (["Heebo"] if locale.startswith("he") else
                    ["LodestarPlus"] if board == "red" else
-                   ["Bitter", "LodestarPlus"] if board in ("709", "426") else
+                   ["Bitter", "FreeSans", "NVJost", "NVLegibleNext", "NVNinePoint", "LodestarPlus"] if board == "709" else
+                   ["Bitter", "LodestarPlus"] if board == "426" else
                    ["Bitter", "FreeSans", "LodestarPlus"] if board == "ee04" else
                    ["FreeSans", "Bitter", "LodestarPlus"]),
          "last_wake": wake,
@@ -140,6 +141,13 @@ def handler(board, locale, live=False):
             path = self.path.split("?")[0]
             if path in ("/", "/index.html"):
                 self.send(200, open(PAGE, "rb").read(), "text/html; charset=utf-8")
+            elif board == "709" and path in {
+                "/fonts/" + family + "-" + weight + ".ttf"
+                for family in ("NV_Jost", "NV_Legible_Next", "NV_NinePoint")
+                for weight in ("Regular", "Bold")
+            }:
+                with open(os.path.join(ROOT, "fonts", "ttf", os.path.basename(path)), "rb") as f:
+                    self.send(200, f.read(), "font/ttf")
             elif path == "/config":
                 self.send(200, placeholder_config(locale), "application/json")
             elif path == "/info":

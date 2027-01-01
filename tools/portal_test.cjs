@@ -61,6 +61,9 @@ print(json.dumps(result))
       const req = route.request(),
         url = new URL(req.url()),
         p = url.pathname;
+      if (/^\/fonts\/NV_(Jost|Legible_Next|NinePoint)-(Regular|Bold)\.ttf$/.test(p)) {
+        return route.fulfill({ path: 'fonts/ttf/' + p.split('/').pop(), contentType: 'font/ttf' });
+      }
       if (url.hostname === 'aryeh95.github.io') {
         online.push(p);
         const headers = {'Access-Control-Allow-Origin': '*'};
@@ -234,21 +237,35 @@ print(json.dumps(result))
       assert(await page.isHidden('#exit'));
       assert(await page.isVisible('#save'));
       const font = key === 'he' ? 'Heebo' : 'LodestarPlus';
+      if (key === '709') {
+        assert.equal(await page.inputValue('#s_font_small'), 'NVJost');
+        for (const id of ['s_font', 's_font_small']) {
+          assert.deepEqual(await page.locator('#' + id + ' option').evaluateAll(o => o.map(x => x.value)),
+            ['Bitter', 'FreeSans', 'NVJost', 'NVLegibleNext', 'NVNinePoint', 'LodestarPlus'], id);
+          for (const [name, label] of [['NVJost','NV Jost'],['NVLegibleNext','NV Legible Next'],['NVNinePoint','NV NinePoint']]) {
+            await page.selectOption('#'+id, name);
+            assert(await page.evaluate(async label => {
+              const faces = await document.fonts.load('22px "' + label + '"');
+              return faces.length === 1 && faces[0].status === 'loaded';
+            }, label), label);
+          }
+        }
+      }
       for (const id of ['s_font', 's_font_small']) {
         const sel = page.locator('#' + id);
         assert(await sel.isVisible(), key + ' ' + id);
         const option = sel.locator('option[value="' + font + '"]');
         assert.equal(await option.textContent(), key === 'he' ? 'Heebo' : 'Lodestar B+');
         if (key === 'he') assert.equal(await sel.locator('[value=LodestarPlus]').count(), 0);
-        await sel.selectOption(font);
+        await sel.selectOption(key === '709' ? (id === 's_font' ? 'NVNinePoint' : 'NVJost') : font);
       }
       assert.equal(posts.length, 0);
       await page.click('#save');
       await page.waitForSelector('#status.ok');
       assert.equal(posts.length, 1);
       assert.equal(posts[0].sleep.hourly_graph_max, 32);
-      assert.equal(posts[0].font, font);
-      assert.equal(posts[0].font_small, font);
+      assert.equal(posts[0].font, key === '709' ? 'NVNinePoint' : font);
+      assert.equal(posts[0].font_small, key === '709' ? 'NVJost' : font);
       assert.equal(posts[0].custom, 'retained');
       if (key === '709') assert.equal(posts[0].panel_slots[6], 'pollen');
       if (key === '426') assert.equal(posts[0].fast_refresh, true);
@@ -260,7 +277,7 @@ print(json.dumps(result))
     }
     // Record what the preview draws, to check wording, order and colors
     // that a comparison of snapshots cannot.
-    const drawing = async (board, dark = false) => {
+    const drawing = async (board, dark = false, set = {}) => {
       key = board;
       await page.setViewportSize({ width: 1350, height: 910 });
       await page.goto('http://weather.local/');
@@ -268,7 +285,7 @@ print(json.dumps(result))
       await page.locator('#nav button[value=display]').click();
       if (weather?.hours)
         await page.waitForFunction(() => !/Sample|דוגמה/.test(el('previewNote').textContent));
-      return page.evaluate(async (dark) => {
+      return page.evaluate(async ([dark, set]) => {
         const texts = [], rects = [];
         const proto = CanvasRenderingContext2D.prototype;
         const { fillText, fillRect } = proto;
@@ -284,13 +301,15 @@ print(json.dumps(result))
         // Switch the city too, so that the page repaints in either theme.
         el('s_dark').value = dark ? '1' : '0';
         el('l_city').value = 'Sample';
+        for (const id in set) el(id).value = set[id];
+        for (const id in set) el(id).dispatchEvent(new Event('change', { bubbles: true }));
         for (const id of ['s_dark', 'l_city'])
           for (const type of ['input', 'change'])
             el(id).dispatchEvent(new Event(type, { bubbles: true }));
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         Object.assign(proto, { fillText, fillRect });
         return { texts, rects };
-      }, dark);
+      }, [dark, set]);
     };
     const luminance = (hex) => {
       const [r, g, b] = [1, 3, 5].map((i) => {
@@ -349,6 +368,34 @@ print(json.dumps(result))
           'Temperature bar leaves its scale');
       });
     }
+    // The EE02 matrix receives optional cloud, direction, gust and amount columns.
+    weather = structuredClone(fixtures.weather.en);
+    weather.alerts = [];
+    weather.summary_hours = 19;
+    weather.summary = 'Rain to snow 7pm';
+    weather.summary_icon = 'mix';
+    weather.now.day = false;
+    weather.now.id = 511;
+    weather.now.text = 'Freezing rain';
+    weather.hours.forEach(row => row.push(85, 210, 34, '0.2″', 501));
+    for (const dark of [true, false]) {
+      const { texts } = await drawing('709', dark);
+      for (const label of ['Freezing rain', '☂❄ Rain to snow', 'Clouds', 'Gust mph', '0.2″', 'Wind dir'])
+        assert(texts.some(t => String(t.s).includes(label)), 'Missing 709 preview ' + label);
+    }
+    // Twelve columns in portrait or eight, and eight where twelve would lose hours.
+    for (const [columns, portrait, hours, want] of
+         [[12, true, 24, 12], [8, true, 24, 8], [12, false, 24, 8], [12, true, 32, 8]]) {
+      const { texts } = await drawing('709', false,
+        { g_portrait: portrait ? '1' : '0', g_cols: String(columns), s_graph: String(hours) });
+      const times = texts.filter(t => /^(\S+ )?\d+[ap]m$/.test(String(t.s))).length;
+      assert.equal(times, want, JSON.stringify([columns, portrait, hours]));
+      assert.equal(await page.inputValue('#g_dots'), '0');
+      assert(await page.isVisible('#g_dots'));
+      assert.equal(await page.isVisible('#colshint'), portrait);
+      assert.equal(await page.evaluate(() => document.getElementById('g_colsbox').style.display !== 'none'), portrait);
+    }
+    weather = {};
     console.log('drawing ok');
 
     // The weather the device last showed, in place of the sample.

@@ -242,6 +242,10 @@ template <class Panel> using CountedPanel = Panel; // the PC previews
   extern Epd709 display;
   // How a day of the week list reads, for the settings page's preview too.
   struct day_look709_t { int id = 804; String words, amount; };
+  // about: rain, snow, mix, storm, wind, warmer or colder; empty without words
+  String outlook709(const owm_hourly_t *hourly, int n, const char *&about);
+  String hourlyAmount709(const owm_hourly_t &hour);
+  const char *condition709(const owm_current_t &now, bool day);
   day_look709_t dayLook709(const owm_daily_t &day, const owm_hourly_t *hourly);
   // This layout's alert strip pushes the rest of the page down, so the
   // alerts have to be known before anything is drawn. Call once, before

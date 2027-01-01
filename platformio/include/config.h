@@ -759,6 +759,11 @@ extern bool GRAPH_STRIP;
 // Secondary curve on the 7.09in 24-hour outlook graph (config.json
 // "graph_curve"): 0 = dew point, 1 = feels like, 2 = temperature only.
 extern int GRAPH_CURVE;
+// Columns of that outlook in portrait, 8 or 12 (config.json "graph_columns").
+// Landscape has room for 8.
+extern int GRAPH_COLUMNS;
+// A dot on that graph's curves at each column (config.json "graph_dots").
+extern bool GRAPH_DOTS;
 // The weather page in 15-20 s instead of 30-49 (config.json "fast_refresh").
 extern bool FAST_REFRESH;
 // Portrait (1200x1600) vertical layout on the 7.09in panel (config.json

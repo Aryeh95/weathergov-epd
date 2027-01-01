@@ -25,7 +25,7 @@
 #include "settings.h"
 #include "units.h"
 #include "api_response.h" // OWM_NUM_HOURLY
-#include "fonts/font_names.h"
+#include "font_choice.h"
 #include "_locale.h" // LC_RTL
 
 // Look for a newer release once a day (update_check.h, config.json
@@ -535,6 +535,10 @@ bool loadSettings()
   FONT_FAMILY_INDEX       = fontIndex(doc["font"] | "", defaultFont);
   FONT_SMALL_FAMILY_INDEX = fontIndex(doc["font_small"] | "",
                                       FONT_FAMILY_INDEX);
+#ifdef DISP_7C_709
+  if (!strlen(doc["font_small"] | "") && LC_FONT_ENCODING == FONT_ENC_LATIN1)
+    FONT_SMALL_FAMILY_INDEX = FONT709_NV_Jost;
+#endif
   // The language's text is transcoded to its code page (rtl.cpp,
   // shapeText), so both families must carry that page in their high slots:
   // a Latin-1 family would draw accented Western letters for every Hebrew
@@ -688,6 +692,11 @@ bool loadSettings()
     else if (gc == "none") GRAPH_CURVE = 2;
     else                   GRAPH_CURVE = 0;
   }
+  if (!doc["graph_columns"].isNull())
+  {
+    GRAPH_COLUMNS = doc["graph_columns"].as<int>() == 8 ? 8 : 12;
+  }
+  GRAPH_DOTS = doc["graph_dots"] | GRAPH_DOTS;
   FAST_REFRESH = doc["fast_refresh"] | FAST_REFRESH;
   PORTRAIT_709 = doc["portrait"] | PORTRAIT_709;
   JsonArrayConst graphs = doc["graph_slots"];

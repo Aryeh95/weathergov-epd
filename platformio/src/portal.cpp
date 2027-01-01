@@ -42,7 +42,7 @@
 #include "indoor_sensor.h"
 #include "build_rev.h"
 #include "portal_page.h"
-#include "fonts/font_names.h"
+#include "font_choice.h"
 #include "_locale.h"
 #define PORTAL_XSTR(x) #x
 #define PORTAL_STR(x) PORTAL_XSTR(x)
@@ -756,6 +756,17 @@ void runConfigPortal(bool forceAp, bool lowBattery)
   static const char *PORTAL_HEADERS[] = {"X-Requested-With", "X-Release-Version", "X-Release-Signature"};
   server.collectHeaders(PORTAL_HEADERS, sizeof(PORTAL_HEADERS) / sizeof(PORTAL_HEADERS[0]));
   server.on("/", HTTP_GET, handleRoot);
+#ifdef DISP_7C_709
+  for (const auto &font : PORTAL_FONTS)
+  {
+    server.on(font.url, HTTP_GET, [font]() {
+      lastActivity = millis();
+      server.sendHeader("Content-Encoding", "gzip");
+      server.sendHeader("Cache-Control", "private, max-age=86400");
+      server.send_P(200, "font/ttf", reinterpret_cast<const char *>(font.data), font.size);
+    });
+  }
+#endif
   server.on("/config", HTTP_GET, handleGetConfig);
   server.on("/config", HTTP_POST, handlePostConfig);
   server.on("/info", HTTP_GET, handleGetInfo);
